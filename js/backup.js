@@ -19,6 +19,12 @@ export function backupFilename(today = todayISO(), { encrypted = false } = {}) {
 // everything else, including names and contacts, is in `data`.
 
 export const PBKDF2_ITERATIONS = 600_000;
+// Accepted range when reading a file. Below: too weak to trust. Above: a
+// crafted file could freeze the device deriving the key.
+export const MIN_ITERATIONS = 100_000;
+export const MAX_ITERATIONS = 5_000_000;
+const SALT_BYTES = 16;
+const IV_BYTES = 12;
 export const MIN_PASSPHRASE = 8;
 
 function toB64(bytes) {
@@ -52,8 +58,8 @@ export async function encryptBackup(payload, passphrase, { iterations = PBKDF2_I
   if (typeof passphrase !== 'string' || passphrase.length < MIN_PASSPHRASE) {
     throw new Error(`Use a passphrase of at least ${MIN_PASSPHRASE} characters.`);
   }
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const key = await deriveKey(passphrase, salt, iterations);
   const plain = new TextEncoder().encode(JSON.stringify(payload));
   const cipherText = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
@@ -69,14 +75,36 @@ export async function encryptBackup(payload, passphrase, { iterations = PBKDF2_I
 }
 
 /** Decrypt an encrypted backup wrapper. Throws a friendly error on a wrong passphrase or damaged file. */
+/** Base64 → bytes, or null if it isn't valid base64. */
+function tryB64(str) {
+  if (typeof str !== 'string') return null;
+  try { return fromB64(str); } catch { return null; }
+}
+
+/**
+ * Check the wrapper's parameters before doing any work with them.
+ * @returns {{ salt: Uint8Array, iv: Uint8Array, data: Uint8Array, iterations: number } | null}
+ */
+function readEncryptedParams(w) {
+  if (!isEncryptedBackup(w) || w.format !== 1) return null;
+  const { kdf, cipher } = w;
+  if (kdf?.name !== 'PBKDF2' || kdf.hash !== 'SHA-256' || cipher?.name !== 'AES-GCM') return null;
+  const iterations = kdf.iterations;
+  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) return null;
+  const salt = tryB64(kdf.salt);
+  const iv = tryB64(cipher.iv);
+  const data = tryB64(w.data);
+  if (salt?.length !== SALT_BYTES || iv?.length !== IV_BYTES || !data?.length) return null;
+  return { salt, iv, data, iterations };
+}
+
 export async function decryptBackup(wrapper, passphrase) {
-  if (!isEncryptedBackup(wrapper) || wrapper.format !== 1 || wrapper.kdf?.name !== 'PBKDF2' || wrapper.cipher?.name !== 'AES-GCM') {
-    throw new Error("This encrypted backup is in a format this version of the app can't read.");
-  }
+  const params = readEncryptedParams(wrapper);
+  if (!params) throw new Error("This encrypted backup is in a format this version of the app can't read.");
   let plain;
   try {
-    const key = await deriveKey(passphrase, fromB64(wrapper.kdf.salt), wrapper.kdf.iterations);
-    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(wrapper.cipher.iv) }, key, fromB64(wrapper.data));
+    const key = await deriveKey(passphrase, params.salt, params.iterations);
+    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: params.iv }, key, params.data);
   } catch {
     throw new Error('Wrong passphrase, or the file is damaged.');
   }

@@ -957,7 +957,7 @@ test('backup export: share sheet on touch devices, download otherwise (regressio
   eq(store.getMeta().lastExportAt, null);
 });
 
-const FAST = { iterations: 1000 }; // real exports use PBKDF2_ITERATIONS; tests stay quick
+const FAST = { iterations: 100_000 }; // the minimum decryptBackup accepts; real exports use 600k
 
 test('backup encryption: round trip, nothing readable, wrong passphrase and tampering rejected', async () => {
   const payload = buildBackup({ schemaVersion: 1, players: [{ id: 'p', name: 'Secret Name', parentPhone: '+61 491 570 156' }] });
@@ -966,7 +966,7 @@ test('backup encryption: round trip, nothing readable, wrong passphrase and tamp
   assert(!isEncryptedBackup(payload));
   const text = JSON.stringify(wrapped);
   assert(!text.includes('Secret Name') && !text.includes('491 570'), 'no plaintext in the file');
-  eq([wrapped.kdf.name, wrapped.kdf.hash, wrapped.kdf.iterations, wrapped.cipher.name], ['PBKDF2', 'SHA-256', 1000, 'AES-GCM']);
+  eq([wrapped.kdf.name, wrapped.kdf.hash, wrapped.kdf.iterations, wrapped.cipher.name], ['PBKDF2', 'SHA-256', 100_000, 'AES-GCM']);
   eq(wrapped.exportedAt, payload.exportedAt, 'export date readable before unlocking');
 
   eq(await decryptBackup(wrapped, 'correct horse 1'), payload);
@@ -986,13 +986,39 @@ test('backup encryption: round trip, nothing readable, wrong passphrase and tamp
   assert(again.data !== wrapped.data && again.kdf.salt !== wrapped.kdf.salt);
 });
 
+test('backup encryption: rejects out-of-range iterations and wrong-length salt/IV as a format error (regression)', async () => {
+  const payload = buildBackup({ schemaVersion: 1, players: [{ id: 'p', name: 'A' }] });
+  const good = await encryptBackup(payload, 'correct horse 1', FAST);
+  const FORMAT = "This encrypted backup is in a format this version of the app can't read.";
+  const err = async (w) => { try { await decryptBackup(w, 'correct horse 1'); return 'decrypted'; } catch (e) { return e.message; } };
+  const withKdf = (kdf) => ({ ...good, kdf: { ...good.kdf, ...kdf } });
+  const withIv = (iv) => ({ ...good, cipher: { ...good.cipher, iv } });
+  const b64 = (n) => btoa(String.fromCharCode(...new Uint8Array(n)));
+
+  eq(await err(good), 'decrypted');
+  eq(await err(withKdf({ iterations: 99_999 })), FORMAT, 'too few iterations');
+  eq(await err(withKdf({ iterations: 5_000_001 })), FORMAT, 'too many iterations (would freeze the device)');
+  eq(await err(withKdf({ iterations: 1e9 })), FORMAT);
+  eq(await err(withKdf({ iterations: 150_000.5 })), FORMAT, 'not an integer');
+  eq(await err(withKdf({ iterations: '600000' })), FORMAT, 'not a number');
+  eq(await err(withKdf({ salt: b64(8) })), FORMAT, 'salt too short');
+  eq(await err(withKdf({ salt: b64(32) })), FORMAT, 'salt too long');
+  eq(await err(withKdf({ salt: '%%%not base64' })), FORMAT, 'salt not base64');
+  eq(await err(withIv(b64(16))), FORMAT, 'IV wrong length');
+  eq(await err(withIv(undefined)), FORMAT, 'IV missing');
+  eq(await err(withKdf({ hash: 'SHA-1' })), FORMAT, 'other hash');
+  eq(await err({ ...good, data: '' }), FORMAT, 'no ciphertext');
+  // Bounds themselves are accepted (checked without deriving a 5M-iteration key).
+  eq(await err(withKdf({ iterations: 100_000 })), 'decrypted');
+});
+
 test('backup: prepareBackup encrypts with a passphrase and names the file', async () => {
   store.init({ storage: memoryStorage() });
   store.upsert('players', { name: 'Leo', ageGroup: 'U9' });
   const plain = await prepareBackup();
   eq([plain.encrypted, /\.encrypted\./.test(plain.filename)], [false, false]);
   eq(JSON.parse(plain.json).players[0].name, 'Leo');
-  const enc = await prepareBackup({ passphrase: 'correct horse 1', iterations: 1000 });
+  const enc = await prepareBackup({ passphrase: 'correct horse 1', iterations: 100_000 });
   assert(enc.encrypted && /^academy-coach-backup-\d{4}-\d{2}-\d{2}\.encrypted\.json$/.test(enc.filename), enc.filename);
   eq((await decryptBackup(JSON.parse(enc.json), 'correct horse 1')).players[0].name, 'Leo');
 });
