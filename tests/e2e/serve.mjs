@@ -13,7 +13,7 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png',
 };
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   let rel;
   try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (rel.endsWith('/')) rel += 'index.html';
@@ -24,4 +24,19 @@ http.createServer((req, res) => {
   }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
   fs.createReadStream(file).pipe(res);
-}).listen(PORT, '127.0.0.1', () => console.log(`Serving ${ROOT} on http://127.0.0.1:${PORT}`));
+});
+
+// A busy port used to surface as a bare Node stack trace and a run that "failed"
+// with no failed tests. Say what happened and how to get round it.
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`
+Port ${PORT} is already in use by another program, so the test server can't start.`);
+    console.error(`Stop that program, or run the tests on another port:  PW_PORT=${PORT + 1} npm run test:e2e
+`);
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
+});
+server.listen(PORT, '127.0.0.1', () => console.log(`Serving ${ROOT} on http://127.0.0.1:${PORT}`));

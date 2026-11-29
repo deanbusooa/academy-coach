@@ -28,12 +28,15 @@ To try it with sample data, open **Settings → Load demo data**.
 
 ```bash
 npm install                  # once: installs Playwright, the only dev dependency
+npm run test:e2e:install     # once: downloads the test browsers (Chromium + WebKit)
 npm test                     # unit tests in Node (no browser needed)
 npm run test:e2e             # browser tests: phone and desktop layouts
 npm run test:all             # both
 ```
 
-The browser tests run on Chromium (Android phone and desktop layouts) and WebKit (the Safari engine, iPhone layout). Run `npx playwright install chromium webkit` once. To use your installed Chrome for the Chromium runs instead, run `PW_CHANNEL=chrome npm run test:e2e`.
+The browser tests run on Chromium (Android phone and desktop layouts) and WebKit (the Safari engine, iPhone layout). To use your installed Chrome for the Chromium runs instead of the downloaded one, run `PW_CHANNEL=chrome npm run test:e2e`.
+
+The tests start their own small web server on port 4173. If another program is already using that port, the run stops with a message saying so. Use another port with `PW_PORT=4174 npm run test:e2e`.
 
 They cover the full coach workflow (including backup and restore), encrypted backups and undoing an import, offline loading, two open tabs, keyboard-only use of the register, archiving and refunds, booking clashes and safeguarding fields, ratings, the privacy settings, and age-group rules. You can also open `/tests/index.html` in the browser while the app is served, to run the unit tests there.
 

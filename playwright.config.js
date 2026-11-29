@@ -4,7 +4,8 @@
 //   PW_CHANNEL=chrome npm run test:e2e
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// Override with PW_PORT if 4173 is taken by something else on your machine.
+const PORT = Number(process.env.PW_PORT) || 4173;
 const channel = process.env.PW_CHANNEL || undefined;
 
 export default defineConfig({
@@ -31,5 +32,8 @@ export default defineConfig({
     command: `node tests/e2e/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
     reuseExistingServer: !process.env.CI,
+    timeout: 20_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
   },
 });
