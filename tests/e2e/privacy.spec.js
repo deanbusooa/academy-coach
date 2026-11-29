@@ -17,6 +17,38 @@ test('"Your data" panel explains what is stored, where, and how to delete it', a
   await expect(panel).toContainText('permanently delete a player');
 });
 
+test('retention confirm lists every name to be deleted, and who is kept for a refund', async ({ page }) => {
+  await loadDemo(page);
+  const doomed = ['Ava Okafor', 'Ella Reid', 'Kai Mensah', 'Leo Martins', 'Mia Novak', 'Noah Kim'];
+  await page.evaluate(({ key, doomed }) => {
+    const s = JSON.parse(localStorage.getItem(key));
+    const longAgo = new Date(); longAgo.setMonth(longAgo.getMonth() - 30);
+    for (const p of s.players) {
+      if (doomed.includes(p.name) || p.name === 'Zara Ali') Object.assign(p, { archived: true, archivedAt: longAgo.toISOString() });
+    }
+    // Zara has a paid 1-1 that was cancelled: refund still due, so she must be kept.
+    const zara = s.players.find((p) => p.name === 'Zara Ali');
+    s.bookings.push({ id: 'refund-1', playerId: zara.id, date: '2025-01-10', startTime: '10:00', durationMin: 60, price: 30,
+      paid: true, status: 'cancelled', refundDue: true });
+    localStorage.setItem(key, JSON.stringify(s));
+  }, { key: STORAGE_KEY, doomed });
+  await page.goto('/#/settings');
+  await page.reload();
+
+  const button = page.locator('.your-data').getByRole('button', { name: 'Delete 6 archived players' });
+  await expect(button).toBeVisible(); // Zara not counted
+  await button.click();
+  const confirm = page.getByRole('dialog');
+  for (const name of doomed) await expect(confirm).toContainText(`• ${name}`);
+  await expect(confirm).not.toContainText('…and'); // no "…and N more" truncation
+  await expect(confirm).toContainText('Kept, because a refund is still due:');
+  await expect(confirm).toContainText('• Zara Ali');
+  await confirm.getByRole('button', { name: 'Delete permanently' }).click();
+
+  const left = (await savedState(page)).players.map((p) => p.name).sort();
+  expect(left).toEqual(['Sam Patel', 'Zara Ali']);
+});
+
 test('delete archived players older than N months', async ({ page }) => {
   const errs = trackErrors(page);
   await loadDemo(page);

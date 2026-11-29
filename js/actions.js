@@ -98,12 +98,22 @@ export function cancelBookingById(bookingId) {
  * @returns {{ ok: boolean, deleted: string[], skipped: string[] }} player names
  */
 export function deleteArchivedOlderThan(months, now = new Date()) {
+  const { toDelete, kept } = retentionPlan(months, now);
+  const ok = !toDelete.length || store.batch(() => { for (const p of toDelete) deletePlayer(p.id); });
+  return { ok, deleted: ok ? toDelete.map((p) => p.name) : [], skipped: kept.map((p) => p.name) };
+}
+
+/**
+ * Who a retention delete would remove, and who it keeps because a refund is
+ * still due. The Settings button, its confirm and the delete all use this,
+ * so the names shown are exactly the ones deleted.
+ * @returns {{ toDelete: object[], kept: object[] }} players, sorted by name
+ */
+export function retentionPlan(months, now = new Date()) {
   const candidates = archivedBefore(store.getAll('players'), monthsAgo(months, now));
   const all = store.getAll('bookings');
-  const skipped = candidates.filter((p) => refundsDueForPlayer(all, p.id).length);
-  const toDelete = candidates.filter((p) => !skipped.includes(p));
-  const ok = !toDelete.length || store.batch(() => { for (const p of toDelete) deletePlayer(p.id); });
-  return { ok, deleted: ok ? toDelete.map((p) => p.name) : [], skipped: skipped.map((p) => p.name) };
+  const owes = (p) => refundsDueForPlayer(all, p.id).length > 0;
+  return { toDelete: candidates.filter((p) => !owes(p)), kept: candidates.filter(owes) };
 }
 
 /** Delete a drill and remove it from any session plans. */

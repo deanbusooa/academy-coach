@@ -16,7 +16,7 @@ import {
 } from '../js/backup.js';
 import {
   deletePlayer, deleteDrill, renameAgeGroup, archivePlayer, saveRating, cancelBookingById, playerDependents,
-  deleteArchivedOlderThan,
+  deleteArchivedOlderThan, retentionPlan,
 } from '../js/actions.js';
 import { loadDemoData } from '../js/demo.js';
 import { parseHash, matchRoute, href } from '../js/router.js';
@@ -809,6 +809,24 @@ test('privacy: archive stamps archivedAt; delete archived players older than N m
   // Archiving stamps archivedAt.
   assert(archivePlayer(active.id));
   assert(typeof store.get('players', active.id).archivedAt === 'string');
+});
+
+test('retention plan: exactly who is deleted, and who is kept for a refund', () => {
+  store.init({ storage: memoryStorage() });
+  const now = new Date('2026-11-30T12:00:00Z');
+  const P = (name, archivedAt) => store.upsert('players', { name, ageGroup: 'U9', archived: Boolean(archivedAt), archivedAt });
+  P('Zed Old', '2025-01-01T00:00:00Z');
+  P('Amy Old', '2025-02-01T00:00:00Z');
+  const owed = P('Owen Owed', '2025-03-01T00:00:00Z');
+  P('Rita Recent', '2026-11-01T00:00:00Z');
+  P('Active', null);
+  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2025-03-10', startTime: '10:00', price: 30, paid: true }));
+
+  const plan = retentionPlan(12, now);
+  eq(plan.toDelete.map((p) => p.name), ['Amy Old', 'Zed Old'], 'sorted, refund-due excluded');
+  eq(plan.kept.map((p) => p.name), ['Owen Owed']);
+  // The delete removes exactly the planned names.
+  eq(deleteArchivedOlderThan(12, now), { ok: true, deleted: ['Amy Old', 'Zed Old'], skipped: ['Owen Owed'] });
 });
 
 test('privacy: undo-import copy expires after 7 days (dropped on load)', () => {

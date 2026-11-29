@@ -8,8 +8,8 @@ import { confirmDialog, openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { CURRENCIES, plural } from '../utils/format.js';
 import { formatDate, daysBetween, todayISO, localDateOf } from '../utils/date.js';
-import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker, archivedBefore, monthsAgo } from '../models/players.js';
-import { renameAgeGroup, deleteArchivedOlderThan } from '../actions.js';
+import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker } from '../models/players.js';
+import { renameAgeGroup, deleteArchivedOlderThan, retentionPlan } from '../actions.js';
 import {
   exportBackup, prepareBackup, readBackupFile, validateBackup, backupToState,
   isEncryptedBackup, decryptBackup, latestChangeAt, compareBackupAge, MIN_PASSPHRASE,
@@ -370,7 +370,7 @@ function yourDataCard() {
   const players = store.getAll('players');
   const archived = players.filter((p) => p.archived).length;
   const n = (c) => store.getAll(c).length;
-  const old = archivedBefore(players, monthsAgo(retentionUi.months));
+  const old = retentionPlan(retentionUi.months).toDelete; // excludes players with refunds due
 
   const select = h('select', { class: 'select', id: 'retention-months', dataset: { focusKey: 'retention' } },
     RETENTION_MONTHS.map((m) => h('option', { value: String(m), selected: m === retentionUi.months }, `${m} months`)));
@@ -406,16 +406,19 @@ function yourDataCard() {
       select,
       h('button', {
         class: 'btn', type: 'button', disabled: !old.length,
-        onclick: () => deleteOldArchived(retentionUi.months, old),
+        onclick: () => deleteOldArchived(retentionUi.months),
       }, icon('trash'), old.length ? `Delete ${plural(old.length, 'archived player')}` : 'None to delete')));
 }
 
-async function deleteOldArchived(months, players) {
-  const names = players.slice(0, 6).map((p) => `• ${p.name}`).join('\n');
-  const more = players.length > 6 ? `\n• …and ${players.length - 6} more` : '';
+async function deleteOldArchived(months) {
+  // Same plan as the button and the delete itself: the names shown are exactly who goes.
+  const { toDelete, kept } = retentionPlan(months);
+  if (!toDelete.length) return;
+  const list = (ps) => ps.map((p) => `• ${p.name}${p.ageGroup ? ` (${p.ageGroup})` : ''}`).join('\n');
+  const keptNote = kept.length ? `\n\nKept, because a refund is still due:\n${list(kept)}` : '';
   const ok = await confirmDialog({
-    title: `Delete ${plural(players.length, 'archived player')}?`,
-    message: `Archived more than ${months} months ago:\n${names}${more}\n\nTheir ratings, 1-1 bookings and attendance are deleted too. Players with refunds still due are kept. This cannot be undone.`,
+    title: `Delete ${plural(toDelete.length, 'archived player')}?`,
+    message: `Archived more than ${months} months ago. These players will be permanently deleted, with their ratings, 1-1 bookings and attendance:\n${list(toDelete)}${keptNote}\n\nAny undo-import copy is removed too. This cannot be undone.`,
     confirmLabel: 'Delete permanently',
     danger: true,
   });
