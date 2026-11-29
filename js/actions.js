@@ -15,6 +15,9 @@ import { archivedBefore, monthsAgo } from './models/players.js';
 export function deletePlayer(playerId) {
   if (refundsDueForPlayer(store.getAll('bookings'), playerId).length) return false;
   return store.batch(() => {
+    // The undo-import copy would still hold this player's data (and an undo
+    // would bring them back), so a permanent delete clears it too.
+    store.discardUndoCopy();
     store.remove('players', playerId);
     store.removeWhere('ratings', (r) => r.playerId === playerId);
     store.removeWhere('bookings', (b) => b.playerId === playerId);

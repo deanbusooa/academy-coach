@@ -13,6 +13,8 @@ test('"Your data" panel explains what is stored, where, and how to delete it', a
   await expect(panel).toContainText('Players (8, 0 archived)');
   await expect(panel).toContainText('Only in this browser, on this device');
   await expect(panel).toContainText('Delete all data');
+  await expect(panel).toContainText('undo copy of your previous data stays on this device for up to 7 days');
+  await expect(panel).toContainText('permanently delete a player');
 });
 
 test('delete archived players older than N months', async ({ page }) => {
@@ -25,11 +27,14 @@ test('delete archived players older than N months', async ({ page }) => {
     const set = (name, months) => Object.assign(s.players.find((p) => p.name === name), { archived: true, archivedAt: at(months) });
     set('Sam Patel', 18); set('Noah Kim', 18); set('Zara Ali', 1);
     localStorage.setItem(key, JSON.stringify(s));
+    // An undo-import copy from earlier today (it still contains these players).
+    localStorage.setItem(`${key}.undo-import`, JSON.stringify({ savedAt: new Date().toISOString(), state: s }));
   }, STORAGE_KEY);
   await page.goto('/#/settings');
   await page.reload();
 
   const panel = page.locator('.your-data');
+  await expect(page.locator('.undo-import')).toBeVisible();
   await page.locator('#retention-months').selectOption('24');
   await expect(panel.getByRole('button', { name: 'None to delete' })).toBeDisabled();
   await page.locator('#retention-months').focus(); // as a keyboard user would
@@ -48,5 +53,8 @@ test('delete archived players older than N months', async ({ page }) => {
   expect(names).toContain('Zara Ali'); // archived recently: kept
   expect(names).toHaveLength(6);
   await expect(panel.getByRole('button', { name: 'None to delete' })).toBeVisible();
+  // The undo copy would have brought the deleted players back: it's gone too.
+  await expect(page.locator('.undo-import')).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(`${k}.undo-import`), STORAGE_KEY)).toBeNull();
   errs.expectNone();
 });

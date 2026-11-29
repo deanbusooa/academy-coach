@@ -394,7 +394,7 @@ function yourDataCard() {
       h('li', {}, 'Only in this browser, on this device. There is no account or server, and no analytics or tracking.'),
       h('li', {}, 'The app itself is downloaded from GitHub Pages, which may log visits like any website. Your data never leaves the device unless you export it.'),
       h('li', {}, 'Backups are files you create. A plain backup can be read by anyone who has it; an encrypted one needs its passphrase.'),
-      h('li', {}, 'After an import, an undo copy of your previous data stays on this device until you undo or discard it.')),
+      h('li', {}, 'After an import, an undo copy of your previous data stays on this device for up to 7 days. It is removed sooner if you undo or discard it, or permanently delete a player.')),
     h('h4', {}, 'How to delete'),
     h('ul', { class: 'points' },
       h('li', {}, 'One player: archive them, then use "Delete permanently" on their page.'),

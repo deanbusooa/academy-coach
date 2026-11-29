@@ -59,6 +59,7 @@ export function init(opts = {}) {
   state = defaultState();
 
   if (!storage) return state;
+  expireUndoCopy(opts.now ?? new Date());
   const raw = storage.getItem(STORAGE_KEY);
   if (!raw) return state;
 
@@ -356,6 +357,17 @@ export function replaceAll(data) {
 // key so Settings can put it back. Only one copy is kept (the latest import).
 
 export const UNDO_KEY = `${STORAGE_KEY}.undo-import`;
+/** The undo copy holds a full second set of personal data, so it doesn't linger. */
+export const UNDO_MAX_AGE_DAYS = 7;
+
+/** Drop the undo copy if it's older than UNDO_MAX_AGE_DAYS (or unreadable). Runs on load. */
+function expireUndoCopy(now) {
+  const raw = storage.getItem(UNDO_KEY);
+  if (!raw) return;
+  let savedAt = NaN;
+  try { savedAt = Date.parse(JSON.parse(raw).savedAt); } catch { /* unreadable: drop */ }
+  if (!(now - savedAt <= UNDO_MAX_AGE_DAYS * 86_400_000)) storage.removeItem(UNDO_KEY);
+}
 
 /** @returns {boolean} false if it couldn't be saved (e.g. storage full); reported via onSaveError. */
 export function saveUndoCopy(now = new Date()) {
@@ -393,9 +405,11 @@ export function restoreUndoCopy() {
   return true;
 }
 
+/** Inside a batch, the re-render waits for the batch to finish. */
 export function discardUndoCopy() {
-  storage?.removeItem(UNDO_KEY);
-  notify();
+  if (!storage?.getItem(UNDO_KEY)) return;
+  storage.removeItem(UNDO_KEY);
+  if (batchDepth > 0) dirty = true; else notify();
 }
 
 /** @returns {boolean} */

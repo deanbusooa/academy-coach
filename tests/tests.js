@@ -811,6 +811,52 @@ test('privacy: archive stamps archivedAt; delete archived players older than N m
   assert(typeof store.get('players', active.id).archivedAt === 'string');
 });
 
+test('privacy: undo-import copy expires after 7 days (dropped on load)', () => {
+  const now = new Date('2026-11-30T12:00:00Z');
+  const copy = (savedAt) => JSON.stringify({ savedAt, state: { schemaVersion: 1, players: [{ id: 'x', name: 'X' }] } });
+  const load = (raw) => {
+    const storage = memoryStorage(raw === undefined ? {} : { [store.UNDO_KEY]: raw });
+    store.init({ storage, now });
+    return storage.getItem(store.UNDO_KEY);
+  };
+  assert(load(copy('2026-11-24T12:00:00Z')), '6 days old: kept');
+  assert(load(copy('2026-11-23T12:30:00Z')), 'just under 7 days: kept');
+  eq(load(copy('2026-11-22T12:00:00Z')), null, '8 days old: dropped');
+  eq(load('{not json'), null, 'unreadable: dropped');
+  eq(load(JSON.stringify({ state: {} })), null, 'no date: dropped');
+  eq(store.UNDO_MAX_AGE_DAYS, 7);
+});
+
+test('privacy: permanently deleting players clears the undo-import copy', () => {
+  store.init({ storage: memoryStorage() });
+  const p = store.upsert('players', { name: 'Gone', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
+  const keep = store.upsert('players', { name: 'Stays', ageGroup: 'U9' });
+  let notified = 0;
+  store.subscribe(() => notified++);
+
+  // Single delete.
+  store.saveUndoCopy();
+  assert(store.getUndoCopyInfo());
+  assert(deletePlayer(p.id));
+  eq(store.getUndoCopyInfo(), null, 'cleared by single delete');
+  eq(notified, 1, 'one re-render for the whole delete');
+
+  // Refused delete (refund due) leaves it alone.
+  const owed = store.upsert('players', { name: 'Owed', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
+  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }));
+  store.saveUndoCopy();
+  eq(deletePlayer(owed.id), false);
+  assert(store.getUndoCopyInfo(), 'kept when nothing was deleted');
+
+  // Retention delete that deletes nobody keeps it; one that deletes someone clears it.
+  eq(deleteArchivedOlderThan(12, new Date('2026-11-30T12:00:00Z')).deleted, []);
+  assert(store.getUndoCopyInfo(), 'kept: nobody deleted');
+  store.upsert('players', { name: 'Old', ageGroup: 'U9', archived: true, archivedAt: '2024-06-01T00:00:00Z' });
+  eq(deleteArchivedOlderThan(12, new Date('2026-11-30T12:00:00Z')).deleted, ['Old']);
+  eq(store.getUndoCopyInfo(), null, 'cleared by retention delete');
+  assert(store.get('players', keep.id));
+});
+
 test('privacy: "Delete all data" also removes the undo copy and set-aside corrupt data', () => {
   const storage = memoryStorage({ [`${store.STORAGE_KEY}.corrupt-123`]: '{bad', unrelated: 'keep me' });
   store.init({ storage });
