@@ -212,7 +212,12 @@ export function openRatingForm(playerId, rating = null) {
   const save = h('button', { class: 'btn btn-primary', type: 'button' }, icon('check'), 'Save rating');
   const del = isEdit ? h('button', { class: 'btn btn-ghost left', type: 'button', style: { color: 'var(--c-bad)' } }, icon('trash'), 'Delete') : null;
 
+  // Unsaved changes = date, notes or any score differ from when the form opened.
+  const formState = () => JSON.stringify([dateInput.value, notes.value, SKILLS.map((s) => scores[s.key] ?? null)]);
+  const openedWith = formState();
+
   const m = openModal({
+    isDirty: () => formState() !== openedWith,
     title: `${isEdit ? 'Edit rating' : 'Rate'} · ${player?.name || ''}`,
     body: [
       h('div', { class: 'field' }, h('label', { for: 'rating-date' }, 'Date'), dateInput, dateHint),
@@ -223,7 +228,7 @@ export function openRatingForm(playerId, rating = null) {
       h('div', { class: 'field' }, h('label', {}, 'Notes'), notes),
       errorEl,
     ],
-    footer: h('div', { class: 'form-actions' }, del, h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Cancel'), save),
+    footer: h('div', { class: 'form-actions' }, del, h('button', { class: 'btn', type: 'button', onclick: () => m.requestClose() }, 'Cancel'), save),
   });
 
   save.addEventListener('click', () => {

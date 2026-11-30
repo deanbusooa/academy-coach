@@ -152,7 +152,7 @@ export function openFormModal({
         if (result !== false) m.close();
       },
     }, left.icon ? icon(left.icon) : null, left.label) : null,
-    h('button', { type: 'button', class: 'btn', onclick: () => m.close() }, 'Cancel'),
+    h('button', { type: 'button', class: 'btn', onclick: () => m.requestClose() }, 'Cancel'),
     h('button', { type: 'submit', class: 'btn btn-primary', form: submitId, dataset: { role: 'save' } }, icon('check'), saveLabel),
   );
 
@@ -197,7 +197,12 @@ export function openFormModal({
     }
   });
 
-  const m = openModal({ title, body: [before, form, after].filter(Boolean), footer: actions });
+  // Unsaved changes = anything different from the values the sheet opened with.
+  const initial = JSON.stringify(read());
+  const m = openModal({
+    title, body: [before, form, after].filter(Boolean), footer: actions,
+    isDirty: () => JSON.stringify(read()) !== initial,
+  });
   return m;
 }
 
