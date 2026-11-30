@@ -63,6 +63,7 @@ test('encrypted export → import with passphrase (wrong then right) → older-b
   await expect(confirm).toContainText('kept as an undo copy');
   await confirm.getByRole('button', { name: 'Replace data' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.toast', { hasText: 'Backup restored' })).toBeVisible(); // import finished
   expect((await savedState(page)).players.map((p) => p.name)).not.toContain('After Backup');
 
   // --- Undo the import

@@ -94,12 +94,14 @@ test('coach workflow: roster → session → register → 1-1 → rating → bac
 
   await page.getByRole('button', { name: 'Delete all data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.locator('.toast', { hasText: 'All data deleted' })).toBeVisible(); // done before navigating
   await page.goto('/#/players');
   await expect(page.getByText('No players yet')).toBeVisible();
 
   await page.goto('/#/settings');
   await page.locator('#import-file').setInputFiles(file);
   await page.getByRole('dialog').getByRole('button', { name: 'Replace data' }).click();
+  await expect(page.locator('.toast', { hasText: 'Backup restored' })).toBeVisible(); // done before navigating
   await page.goto('/#/players');
   await expect(page.locator('.list .title')).toHaveCount(9);
   const after = await savedState(page);

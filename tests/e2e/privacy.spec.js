@@ -98,6 +98,7 @@ test('retention confirm lists every name to be deleted, and who is kept for a re
   await expect(confirm).toContainText('Kept, because a refund is still due:');
   await expect(confirm).toContainText('• Zara Ali');
   await confirm.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(page.locator('.toast', { hasText: /^Deleted \d+ player/ })).toBeVisible(); // delete finished
 
   const left = (await savedState(page)).players.map((p) => p.name).sort();
   expect(left).toEqual(['Sam Patel', 'Zara Ali']);
@@ -142,6 +143,7 @@ test('delete archived players older than N months', async ({ page }) => {
   await expect(confirm).toContainText('Noah Kim');
   await expect(confirm).toContainText('Sam Patel');
   await confirm.getByRole('button', { name: 'Delete permanently' }).click();
+  await expect(page.locator('.toast', { hasText: /^Deleted \d+ player/ })).toBeVisible(); // delete finished
 
   const names = (await savedState(page)).players.map((p) => p.name);
   expect(names).not.toContain('Sam Patel');
