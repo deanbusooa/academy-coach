@@ -345,7 +345,7 @@ export function openRatingForm(playerId, rating = null) {
   });
   const notes = h(
     'textarea',
-    { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…' },
+    { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…', id: 'rating-notes' },
     draft?.notes ?? (rating?.notes || ''),
   );
   const errorEl = h('p', { class: 'error', hidden: true, style: { color: 'var(--c-bad)', fontWeight: 600 } });
@@ -449,7 +449,7 @@ export function openRatingForm(playerId, rating = null) {
         { class: 'rubric', 'aria-label': 'What the scores mean' },
         RUBRIC.map((r) => [h('dt', {}, String(r.score)), h('dd', {}, r.text)]),
       ),
-      h('div', { class: 'field' }, h('label', {}, 'Notes'), notes),
+      h('div', { class: 'field' }, h('label', { for: 'rating-notes' }, 'Notes'), notes),
       errorEl,
     ],
     footer: h(

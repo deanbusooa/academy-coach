@@ -35,3 +35,14 @@ test('new rating starts "Not observed", shows last score as a hint, and saves on
   await expect(page.locator('.skill-bar-head')).toContainText('vs last');
   errs.expectNone();
 });
+
+test("the rating form's Notes box has an accessible label (R15)", async ({ page }) => {
+  await loadDemo(page);
+  const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
+  await page.goto(`/#/progress/${leo.id}`);
+  await page.getByRole('button', { name: 'Rate now' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox', { name: 'Notes' })).toBeVisible();
+  await dialog.getByLabel('Notes').fill('Labelled');
+  await expect(dialog.getByRole('textbox', { name: 'Notes' })).toHaveValue('Labelled');
+});
