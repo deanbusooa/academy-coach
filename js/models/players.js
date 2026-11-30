@@ -68,10 +68,6 @@ export function filterPlayers(players, { query = '', ageGroup = '', archived = f
   });
 }
 
-export function playersInAgeGroup(players, ageGroup) {
-  return sortPlayers(players.filter((p) => p.ageGroup === ageGroup));
-}
-
 /** Sanitise a phone number for a tel: link. */
 export function telHref(phone) {
   const digits = String(phone || '').replace(/[^\d+]/g, '');

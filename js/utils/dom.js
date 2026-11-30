@@ -72,11 +72,6 @@ export function add(el, ...children) {
   return el;
 }
 
-export function clear(el) {
-  el.replaceChildren();
-  return el;
-}
-
 // ---------- focus across re-renders ----------
 // Views rebuild their DOM on every store change, which would drop keyboard
 // focus to <body>. Give stable controls a `data-focus-key` and wrap the
