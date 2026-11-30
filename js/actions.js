@@ -83,9 +83,8 @@ export function saveRating(rec) {
     return saved ? { saved, replaced: false } : null;
   }
   const keep = ratingOn(all, rec.playerId, rec.date, rec.id);
-  let saved = null;
   const ok = store.batch(() => {
-    saved = store.upsert('ratings', { ...rec, id: keep.id, createdAt: keep.createdAt });
+    store.upsert('ratings', { ...rec, id: keep.id, createdAt: keep.createdAt });
     const drop = new Set(sameDay.map((r) => r.id).filter((id) => id !== keep.id));
     if (rec.id && rec.id !== keep.id) drop.add(rec.id);
     if (drop.size) store.removeWhere('ratings', (r) => drop.has(r.id));
@@ -111,8 +110,14 @@ export function cancelBookingById(bookingId) {
  */
 export function deleteArchivedOlderThan(months, now = new Date()) {
   const { toDelete, kept } = retentionPlan(months, now);
-  const ok = !toDelete.length
-    || store.batch(() => { for (const p of toDelete) deletePlayerRecords(p.id); }, { afterSave: clearPersonalCopies });
+  const ok =
+    !toDelete.length ||
+    store.batch(
+      () => {
+        for (const p of toDelete) deletePlayerRecords(p.id);
+      },
+      { afterSave: clearPersonalCopies },
+    );
   return { ok, deleted: ok ? toDelete.map((p) => p.name) : [], skipped: kept.map((p) => p.name) };
 }
 
@@ -150,10 +155,13 @@ export function renameAgeGroup(oldName, newName) {
   return store.batch(() => {
     const settings = store.getSettings();
     store.updateSettings({ ageGroups: settings.ageGroups.map((g) => (g === oldName ? newName : g)) });
-    for (const p of store.getAll('players')) if (p.ageGroup === oldName) store.upsert('players', { ...p, ageGroup: newName });
-    for (const s of store.getAll('sessions')) if (s.ageGroup === oldName) store.upsert('sessions', { ...s, ageGroup: newName });
+    for (const p of store.getAll('players'))
+      if (p.ageGroup === oldName) store.upsert('players', { ...p, ageGroup: newName });
+    for (const s of store.getAll('sessions'))
+      if (s.ageGroup === oldName) store.upsert('sessions', { ...s, ageGroup: newName });
     for (const d of store.getAll('drills')) {
-      if (d.ageGroups?.includes(oldName)) store.upsert('drills', { ...d, ageGroups: d.ageGroups.map((g) => (g === oldName ? newName : g)) });
+      if (d.ageGroups?.includes(oldName))
+        store.upsert('drills', { ...d, ageGroups: d.ageGroups.map((g) => (g === oldName ? newName : g)) });
     }
   });
 }

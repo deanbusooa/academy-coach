@@ -5,7 +5,9 @@ import { loadDemo, savedState, trackErrors } from './helpers.js';
 
 const PASS = 'correct horse 1';
 
-test('encrypted export → import with passphrase (wrong then right) → older-backup warning → undo import', async ({ page }, testInfo) => {
+test('encrypted export → import with passphrase (wrong then right) → older-backup warning → undo import', async ({
+  page,
+}, testInfo) => {
   test.slow(); // real PBKDF2 (600k iterations) twice, plus a long flow
   const errs = trackErrors(page);
   await loadDemo(page);

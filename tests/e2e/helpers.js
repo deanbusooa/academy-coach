@@ -4,7 +4,9 @@ import { expect } from '@playwright/test';
 export function trackErrors(page) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
   return {
     errors,
     expectNone: () => expect(errors, errors.join('\n')).toEqual([]),

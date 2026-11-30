@@ -56,7 +56,8 @@ const ASSETS = [
 // retries on the next visit, so we never activate with a half-empty cache.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE)
+    caches
+      .open(CACHE)
       .then((c) => c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
@@ -64,8 +65,11 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('academy-coach-') && k !== CACHE).map((k) => caches.delete(k))))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith('academy-coach-') && k !== CACHE).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -80,17 +84,22 @@ self.addEventListener('fetch', (event) => {
   const isShell = SHELL.has(url.pathname) || request.mode === 'navigate';
   if (!isShell) return; // not ours (e.g. /tests/): straight to the network
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const fromCache = () => (request.mode === 'navigate'
-      ? cache.match('./index.html')
-      : cache.match(request, { ignoreSearch: true }));
-    if (DEV) {
-      // Local development: always fresh, cache only when offline. Never cache.put.
-      try { return await fetch(request); } catch { return (await fromCache()) || Response.error(); }
-    }
-    // Deployed build: only what this version installed. Network only if the
-    // cache somehow lacks it, and never written back (that would mix builds).
-    return (await fromCache()) || fetch(request).catch(() => Response.error());
-  })());
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const fromCache = () =>
+        request.mode === 'navigate' ? cache.match('./index.html') : cache.match(request, { ignoreSearch: true });
+      if (DEV) {
+        // Local development: always fresh, cache only when offline. Never cache.put.
+        try {
+          return await fetch(request);
+        } catch {
+          return (await fromCache()) || Response.error();
+        }
+      }
+      // Deployed build: only what this version installed. Network only if the
+      // cache somehow lacks it, and never written back (that would mix builds).
+      return (await fromCache()) || fetch(request).catch(() => Response.error());
+    })(),
+  );
 });

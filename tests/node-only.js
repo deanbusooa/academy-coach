@@ -24,8 +24,12 @@ test('sw.js ASSETS matches the app files on disk', () => {
   assert(!dupes.length, `duplicate ASSETS entries: ${dupes.join(', ')}`);
 
   // Everything the app loads: the shell plus every file under js/, css/, assets/.
-  const expected = ['./', './index.html', './manifest.webmanifest',
-    ...['js', 'css', 'assets'].flatMap(walk).map((f) => `./${f}`)];
+  const expected = [
+    './',
+    './index.html',
+    './manifest.webmanifest',
+    ...['js', 'css', 'assets'].flatMap(walk).map((f) => `./${f}`),
+  ];
 
   const missing = expected.filter((f) => !listed.includes(f));
   const stale = listed.filter((f) => f !== './' && !fs.existsSync(path.join(ROOT, f)));
@@ -38,9 +42,12 @@ test('sw.js ASSETS matches the app files on disk', () => {
 test('source: no .slice(0, 10) on timestamps — use localDateOf() (regression)', () => {
   const offenders = [];
   for (const file of walk('js').filter((f) => f.endsWith('.js'))) {
-    fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').forEach((line, i) => {
-      if (/(createdAt|updatedAt|lastExportAt|exportedAt)\b[^;\n]*\.slice\(0,\s*10\)/.test(line)) offenders.push(`${file}:${i + 1}`);
-    });
+    fs.readFileSync(path.join(ROOT, file), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (/(createdAt|updatedAt|lastExportAt|exportedAt)\b[^;\n]*\.slice\(0,\s*10\)/.test(line))
+          offenders.push(`${file}:${i + 1}`);
+      });
   }
   assert(!offenders.length, `UTC date slicing found at ${offenders.join(', ')}`);
 });
@@ -64,7 +71,11 @@ test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it 
     // No version line to replace: the deploy must stop rather than ship an unstamped worker.
     fs.writeFileSync(target, '// no version here');
     let failed = false;
-    try { execFileSync(process.execPath, [script, target, 'abc'], { stdio: 'pipe' }); } catch { failed = true; }
+    try {
+      execFileSync(process.execPath, [script, target, 'abc'], { stdio: 'pipe' });
+    } catch {
+      failed = true;
+    }
     assert(failed, 'exits non-zero when the line is missing');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -81,11 +92,15 @@ test('check-live: passes when the live site serves this build, fails when it doe
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const run = (sha) => new Promise((resolve) => {
-    execFile(process.execPath, [path.join(ROOT, 'scripts/check-live.mjs'), url, sha],
-      { env: { ...process.env, CHECK_TRIES: '3', CHECK_INTERVAL_MS: '20' } },
-      (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout + stderr }));
-  });
+  const run = (sha) =>
+    new Promise((resolve) => {
+      execFile(
+        process.execPath,
+        [path.join(ROOT, 'scripts/check-live.mjs'), url, sha],
+        { env: { ...process.env, CHECK_TRIES: '3', CHECK_INTERVAL_MS: '20' } },
+        (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout + stderr }),
+      );
+    });
   try {
     const stale = await run('abcdef123456789');
     assert(stale.code !== 0, 'fails while the live site still serves another build');

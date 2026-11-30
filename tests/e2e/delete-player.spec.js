@@ -17,7 +17,11 @@ test('cannot permanently delete a player with refunds due until they are marked 
   await dialog.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
-  await page.getByRole('dialog').last().getByRole('button', { name: /^Archive & cancel/ }).click();
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('button', { name: /^Archive & cancel/ })
+    .click();
   await expect(page.locator('.archived-banner')).toBeVisible();
 
   // Player page shows the refund next to Unpaid.
@@ -37,7 +41,10 @@ test('cannot permanently delete a player with refunds due until they are marked 
   expect((await savedState(page)).players.some((p) => p.id === mia.id)).toBe(true);
 
   // Settle it, then delete works.
-  await page.locator('.refunds-card .list-item', { hasText: 'Mia Novak' }).getByRole('button', { name: /Mark refunded/ }).click();
+  await page
+    .locator('.refunds-card .list-item', { hasText: 'Mia Novak' })
+    .getByRole('button', { name: /Mark refunded/ })
+    .click();
   await page.goto(`/#/players/${mia.id}`);
   await expect(refundStat).toHaveCount(0); // nothing due any more
   await page.getByRole('button', { name: 'Delete permanently…' }).click();

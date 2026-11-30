@@ -47,7 +47,11 @@ test('archive cancels upcoming 1-1s, keeps them on record, and tracks refunds', 
   expect((await savedState(page)).bookings.filter((b) => b.playerId === leo.id)).toHaveLength(before.length);
 
   await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click();
-  await page.getByRole('dialog').last().getByRole('button', { name: /^Archive & cancel/ }).click();
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('button', { name: /^Archive & cancel/ })
+    .click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.archived-banner')).toBeVisible();
 
@@ -69,7 +73,11 @@ test('archive cancels upcoming 1-1s, keeps them on record, and tracks refunds', 
   const refunds = page.locator('.refunds-card');
   await expect(refunds.getByRole('heading', { name: 'Refunds due' })).toBeVisible();
   await expect(refunds.locator('.list-item')).toHaveCount(paidUpcoming.length);
-  await refunds.locator('.list-item', { hasText: 'Leo Martins' }).first().getByRole('button', { name: /Mark refunded/ }).click();
+  await refunds
+    .locator('.list-item', { hasText: 'Leo Martins' })
+    .first()
+    .getByRole('button', { name: /Mark refunded/ })
+    .click();
   await expect(refunds.locator('.list-item')).toHaveCount(paidUpcoming.length - 1);
   const settled = (await savedState(page)).bookings.filter((b) => b.refundedAt);
   expect(settled).toHaveLength(1);

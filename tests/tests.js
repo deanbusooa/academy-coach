@@ -11,12 +11,28 @@ import * as bookings from '../js/models/bookings.js';
 import * as ratings from '../js/models/ratings.js';
 import * as store from '../js/store.js';
 import {
-  validateBackup, buildBackup, backupToState, backupFilename, exportBackup, prepareBackup,
-  encryptBackup, decryptBackup, isEncryptedBackup, latestChangeAt, compareBackupAge,
+  validateBackup,
+  buildBackup,
+  backupToState,
+  backupFilename,
+  exportBackup,
+  prepareBackup,
+  encryptBackup,
+  decryptBackup,
+  isEncryptedBackup,
+  latestChangeAt,
+  compareBackupAge,
 } from '../js/backup.js';
 import {
-  deletePlayer, deleteDrill, renameAgeGroup, archivePlayer, saveRating, cancelBookingById, playerDependents,
-  deleteArchivedOlderThan, retentionPlan,
+  deletePlayer,
+  deleteDrill,
+  renameAgeGroup,
+  archivePlayer,
+  saveRating,
+  cancelBookingById,
+  playerDependents,
+  deleteArchivedOlderThan,
+  retentionPlan,
 } from '../js/actions.js';
 import { loadDemoData } from '../js/demo.js';
 import { parseHash, matchRoute, href } from '../js/router.js';
@@ -100,9 +116,18 @@ test('players: filter by query and age group, sorted', () => {
     { id: '2', name: 'amy', ageGroup: 'U9', position: 'Defender' },
     { id: '3', name: 'Bob', ageGroup: 'U11', position: 'Forward' },
   ];
-  eq(players.filterPlayers(list, {}).map((p) => p.id), ['2', '3', '1']);
-  eq(players.filterPlayers(list, { ageGroup: 'U9' }).map((p) => p.id), ['2', '1']);
-  eq(players.filterPlayers(list, { query: 'forw' }).map((p) => p.id), ['3', '1']);
+  eq(
+    players.filterPlayers(list, {}).map((p) => p.id),
+    ['2', '3', '1'],
+  );
+  eq(
+    players.filterPlayers(list, { ageGroup: 'U9' }).map((p) => p.id),
+    ['2', '1'],
+  );
+  eq(
+    players.filterPlayers(list, { query: 'forw' }).map((p) => p.id),
+    ['3', '1'],
+  );
 });
 
 test('players: archived hidden by default, listed separately', () => {
@@ -110,9 +135,18 @@ test('players: archived hidden by default, listed separately', () => {
     { id: '1', name: 'Active', ageGroup: 'U9' },
     { id: '2', name: 'Gone', ageGroup: 'U9', archived: true },
   ];
-  eq(players.filterPlayers(list, {}).map((p) => p.id), ['1']);
-  eq(players.filterPlayers(list, { archived: true }).map((p) => p.id), ['2']);
-  eq(players.activePlayers(list).map((p) => p.id), ['1']);
+  eq(
+    players.filterPlayers(list, {}).map((p) => p.id),
+    ['1'],
+  );
+  eq(
+    players.filterPlayers(list, { archived: true }).map((p) => p.id),
+    ['2'],
+  );
+  eq(
+    players.activePlayers(list).map((p) => p.id),
+    ['1'],
+  );
   eq(players.normalizePlayer({ name: 'x', archived: true }).archived, true);
   eq(players.normalizePlayer({ name: 'x', archived: 'yes' }).archived, false, 'only literal true archives');
   eq(players.normalizePlayer({ name: 'x' }).archived, false);
@@ -125,7 +159,10 @@ test('sessions: register hides archived players but keeps their past marks', () 
     { id: 'c', name: 'C', ageGroup: 'U9', archived: true },
   ];
   const s = sessions.normalizeSession({ date: '2026-11-01', ageGroup: 'U9', attendance: { c: 'present' } });
-  eq(sessions.sessionRoster(ps, s).map((p) => p.id), ['a', 'c']);
+  eq(
+    sessions.sessionRoster(ps, s).map((p) => p.id),
+    ['a', 'c'],
+  );
 });
 
 test('players: archiving keeps history; edit form round-trip keeps flag', () => {
@@ -143,7 +180,9 @@ test('players: archiving keeps history; edit form round-trip keeps flag', () => 
 
 test('age group removal: counts active vs archived and explains (regression)', () => {
   const list = [
-    { ageGroup: 'U9' }, { ageGroup: 'U9' }, { ageGroup: 'U9', archived: true },
+    { ageGroup: 'U9' },
+    { ageGroup: 'U9' },
+    { ageGroup: 'U9', archived: true },
     { ageGroup: 'U11', archived: true },
     { ageGroup: 'U12' },
   ];
@@ -158,22 +197,44 @@ test('age group removal: counts active vs archived and explains (regression)', (
   eq(players.ageGroupRemovalBlocker('U7', { active: 0, archived: 0 }), null);
   const both = players.ageGroupRemovalBlocker('U9', { active: 2, archived: 1 });
   assert(both.startsWith('U9 still has 2 active players and 1 archived player.'), both);
-  assert(/move the active players to another age group/.test(both) && /archived player \(Players → Archived\)/.test(both), both);
+  assert(
+    /move the active players to another age group/.test(both) && /archived player \(Players → Archived\)/.test(both),
+    both,
+  );
   // Only archived players: the case that used to be a mystery ("0 players" but can't delete).
   const archivedOnly = players.ageGroupRemovalBlocker('U11', { active: 0, archived: 1 });
-  eq(archivedOnly, 'U11 still has 1 archived player. To remove U11, first move or permanently delete the archived player (Players → Archived).');
+  eq(
+    archivedOnly,
+    'U11 still has 1 archived player. To remove U11, first move or permanently delete the archived player (Players → Archived).',
+  );
   const activeOnly = players.ageGroupRemovalBlocker('U12', { active: 1, archived: 0 });
-  eq(activeOnly, 'U12 still has 1 active player. To remove U12, first move the active player to another age group (Players → player → Edit).');
+  eq(
+    activeOnly,
+    'U12 still has 1 active player. To remove U12, first move the active player to another age group (Players → player → Edit).',
+  );
 });
 
 test('players: phone numbers in common written formats are accepted (R5 regression)', () => {
   const ok = (parentPhone) => !players.validatePlayer({ name: 'A', ageGroup: 'U9', parentPhone }).parentPhone;
   const accepted = [
-    '(02) 9999 9999', '(02)9999-9999', '04.91 570 156', '0491.570.156', '0491-570-156',
-    '0491 570 156', '+61 491 570 156', '+61 (0)2 9999 9999', '02 9999 9999', '9999 9999',
+    '(02) 9999 9999',
+    '(02)9999-9999',
+    '04.91 570 156',
+    '0491.570.156',
+    '0491-570-156',
+    '0491 570 156',
+    '+61 491 570 156',
+    '+61 (0)2 9999 9999',
+    '02 9999 9999',
+    '9999 9999',
   ];
   const refused = [
-    'call mum', '12345', '0491 570 156 ext 2', '+61 +61 491', '0491+570', '04#91 570 156',
+    'call mum',
+    '12345',
+    '0491 570 156 ext 2',
+    '+61 +61 491',
+    '0491+570',
+    '04#91 570 156',
     '+12345678901234567', // 17 digits: too long
   ];
   for (const n of accepted) assert(ok(n), `should accept "${n}"`);
@@ -191,7 +252,12 @@ test('players: telHref strips formatting', () => {
 // ---------- drills ----------
 
 test('drills: lists from multi-line text, strips bullets', () => {
-  const d = drills.normalizeDrill({ name: 'Rondo', durationMin: '15', equipment: '- cones\n\n• bibs ', coachingPoints: ['  a ', ''] });
+  const d = drills.normalizeDrill({
+    name: 'Rondo',
+    durationMin: '15',
+    equipment: '- cones\n\n• bibs ',
+    coachingPoints: ['  a ', ''],
+  });
   eq(d.equipment, ['cones', 'bibs']);
   eq(d.coachingPoints, ['a']);
   eq(d.durationMin, 15);
@@ -204,8 +270,14 @@ test('drills: age-group suitability (empty = all)', () => {
     { id: 'a', name: 'A', ageGroups: [], equipment: [], coachingPoints: [] },
     { id: 'b', name: 'B', ageGroups: ['U11'], equipment: ['cones'], coachingPoints: [] },
   ];
-  eq(drills.filterDrills(list, { ageGroup: 'U9' }).map((d) => d.id), ['a']);
-  eq(drills.filterDrills(list, { query: 'cone' }).map((d) => d.id), ['b']);
+  eq(
+    drills.filterDrills(list, { ageGroup: 'U9' }).map((d) => d.id),
+    ['a'],
+  );
+  eq(
+    drills.filterDrills(list, { query: 'cone' }).map((d) => d.id),
+    ['b'],
+  );
   eq(drills.equipmentFor([{ equipment: ['Cones', 'Bibs'] }, { equipment: ['cones'] }]), ['Bibs', 'Cones']);
 });
 
@@ -220,7 +292,8 @@ test('sessions: attendance cycle', () => {
 
 test('sessions: markUnmarked keeps marks already taken (R1 regression)', () => {
   const s = sessions.normalizeSession({
-    date: '2026-11-26', ageGroup: 'U9',
+    date: '2026-11-26',
+    ageGroup: 'U9',
     attendance: { late: 'late', away: 'absent', here: 'present' },
   });
   const out = sessions.markUnmarked(s, ['late', 'away', 'here', 'new1', 'new2']);
@@ -230,21 +303,32 @@ test('sessions: markUnmarked keeps marks already taken (R1 regression)', () => {
 
 test('sessions: roster includes guests, summary counts', () => {
   const ps = [
-    { id: '1', name: 'A', ageGroup: 'U9' }, { id: '2', name: 'B', ageGroup: 'U9' }, { id: '3', name: 'C', ageGroup: 'U11' },
+    { id: '1', name: 'A', ageGroup: 'U9' },
+    { id: '2', name: 'B', ageGroup: 'U9' },
+    { id: '3', name: 'C', ageGroup: 'U11' },
   ];
   let s = sessions.normalizeSession({ date: '2026-11-26', ageGroup: 'U9' });
-  eq(sessions.sessionRoster(ps, s).map((p) => p.id), ['1', '2']);
+  eq(
+    sessions.sessionRoster(ps, s).map((p) => p.id),
+    ['1', '2'],
+  );
   s = sessions.setAttendance(s, '3', 'present');
   s = sessions.setAttendance(s, '1', 'late');
   const roster = sessions.sessionRoster(ps, s);
-  eq(roster.map((p) => p.id), ['1', '2', '3']);
+  eq(
+    roster.map((p) => p.id),
+    ['1', '2', '3'],
+  );
   eq(sessions.attendanceSummary(s, roster), { present: 1, late: 1, absent: 0, unmarked: 1, total: 3 });
   s = sessions.setAttendance(s, '1', null);
   assert(!('1' in s.attendance));
 });
 
 test('sessions: duration, reorder, remove', () => {
-  const ds = [{ id: 'a', durationMin: 10 }, { id: 'b', durationMin: 15 }];
+  const ds = [
+    { id: 'a', durationMin: 10 },
+    { id: 'b', durationMin: 15 },
+  ];
   let s = sessions.normalizeSession({ drillIds: ['a', 'b', 'missing'] });
   eq(sessions.totalDuration(s, ds), 25);
   s = sessions.moveDrill(s, 0, 1);
@@ -279,7 +363,13 @@ test('sessions: attendance ignores sessions before the player joined (regression
 
 test('players: joinedOn drives attendance; defaults to the createdAt day', () => {
   // Entering an existing squad today: they joined months ago, so earlier sessions count.
-  const p = players.normalizePlayer({ id: 'p', name: 'A', ageGroup: 'U9', joinedOn: '2026-09-01', createdAt: new Date(2026, 10, 20, 9).toISOString() });
+  const p = players.normalizePlayer({
+    id: 'p',
+    name: 'A',
+    ageGroup: 'U9',
+    joinedOn: '2026-09-01',
+    createdAt: new Date(2026, 10, 20, 9).toISOString(),
+  });
   eq(p.joinedOn, '2026-09-01');
   const ss = [
     { date: '2026-08-25', ageGroup: 'U9', attendance: { x: 'present' } }, // before joining
@@ -288,7 +378,10 @@ test('players: joinedOn drives attendance; defaults to the createdAt day', () =>
   ];
   eq(sessions.playerAttendance(ss, p, '2026-11-26'), { attended: 1, total: 2, pct: 50 });
 
-  eq(players.normalizePlayer({ name: 'B', createdAt: new Date(2026, 10, 20, 23, 30).toISOString() }).joinedOn, '2026-11-20');
+  eq(
+    players.normalizePlayer({ name: 'B', createdAt: new Date(2026, 10, 20, 23, 30).toISOString() }).joinedOn,
+    '2026-11-20',
+  );
   eq(players.normalizePlayer({ name: 'C', joinedOn: '2026-02-30' }).joinedOn, '', 'invalid date dropped');
   eq(players.normalizePlayer({ name: 'D' }).joinedOn, '');
 });
@@ -296,7 +389,14 @@ test('players: joinedOn drives attendance; defaults to the createdAt day', () =>
 // ---------- bookings ----------
 
 test('bookings: normalize/validate, end time', () => {
-  const b = bookings.normalizeBooking({ playerId: 'p', date: '2026-11-26', startTime: '16:30', durationMin: '45', price: '30.555', paid: 1 });
+  const b = bookings.normalizeBooking({
+    playerId: 'p',
+    date: '2026-11-26',
+    startTime: '16:30',
+    durationMin: '45',
+    price: '30.555',
+    paid: 1,
+  });
   eq(b.price, 30.56);
   eq(b.paid, true);
   eq(bookings.endTime(b), '17:15');
@@ -305,7 +405,10 @@ test('bookings: normalize/validate, end time', () => {
 });
 
 test('bookings: safeguarding fields; responsible adult defaults to the parent contact', () => {
-  eq(bookings.defaultResponsibleAdult({ parentName: 'Ana Martins', parentPhone: '+61 491 570 156' }), 'Ana Martins (+61 491 570 156)');
+  eq(
+    bookings.defaultResponsibleAdult({ parentName: 'Ana Martins', parentPhone: '+61 491 570 156' }),
+    'Ana Martins (+61 491 570 156)',
+  );
   eq(bookings.defaultResponsibleAdult({ parentName: 'Ana Martins' }), 'Ana Martins');
   eq(bookings.defaultResponsibleAdult({ parentPhone: '+61 491 570 156' }), '(+61 491 570 156)');
   eq(bookings.defaultResponsibleAdult({}), '');
@@ -323,9 +426,15 @@ test('bookings: week filter, grouping, totals', () => {
     { id: '4', date: '2026-11-30', startTime: '10:00', price: 30, paid: false },
   ];
   const wk = bookings.bookingsInWeek(list, '2026-11-23');
-  eq(wk.map((b) => b.id), ['2', '1', '3']);
+  eq(
+    wk.map((b) => b.id),
+    ['2', '1', '3'],
+  );
   const byDay = bookings.groupByDay(wk, date.weekDays('2026-11-23'));
-  eq(byDay['2026-11-23'].map((b) => b.id), ['2', '1']);
+  eq(
+    byDay['2026-11-23'].map((b) => b.id),
+    ['2', '1'],
+  );
   eq(bookings.totals(wk), { count: 3, paidCount: 1, unpaidCount: 2, total: 85, paid: 30, unpaid: 55 });
 });
 
@@ -337,9 +446,16 @@ test('bookings: clash warning requires "Book anyway" (regression)', () => {
   ];
   const d = (b) => b.id;
   eq(bookings.clashWarning(list, { id: 'n', date: '2026-11-26', startTime: '17:30', durationMin: 30 }, d), null);
-  eq(bookings.clashWarning(list, { id: 'n', date: '2026-11-26', startTime: '16:45', durationMin: 30 }, d),
-    { message: 'This overlaps 2 other 1-1s:', details: ['1', '2'], confirmLabel: 'Book anyway' }, 'cancelled one ignored');
-  eq(bookings.clashWarning(list, { id: '1', date: '2026-11-26', startTime: '16:00', durationMin: 45 }, d).details, ['2'], 'not with itself');
+  eq(
+    bookings.clashWarning(list, { id: 'n', date: '2026-11-26', startTime: '16:45', durationMin: 30 }, d),
+    { message: 'This overlaps 2 other 1-1s:', details: ['1', '2'], confirmLabel: 'Book anyway' },
+    'cancelled one ignored',
+  );
+  eq(
+    bookings.clashWarning(list, { id: '1', date: '2026-11-26', startTime: '16:00', durationMin: 45 }, d).details,
+    ['2'],
+    'not with itself',
+  );
 });
 
 test('bookings: clash detection', () => {
@@ -359,12 +475,29 @@ test('bookings: paid bookings are cancelled (refund due), unpaid can be deleted'
   eq(at('2026-12-01', '16:00', false), 'delete', 'unpaid, future');
 
   store.init({ storage: memoryStorage() });
-  const paid = store.upsert('bookings', bookings.normalizeBooking({ playerId: 'p', date: '2026-12-01', startTime: '16:00', durationMin: 60, price: 35, paid: true }));
-  const unpaid = store.upsert('bookings', bookings.normalizeBooking({ playerId: 'p', date: '2026-12-02', startTime: '16:00', durationMin: 60, price: 30 }));
+  const paid = store.upsert(
+    'bookings',
+    bookings.normalizeBooking({
+      playerId: 'p',
+      date: '2026-12-01',
+      startTime: '16:00',
+      durationMin: 60,
+      price: 35,
+      paid: true,
+    }),
+  );
+  const unpaid = store.upsert(
+    'bookings',
+    bookings.normalizeBooking({ playerId: 'p', date: '2026-12-02', startTime: '16:00', durationMin: 60, price: 30 }),
+  );
   const saved = cancelBookingById(paid.id);
   eq([saved.status, saved.refundDue], ['cancelled', true]);
   eq(store.getAll('bookings').length, 2, 'kept on record');
-  eq(bookings.bookingsInWeek(store.getAll('bookings'), '2026-11-30').map((b) => b.id), [unpaid.id], 'off the calendar');
+  eq(
+    bookings.bookingsInWeek(store.getAll('bookings'), '2026-11-30').map((b) => b.id),
+    [unpaid.id],
+    'off the calendar',
+  );
   eq(bookings.refundsDueTotal(store.getAll('bookings')), 35);
   eq(cancelBookingById(paid.id), null, 'already cancelled');
   eq(cancelBookingById('missing'), null);
@@ -373,7 +506,11 @@ test('bookings: paid bookings are cancelled (refund due), unpaid can be deleted'
 // ---------- ratings ----------
 
 test('ratings: validate range and at-least-one', () => {
-  const ok = ratings.normalizeRating({ playerId: 'p', date: '2026-11-26', scores: { dribbling: 4, passing: '3', shooting: undefined } });
+  const ok = ratings.normalizeRating({
+    playerId: 'p',
+    date: '2026-11-26',
+    scores: { dribbling: 4, passing: '3', shooting: undefined },
+  });
   eq(ok.scores, { dribbling: 4, passing: 3 });
   eq(ratings.validateRating(ok), {});
   assert(ratings.validateRating(ratings.normalizeRating({ playerId: 'p', date: '2026-11-26', scores: {} })).scores);
@@ -389,7 +526,10 @@ test('ratings: trend series, latest, change', () => {
   const mine = ratings.ratingsForPlayer(rs, 'p');
   eq(mine.length, 2);
   const series = ratings.trendSeries(mine);
-  eq(series.find((s) => s.key === 'dribbling').points, [{ x: '2026-10-01', y: 2 }, { x: '2026-11-01', y: 4 }]);
+  eq(series.find((s) => s.key === 'dribbling').points, [
+    { x: '2026-10-01', y: 2 },
+    { x: '2026-11-01', y: 4 },
+  ]);
   eq(series.find((s) => s.key === 'shooting').points, []);
   eq(ratings.latestScores(mine), { dribbling: 4, passing: 3 });
   eq(ratings.changeSinceFirst(mine), { dribbling: 2 });
@@ -398,7 +538,8 @@ test('ratings: trend series, latest, change', () => {
 
 test('ratings: one per player per date — saving on a used date replaces it (regression)', () => {
   store.init({ storage: memoryStorage() });
-  const R = (date, dribbling, extra = {}) => ratings.normalizeRating({ playerId: 'p', date, scores: { dribbling }, ...extra });
+  const R = (date, dribbling, extra = {}) =>
+    ratings.normalizeRating({ playerId: 'p', date, scores: { dribbling }, ...extra });
 
   const first = saveRating(R('2026-11-20', 2));
   eq(first.replaced, false);
@@ -433,8 +574,14 @@ test('ratings: legacy duplicates on a date collapse to the latest saved', () => 
     { id: 'b', playerId: 'p', date: '2026-11-20', scores: { dribbling: 4 }, updatedAt: '2026-11-20T18:00:00Z' },
     { id: 'c', playerId: 'p', date: '2026-11-27', scores: { dribbling: 5 } },
   ];
-  eq(ratings.ratingsForPlayer(list, 'p').map((r) => r.id), ['b', 'c']);
-  eq(ratings.trendSeries(ratings.ratingsForPlayer(list, 'p'))[0].points, [{ x: '2026-11-20', y: 4 }, { x: '2026-11-27', y: 5 }]);
+  eq(
+    ratings.ratingsForPlayer(list, 'p').map((r) => r.id),
+    ['b', 'c'],
+  );
+  eq(ratings.trendSeries(ratings.ratingsForPlayer(list, 'p'))[0].points, [
+    { x: '2026-11-20', y: 4 },
+    { x: '2026-11-27', y: 5 },
+  ]);
   eq(ratings.ratingOn(list, 'p', '2026-11-20').id, 'b');
   eq(ratings.ratingOn(list, 'p', '2026-11-20', 'b').id, 'a', 'ignores the one being edited');
   eq(ratings.ratingOn(list, 'p', '2026-11-21'), null);
@@ -443,19 +590,28 @@ test('ratings: legacy duplicates on a date collapse to the latest saved', () => 
   store.init({ storage: memoryStorage() });
   store.replaceAll({ schemaVersion: 1, ratings: list });
   saveRating(ratings.normalizeRating({ playerId: 'p', date: '2026-11-20', scores: { dribbling: 3 } }));
-  eq(store.getAll('ratings').filter((r) => r.date === '2026-11-20').map((r) => r.scores.dribbling), [3]);
+  eq(
+    store
+      .getAll('ratings')
+      .filter((r) => r.date === '2026-11-20')
+      .map((r) => r.scores.dribbling),
+    [3],
+  );
 });
 
 test('ratings: change since last vs since first; rubric anchors', () => {
   const rs = [
     { playerId: 'p', date: '2026-09-01', scores: { dribbling: 2, passing: 3 } },
-    { playerId: 'p', date: '2026-10-01', scores: { dribbling: 4 } },              // passing not observed
+    { playerId: 'p', date: '2026-10-01', scores: { dribbling: 4 } }, // passing not observed
     { playerId: 'p', date: '2026-11-01', scores: { dribbling: 3, passing: 4 } },
   ];
   eq(ratings.changeSinceFirst(rs), { dribbling: 1, passing: 1 });
   eq(ratings.changeSinceLast(rs), { dribbling: -1, passing: 1 }, 'last = previous time that skill was scored');
   eq(ratings.changeSinceLast(rs.slice(0, 1)), {});
-  eq(ratings.RUBRIC.map((r) => r.score), [1, 3, 5]);
+  eq(
+    ratings.RUBRIC.map((r) => r.score),
+    [1, 3, 5],
+  );
 });
 
 // ---------- store ----------
@@ -477,7 +633,9 @@ test('store: CRUD persists and notifies', () => {
 });
 
 test('store: reload from storage + defaults filled', () => {
-  const storage = memoryStorage({ [store.STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, players: [{ id: 'x', name: 'X' }] }) });
+  const storage = memoryStorage({
+    [store.STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, players: [{ id: 'x', name: 'X' }] }),
+  });
   store.init({ storage });
   eq(store.getAll('players').length, 1);
   eq(store.getAll('drills'), []);
@@ -488,17 +646,41 @@ test('store: malformed backup records are normalised (regression)', () => {
   store.init({ storage: memoryStorage() });
   store.replaceAll({
     schemaVersion: 1,
-    players: [{ id: 'p1', name: 42, ageGroup: null, createdAt: '2026-11-01T10:00:00.000Z' }, 'junk', null, { name: 'No Id' }],
+    players: [
+      { id: 'p1', name: 42, ageGroup: null, createdAt: '2026-11-01T10:00:00.000Z' },
+      'junk',
+      null,
+      { name: 'No Id' },
+    ],
     drills: [{ id: 'd1', name: 'Rondo', equipment: 'cones\nbibs', coachingPoints: null, durationMin: '15' }],
-    sessions: [{ id: 's1', date: '2026-11-01', attendance: { p1: 'present', x: 'maybe' }, drillIds: null }, { id: 's2', attendance: [] }],
+    sessions: [
+      { id: 's1', date: '2026-11-01', attendance: { p1: 'present', x: 'maybe' }, drillIds: null },
+      { id: 's2', attendance: [] },
+    ],
     bookings: [{ id: 'b1', price: 'free', paid: 'yes' }],
-    ratings: [{ id: 'r1', scores: null }, { id: 'r2', scores: { dribbling: '4', bogus: 3 } }],
+    ratings: [
+      { id: 'r1', scores: null },
+      { id: 'r2', scores: { dribbling: '4', bogus: 3 } },
+    ],
     settings: { ageGroups: ['U9', 3, '', 'U9'], currency: 7, defaultPrice: -5 },
     meta: 'nope',
   });
   const loaded = store.getAll('players');
   eq(loaded.length, 2);
-  eqFields(loaded[0], { id: 'p1', name: '42', ageGroup: '', position: '', parentName: '', parentPhone: '', parentEmail: '', notes: '', archived: false, archivedAt: null, joinedOn: date.localDateOf('2026-11-01T10:00:00.000Z'), createdAt: '2026-11-01T10:00:00.000Z' });
+  eqFields(loaded[0], {
+    id: 'p1',
+    name: '42',
+    ageGroup: '',
+    position: '',
+    parentName: '',
+    parentPhone: '',
+    parentEmail: '',
+    notes: '',
+    archived: false,
+    archivedAt: null,
+    joinedOn: date.localDateOf('2026-11-01T10:00:00.000Z'),
+    createdAt: '2026-11-01T10:00:00.000Z',
+  });
   assert(typeof loaded[1].id === 'string' && loaded[1].id, 'missing id assigned');
   eq(store.get('drills', 'd1').equipment, ['cones', 'bibs']);
   eq(store.get('drills', 'd1').coachingPoints, []);
@@ -579,7 +761,10 @@ test('store: failed save rolls back and reports via the handler (regression)', (
     eq(store.upsert('players', { name: 'New', ageGroup: 'U9' }), null);
     eq(store.getAll('players').length, 1, 'insert rolled back');
     eq(store.remove('players', p.id), false);
-    eq(store.removeWhere('players', () => true), 0);
+    eq(
+      store.removeWhere('players', () => true),
+      0,
+    );
     eq(store.updateSettings({ currency: 'EUR' }), null);
     eq(store.replaceAll({ schemaVersion: 1 }), false);
     eq(store.resetAll(), false);
@@ -624,11 +809,22 @@ test('store: picks up writes from another tab (regression: multi-tab data loss)'
   eq(notified, 0, 'other keys ignored');
   fire(store.STORAGE_KEY, JSON.stringify(other));
   eq(notified, 1);
-  eq(store.getAll('players').map((p) => p.name).sort(), ['Tab A', 'Tab B']);
+  eq(
+    store
+      .getAll('players')
+      .map((p) => p.name)
+      .sort(),
+    ['Tab A', 'Tab B'],
+  );
 
   // Our next write now keeps the other tab's player instead of erasing it.
   store.upsert('players', { ...mine, name: 'Tab A2' });
-  eq(JSON.parse(storage.getItem(store.STORAGE_KEY)).players.map((p) => p.name).sort(), ['Tab A2', 'Tab B']);
+  eq(
+    JSON.parse(storage.getItem(store.STORAGE_KEY))
+      .players.map((p) => p.name)
+      .sort(),
+    ['Tab A2', 'Tab B'],
+  );
 
   fire(store.STORAGE_KEY, '{garbage');
   eq(store.getAll('players').length, 2, 'unreadable change ignored');
@@ -649,7 +845,10 @@ test('store: data from a newer app version in another tab stops saving here (R21
   const saveErrors = [];
   store.onSaveError((e) => saveErrors.push(e.message));
   try {
-    const newer = JSON.stringify({ schemaVersion: store.SCHEMA_VERSION + 1, players: [{ id: 'x', name: 'From newer app', future: true }] });
+    const newer = JSON.stringify({
+      schemaVersion: store.SCHEMA_VERSION + 1,
+      players: [{ id: 'x', name: 'From newer app', future: true }],
+    });
     storage.setItem(store.STORAGE_KEY, newer); // what the other tab saved
     events.dispatchEvent(Object.assign(new Event('storage'), { key: store.STORAGE_KEY, newValue: newer }));
 
@@ -675,10 +874,18 @@ test('store: batch rolls back if its function throws', () => {
   store.upsert('drills', { name: 'keep' });
   let threw = false;
   try {
-    store.batch(() => { store.upsert('drills', { name: 'temp' }); throw new Error('boom'); });
-  } catch { threw = true; }
+    store.batch(() => {
+      store.upsert('drills', { name: 'temp' });
+      throw new Error('boom');
+    });
+  } catch {
+    threw = true;
+  }
   assert(threw, 'error re-thrown');
-  eq(store.getAll('drills').map((d) => d.name), ['keep']);
+  eq(
+    store.getAll('drills').map((d) => d.name),
+    ['keep'],
+  );
   assert(store.upsert('drills', { name: 'after' }), 'store usable afterwards');
 });
 
@@ -700,7 +907,14 @@ test('demo data only loads into a completely empty store (regression)', () => {
   for (const c of store.COLLECTIONS) {
     store.init({ storage: memoryStorage() });
     assert(store.isEmpty());
-    const seeded = store.upsert(c, { id: `real-${c}`, name: 'Real', playerId: 'x', date: '2026-11-01', startTime: '10:00', scores: { dribbling: 3 } });
+    const seeded = store.upsert(c, {
+      id: `real-${c}`,
+      name: 'Real',
+      playerId: 'x',
+      date: '2026-11-01',
+      startTime: '10:00',
+      scores: { dribbling: 3 },
+    });
     assert(!store.isEmpty(), `${c} counts as data`);
     eq(loadDemoData('2026-11-26'), false, `refused with existing ${c}`);
     eq(store.getAll(c), [seeded], `${c} untouched`);
@@ -714,7 +928,11 @@ test('demo data only loads into a completely empty store (regression)', () => {
 
 test('store: rejects data from a newer schema', () => {
   let threw = false;
-  try { store.migrate({ schemaVersion: store.SCHEMA_VERSION + 1 }); } catch { threw = true; }
+  try {
+    store.migrate({ schemaVersion: store.SCHEMA_VERSION + 1 });
+  } catch {
+    threw = true;
+  }
   assert(threw);
 });
 
@@ -727,9 +945,17 @@ test('actions: deletePlayer cascades', () => {
   store.upsert('ratings', { playerId: p.id, date: '2026-11-01', scores: { dribbling: 3 } });
   store.upsert('bookings', { playerId: p.id, date: '2026-11-01', startTime: '10:00' });
   store.upsert('bookings', { playerId: q.id, date: '2026-11-01', startTime: '11:00' });
-  const s = store.upsert('sessions', { date: '2026-11-01', ageGroup: 'U9', drillIds: [], attendance: { [p.id]: 'present', [q.id]: 'late' } });
+  const s = store.upsert('sessions', {
+    date: '2026-11-01',
+    ageGroup: 'U9',
+    drillIds: [],
+    attendance: { [p.id]: 'present', [q.id]: 'late' },
+  });
   deletePlayer(p.id);
-  eq(store.getAll('players').map((x) => x.id), [q.id]);
+  eq(
+    store.getAll('players').map((x) => x.id),
+    [q.id],
+  );
   eq(store.getAll('ratings').length, 0);
   eq(store.getAll('bookings').length, 1);
   eq(store.get('sessions', s.id).attendance, { [q.id]: 'late' });
@@ -744,7 +970,8 @@ test('actions: archiving cancels only upcoming 1-1s', () => {
   store.init({ storage: memoryStorage() });
   const p = store.upsert('players', { name: 'Leaving', ageGroup: 'U9' });
   const q = store.upsert('players', { name: 'Staying', ageGroup: 'U9' });
-  const B = (playerId, date, startTime, paid = false) => store.upsert('bookings', { playerId, date, startTime, durationMin: 60, price: 30, paid });
+  const B = (playerId, date, startTime, paid = false) =>
+    store.upsert('bookings', { playerId, date, startTime, durationMin: 60, price: 30, paid });
   const pastUnpaid = B(p.id, '2026-11-20', '16:00');
   const earlierToday = B(p.id, '2026-11-26', '09:00', true);
   const laterTodayUnpaid = B(p.id, '2026-11-26', '19:00');
@@ -757,22 +984,65 @@ test('actions: archiving cancels only upcoming 1-1s', () => {
 
   // Nothing is deleted (regression): upcoming ones are cancelled, past ones untouched.
   eq(store.getAll('bookings').length, 5);
-  const st = (b) => { const x = store.get('bookings', b.id); return [x.status ?? 'booked', Boolean(x.refundDue)]; };
+  const st = (b) => {
+    const x = store.get('bookings', b.id);
+    return [x.status ?? 'booked', Boolean(x.refundDue)];
+  };
   eq(st(laterTodayUnpaid), ['cancelled', false], 'unpaid: cancelled, nothing to refund');
   eq(st(nextWeekPaid), ['cancelled', true], 'paid: cancelled with refund due');
   eq(st(pastUnpaid), ['booked', false], 'past unpaid kept as owed');
   eq(st(earlierToday), ['booked', false], 'already started: kept');
   eq(st(other), ['booked', false], 'other player untouched');
   eq(store.get('players', q.id).archived, undefined);
-  eq(bookings.upcomingForPlayer(store.getAll('bookings'), p.id, '2026-11-26', '18:00'), [], 'cancelled are not upcoming');
+  eq(
+    bookings.upcomingForPlayer(store.getAll('bookings'), p.id, '2026-11-26', '18:00'),
+    [],
+    'cancelled are not upcoming',
+  );
   eq(archivePlayer('missing'), false);
 });
 
 test('bookings: cancelled ones leave calendar, totals, owed and clashes; refunds tracked (regression)', () => {
-  const live = bookings.normalizeBooking({ id: 'a', playerId: 'p', date: '2026-11-24', startTime: '16:00', durationMin: 60, price: 30, paid: true });
-  const unpaid = bookings.normalizeBooking({ id: 'b', playerId: 'p', date: '2026-11-23', startTime: '10:00', durationMin: 60, price: 25 });
-  const cancelledPaid = bookings.cancelBooking(bookings.normalizeBooking({ id: 'c', playerId: 'p', date: '2026-11-25', startTime: '16:00', durationMin: 60, price: 40, paid: true }), 'T1');
-  const cancelledUnpaid = bookings.cancelBooking(bookings.normalizeBooking({ id: 'd', playerId: 'p', date: '2026-11-23', startTime: '09:00', durationMin: 60, price: 20 }), 'T1');
+  const live = bookings.normalizeBooking({
+    id: 'a',
+    playerId: 'p',
+    date: '2026-11-24',
+    startTime: '16:00',
+    durationMin: 60,
+    price: 30,
+    paid: true,
+  });
+  const unpaid = bookings.normalizeBooking({
+    id: 'b',
+    playerId: 'p',
+    date: '2026-11-23',
+    startTime: '10:00',
+    durationMin: 60,
+    price: 25,
+  });
+  const cancelledPaid = bookings.cancelBooking(
+    bookings.normalizeBooking({
+      id: 'c',
+      playerId: 'p',
+      date: '2026-11-25',
+      startTime: '16:00',
+      durationMin: 60,
+      price: 40,
+      paid: true,
+    }),
+    'T1',
+  );
+  const cancelledUnpaid = bookings.cancelBooking(
+    bookings.normalizeBooking({
+      id: 'd',
+      playerId: 'p',
+      date: '2026-11-23',
+      startTime: '09:00',
+      durationMin: 60,
+      price: 20,
+    }),
+    'T1',
+  );
   const list = [live, unpaid, cancelledPaid, cancelledUnpaid];
 
   eq(cancelledPaid.status, 'cancelled');
@@ -781,12 +1051,27 @@ test('bookings: cancelled ones leave calendar, totals, owed and clashes; refunds
   eq(cancelledUnpaid.refundDue, false);
   eq(live.status, 'booked');
 
-  eq(bookings.bookingsInWeek(list, '2026-11-23').map((b) => b.id), ['b', 'a'], 'calendar');
+  eq(
+    bookings.bookingsInWeek(list, '2026-11-23').map((b) => b.id),
+    ['b', 'a'],
+    'calendar',
+  );
   eq(bookings.totals(list), { count: 2, paidCount: 1, unpaidCount: 1, total: 55, paid: 30, unpaid: 25 }, 'totals');
-  eq(bookings.unpaidBookings(list, '2026-11-26').map((b) => b.id), ['b'], 'cancelled unpaid is not owed');
-  eq(bookings.findClashes(list, { id: 'n', date: '2026-11-25', startTime: '16:30', durationMin: 30 }), [], 'cancelled slot is free');
+  eq(
+    bookings.unpaidBookings(list, '2026-11-26').map((b) => b.id),
+    ['b'],
+    'cancelled unpaid is not owed',
+  );
+  eq(
+    bookings.findClashes(list, { id: 'n', date: '2026-11-25', startTime: '16:30', durationMin: 30 }),
+    [],
+    'cancelled slot is free',
+  );
 
-  eq(bookings.refundsDue(list).map((b) => b.id), ['c']);
+  eq(
+    bookings.refundsDue(list).map((b) => b.id),
+    ['c'],
+  );
   const settled = bookings.markRefunded(cancelledPaid, 'T2');
   eq([settled.refundDue, settled.refundedAt, settled.status], [false, 'T2', 'cancelled']);
   eq(bookings.refundsDue([live, settled]), []);
@@ -801,13 +1086,29 @@ test('bookings: cancelled ones leave calendar, totals, owed and clashes; refunds
 test('actions: deletePlayer is refused while the player has refunds due (regression)', () => {
   store.init({ storage: memoryStorage() });
   const p = store.upsert('players', { name: 'Owed', ageGroup: 'U9', archived: true });
-  const paid = store.upsert('bookings', bookings.cancelBooking({ playerId: p.id, date: '2026-12-01', startTime: '16:00', price: 30, paid: true }));
-  store.upsert('bookings', bookings.cancelBooking({ playerId: p.id, date: '2026-12-02', startTime: '16:00', price: 30, paid: false })); // no refund
+  const paid = store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: p.id, date: '2026-12-01', startTime: '16:00', price: 30, paid: true }),
+  );
+  store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: p.id, date: '2026-12-02', startTime: '16:00', price: 30, paid: false }),
+  ); // no refund
   store.upsert('ratings', { playerId: p.id, date: '2026-11-01', scores: { dribbling: 3 } });
 
-  eq(bookings.refundsDueForPlayer(store.getAll('bookings'), p.id).map((b) => b.id), [paid.id]);
-  eq(playerDependents(p.id).refundsDue.map((b) => b.id), [paid.id]);
-  eq(bookings.refundsDueTotal(store.getAll('bookings').filter((b) => b.playerId === p.id)), 30, 'player page "Refund due"');
+  eq(
+    bookings.refundsDueForPlayer(store.getAll('bookings'), p.id).map((b) => b.id),
+    [paid.id],
+  );
+  eq(
+    playerDependents(p.id).refundsDue.map((b) => b.id),
+    [paid.id],
+  );
+  eq(
+    bookings.refundsDueTotal(store.getAll('bookings').filter((b) => b.playerId === p.id)),
+    30,
+    'player page "Refund due"',
+  );
   eq(deletePlayer(p.id), false, 'refused');
   assert(store.get('players', p.id), 'player kept');
   eq(store.getAll('bookings').length, 2);
@@ -826,13 +1127,22 @@ test('restore: message says cancelled upcoming 1-1s are not restored', () => {
     bookings.cancelBooking({ id: 'a', playerId: 'p', date: '2026-12-01', startTime: '16:00', paid: true }),
     bookings.cancelBooking({ id: 'b', playerId: 'p', date: '2026-12-08', startTime: '16:00' }),
     bookings.cancelBooking({ id: 'c', playerId: 'p', date: '2026-11-01', startTime: '16:00' }), // past: irrelevant
-    { id: 'd', playerId: 'p', date: '2026-12-15', startTime: '16:00', status: 'booked' },        // not cancelled
+    { id: 'd', playerId: 'p', date: '2026-12-15', startTime: '16:00', status: 'booked' }, // not cancelled
     bookings.cancelBooking({ id: 'e', playerId: 'q', date: '2026-12-01', startTime: '16:00' }), // other player
   ];
-  eq(bookings.cancelledUpcomingForPlayer(list, 'p', '2026-11-26', '12:00').map((b) => b.id), ['a', 'b']);
+  eq(
+    bookings.cancelledUpcomingForPlayer(list, 'p', '2026-11-26', '12:00').map((b) => b.id),
+    ['a', 'b'],
+  );
   eq(bookings.restoredMessage('Leo', 0), 'Leo restored to the roster');
-  eq(bookings.restoredMessage('Leo', 1), 'Leo restored. Their 1 cancelled 1-1 is not restored: rebook on the 1-1s page if needed.');
-  eq(bookings.restoredMessage('Leo', 2), 'Leo restored. Their 2 cancelled 1-1s are not restored: rebook on the 1-1s page if needed.');
+  eq(
+    bookings.restoredMessage('Leo', 1),
+    'Leo restored. Their 1 cancelled 1-1 is not restored: rebook on the 1-1s page if needed.',
+  );
+  eq(
+    bookings.restoredMessage('Leo', 2),
+    'Leo restored. Their 2 cancelled 1-1s are not restored: rebook on the 1-1s page if needed.',
+  );
 });
 
 test('privacy: archive stamps archivedAt; delete archived players older than N months', () => {
@@ -843,7 +1153,10 @@ test('privacy: archive stamps archivedAt; delete archived players older than N m
     { id: 'c', name: 'Legacy', archived: true, updatedAt: '2025-03-01T00:00:00Z' }, // no archivedAt
     { id: 'd', name: 'Active', archivedAt: '2020-01-01T00:00:00Z' },
   ];
-  eq(players.archivedBefore(list, '2025-11-26T00:00:00Z').map((p) => p.id), ['c', 'a']);
+  eq(
+    players.archivedBefore(list, '2025-11-26T00:00:00Z').map((p) => p.id),
+    ['c', 'a'],
+  );
   eq(players.normalizePlayer({ name: 'x', archived: true, archivedAt: 'T' }).archivedAt, 'T');
   eq(players.normalizePlayer({ name: 'x', archived: false, archivedAt: 'T' }).archivedAt, null, 'only while archived');
 
@@ -855,11 +1168,20 @@ test('privacy: archive stamps archivedAt; delete archived players older than N m
   const recent = P('Recent', { archived: true, archivedAt: '2026-10-01T00:00:00Z' });
   const active = P('Active', {});
   store.upsert('ratings', { playerId: old.id, date: '2025-01-01', scores: { dribbling: 3 } });
-  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2025-03-01', startTime: '10:00', price: 30, paid: true }));
+  store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: owed.id, date: '2025-03-01', startTime: '10:00', price: 30, paid: true }),
+  );
 
   const result = deleteArchivedOlderThan(12, now);
   eq(result, { ok: true, deleted: ['Old'], skipped: ['Owed'] });
-  eq(store.getAll('players').map((p) => p.name).sort(), ['Active', 'Owed', 'Recent']);
+  eq(
+    store
+      .getAll('players')
+      .map((p) => p.name)
+      .sort(),
+    ['Active', 'Owed', 'Recent'],
+  );
   eq(store.getAll('ratings').length, 0, "old player's ratings deleted too");
   assert(store.get('players', recent.id) && store.get('players', active.id));
   eq(deleteArchivedOlderThan(12, now), { ok: true, deleted: [], skipped: ['Owed'] });
@@ -872,17 +1194,28 @@ test('privacy: archive stamps archivedAt; delete archived players older than N m
 test('retention plan: exactly who is deleted, and who is kept for a refund', () => {
   store.init({ storage: memoryStorage() });
   const now = new Date('2026-11-30T12:00:00Z');
-  const P = (name, archivedAt) => store.upsert('players', { name, ageGroup: 'U9', archived: Boolean(archivedAt), archivedAt });
+  const P = (name, archivedAt) =>
+    store.upsert('players', { name, ageGroup: 'U9', archived: Boolean(archivedAt), archivedAt });
   P('Zed Old', '2025-01-01T00:00:00Z');
   P('Amy Old', '2025-02-01T00:00:00Z');
   const owed = P('Owen Owed', '2025-03-01T00:00:00Z');
   P('Rita Recent', '2026-11-01T00:00:00Z');
   P('Active', null);
-  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2025-03-10', startTime: '10:00', price: 30, paid: true }));
+  store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: owed.id, date: '2025-03-10', startTime: '10:00', price: 30, paid: true }),
+  );
 
   const plan = retentionPlan(12, now);
-  eq(plan.toDelete.map((p) => p.name), ['Amy Old', 'Zed Old'], 'sorted, refund-due excluded');
-  eq(plan.kept.map((p) => p.name), ['Owen Owed']);
+  eq(
+    plan.toDelete.map((p) => p.name),
+    ['Amy Old', 'Zed Old'],
+    'sorted, refund-due excluded',
+  );
+  eq(
+    plan.kept.map((p) => p.name),
+    ['Owen Owed'],
+  );
   // The delete removes exactly the planned names.
   eq(deleteArchivedOlderThan(12, now), { ok: true, deleted: ['Amy Old', 'Zed Old'], skipped: ['Owen Owed'] });
 });
@@ -918,7 +1251,10 @@ test('privacy: permanently deleting a player clears set-aside data (R6)', () => 
   const storage = memoryStorage({ [`${store.STORAGE_KEY}.corrupt-${Date.now()}`]: '{"old":"copy"' });
   store.init({ storage });
   const owed = store.upsert('players', { name: 'Owed', ageGroup: 'U9', archived: true });
-  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }));
+  store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }),
+  );
   eq(deletePlayer(owed.id), false);
   eq(store.getSetAsideInfo().length, 1, 'kept when nothing was deleted');
 
@@ -930,7 +1266,12 @@ test('privacy: permanently deleting a player clears set-aside data (R6)', () => 
 test('a delete that fails to save keeps the undo copy and set-aside data (R10)', () => {
   const storage = memoryStorage({ [`${store.STORAGE_KEY}.corrupt-${Date.now()}`]: '{"old":"copy"' });
   store.init({ storage });
-  const p = store.upsert('players', { name: 'Gone', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
+  const p = store.upsert('players', {
+    name: 'Gone',
+    ageGroup: 'U9',
+    archived: true,
+    archivedAt: '2024-01-01T00:00:00Z',
+  });
   store.saveUndoCopy();
   store.onSaveError(() => {});
   try {
@@ -970,7 +1311,12 @@ test('privacy: undo-import copy expires after 7 days (dropped on load)', () => {
 
 test('privacy: permanently deleting players clears the undo-import copy', () => {
   store.init({ storage: memoryStorage() });
-  const p = store.upsert('players', { name: 'Gone', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
+  const p = store.upsert('players', {
+    name: 'Gone',
+    ageGroup: 'U9',
+    archived: true,
+    archivedAt: '2024-01-01T00:00:00Z',
+  });
   const keep = store.upsert('players', { name: 'Stays', ageGroup: 'U9' });
   let notified = 0;
   store.subscribe(() => notified++);
@@ -983,8 +1329,16 @@ test('privacy: permanently deleting players clears the undo-import copy', () => 
   eq(notified, 1, 'one re-render for the whole delete');
 
   // Refused delete (refund due) leaves it alone.
-  const owed = store.upsert('players', { name: 'Owed', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
-  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }));
+  const owed = store.upsert('players', {
+    name: 'Owed',
+    ageGroup: 'U9',
+    archived: true,
+    archivedAt: '2024-01-01T00:00:00Z',
+  });
+  store.upsert(
+    'bookings',
+    bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }),
+  );
   store.saveUndoCopy();
   eq(deletePlayer(owed.id), false);
   assert(store.getUndoCopyInfo(), 'kept when nothing was deleted');
@@ -1046,7 +1400,12 @@ function fakeDoc() {
   return {
     downloads,
     body: { append() {} },
-    createElement: () => ({ click() { downloads.push(this.download); }, remove() {} }),
+    createElement: () => ({
+      click() {
+        downloads.push(this.download);
+      },
+      remove() {},
+    }),
   };
 }
 function fakeNav({ canShare = true, shareError = null } = {}) {
@@ -1054,7 +1413,10 @@ function fakeNav({ canShare = true, shareError = null } = {}) {
   return {
     shared,
     canShare: ({ files }) => canShare && files.every((f) => f instanceof File),
-    share: async (data) => { if (shareError) throw shareError; shared.push(data); },
+    share: async (data) => {
+      if (shareError) throw shareError;
+      shared.push(data);
+    },
   };
 }
 const named = (name) => Object.assign(new Error(name), { name });
@@ -1063,7 +1425,8 @@ test('backup export: share sheet on touch devices, download otherwise (regressio
   store.init({ storage: memoryStorage() });
   store.upsert('players', { name: 'A', ageGroup: 'U9' });
 
-  let nav = fakeNav(); let doc = fakeDoc();
+  let nav = fakeNav();
+  let doc = fakeDoc();
   eq(await exportBackup({ nav, doc, preferShare: true }), 'shared');
   eq(nav.shared.length, 1);
   const shared = nav.shared[0].files[0];
@@ -1073,7 +1436,8 @@ test('backup export: share sheet on touch devices, download otherwise (regressio
   assert(store.getMeta().lastExportAt, 'counts as a backup');
 
   // Desktop (no coarse pointer): plain download even if share exists.
-  nav = fakeNav(); doc = fakeDoc();
+  nav = fakeNav();
+  doc = fakeDoc();
   eq(await exportBackup({ nav, doc, preferShare: false }), 'downloaded');
   eq(nav.shared.length, 0);
   eq(doc.downloads.length, 1);
@@ -1087,7 +1451,10 @@ test('backup export: share sheet on touch devices, download otherwise (regressio
 
   // Share fails for another reason → falls back to download.
   doc = fakeDoc();
-  eq(await exportBackup({ nav: fakeNav({ shareError: named('NotAllowedError') }), doc, preferShare: true }), 'downloaded');
+  eq(
+    await exportBackup({ nav: fakeNav({ shareError: named('NotAllowedError') }), doc, preferShare: true }),
+    'downloaded',
+  );
   eq(doc.downloads.length, 1);
 
   // User cancels the sheet → nothing downloaded, not recorded as a backup.
@@ -1101,25 +1468,42 @@ test('backup export: share sheet on touch devices, download otherwise (regressio
 const FAST = { iterations: 100_000 }; // the minimum decryptBackup accepts; real exports use 600k
 
 test('backup encryption: round trip, nothing readable, wrong passphrase and tampering rejected', async () => {
-  const payload = buildBackup({ schemaVersion: 1, players: [{ id: 'p', name: 'Secret Name', parentPhone: '+61 491 570 156' }] });
+  const payload = buildBackup({
+    schemaVersion: 1,
+    players: [{ id: 'p', name: 'Secret Name', parentPhone: '+61 491 570 156' }],
+  });
   const wrapped = await encryptBackup(payload, 'correct horse 1', FAST);
   assert(isEncryptedBackup(wrapped));
   assert(!isEncryptedBackup(payload));
   const text = JSON.stringify(wrapped);
   assert(!text.includes('Secret Name') && !text.includes('491 570'), 'no plaintext in the file');
-  eq([wrapped.kdf.name, wrapped.kdf.hash, wrapped.kdf.iterations, wrapped.cipher.name], ['PBKDF2', 'SHA-256', 100_000, 'AES-GCM']);
+  eq(
+    [wrapped.kdf.name, wrapped.kdf.hash, wrapped.kdf.iterations, wrapped.cipher.name],
+    ['PBKDF2', 'SHA-256', 100_000, 'AES-GCM'],
+  );
   eq(wrapped.exportedAt, payload.exportedAt, 'export date readable before unlocking');
 
   eq(await decryptBackup(wrapped, 'correct horse 1'), payload);
 
-  const fails = async (w, pass) => { try { await decryptBackup(w, pass); return null; } catch (e) { return e.message; } };
+  const fails = async (w, pass) => {
+    try {
+      await decryptBackup(w, pass);
+      return null;
+    } catch (e) {
+      return e.message;
+    }
+  };
   eq(await fails(wrapped, 'wrong passphrase'), 'Wrong passphrase, or the file is damaged.');
   const tampered = { ...wrapped, data: wrapped.data.slice(0, -4) + (wrapped.data.endsWith('AAAA') ? 'BBBB' : 'AAAA') };
   eq(await fails(tampered, 'correct horse 1'), 'Wrong passphrase, or the file is damaged.');
   assert(/format/.test(await fails({ ...wrapped, format: 2 }, 'correct horse 1')));
 
   let short = null;
-  try { await encryptBackup(payload, 'short', FAST); } catch (e) { short = e.message; }
+  try {
+    await encryptBackup(payload, 'short', FAST);
+  } catch (e) {
+    short = e.message;
+  }
   assert(/at least 8/.test(short), short);
 
   // Same input twice gives different files (random salt + IV).
@@ -1131,7 +1515,14 @@ test('backup encryption: rejects out-of-range iterations and wrong-length salt/I
   const payload = buildBackup({ schemaVersion: 1, players: [{ id: 'p', name: 'A' }] });
   const good = await encryptBackup(payload, 'correct horse 1', FAST);
   const FORMAT = "This encrypted backup is in a format this version of the app can't read.";
-  const err = async (w) => { try { await decryptBackup(w, 'correct horse 1'); return 'decrypted'; } catch (e) { return e.message; } };
+  const err = async (w) => {
+    try {
+      await decryptBackup(w, 'correct horse 1');
+      return 'decrypted';
+    } catch (e) {
+      return e.message;
+    }
+  };
   const withKdf = (kdf) => ({ ...good, kdf: { ...good.kdf, ...kdf } });
   const withIv = (iv) => ({ ...good, cipher: { ...good.cipher, iv } });
   const b64 = (n) => btoa(String.fromCharCode(...new Uint8Array(n)));
@@ -1185,15 +1576,27 @@ test('store: undo-import copy saves, restores and refuses when storage is full',
   eq(store.getUndoCopyInfo(), null);
 
   assert(store.saveUndoCopy(new Date('2026-11-26T09:00:00Z')));
-  store.replaceAll({ schemaVersion: 1, players: [{ id: 'imp', name: 'Imported' }, { id: 'imp2', name: 'Imported 2' }] });
-  eq(store.getAll('players').map((p) => p.name), ['Imported', 'Imported 2']);
+  store.replaceAll({
+    schemaVersion: 1,
+    players: [
+      { id: 'imp', name: 'Imported' },
+      { id: 'imp2', name: 'Imported 2' },
+    ],
+  });
+  eq(
+    store.getAll('players').map((p) => p.name),
+    ['Imported', 'Imported 2'],
+  );
   eq(store.getUndoCopyInfo().savedAt, '2026-11-26T09:00:00.000Z');
   eq(store.getUndoCopyInfo().counts.players, 1);
 
   let notified = 0;
   store.subscribe(() => notified++);
   assert(store.restoreUndoCopy());
-  eq(store.getAll('players').map((p) => p.id), [mine.id]);
+  eq(
+    store.getAll('players').map((p) => p.id),
+    [mine.id],
+  );
   eq(store.getUndoCopyInfo(), null, 'copy used up');
   assert(notified >= 1);
   eq(store.restoreUndoCopy(), false, 'nothing left to restore');

@@ -8,10 +8,23 @@ import { toast } from '../ui/toast.js';
 import { formatDuration, plural } from '../utils/format.js';
 import { todayISO, relativeDay, formatDate } from '../utils/date.js';
 import {
-  normalizeSession, validateSession, splitUpcomingPast, totalDuration,
-  attendanceSummary, sessionRoster,
+  normalizeSession,
+  validateSession,
+  splitUpcomingPast,
+  totalDuration,
+  attendanceSummary,
+  sessionRoster,
 } from '../models/sessions.js';
-import { pageHead, emptyState, fab, filterChips, ageGroupOptions, listItemLink, rerenderView, validFilter } from './shared.js';
+import {
+  pageHead,
+  emptyState,
+  fab,
+  filterChips,
+  ageGroupOptions,
+  listItemLink,
+  rerenderView,
+  validFilter,
+} from './shared.js';
 
 const ui = { tab: 'upcoming', ageGroup: '' };
 
@@ -44,23 +57,55 @@ export function render(container) {
   const { upcoming, past } = splitUpcomingPast(filtered, today);
   const rerender = () => rerenderView(container, render);
 
-  add(container,
-    h('div', { class: 'segmented', role: 'tablist' },
-      ['upcoming', 'past'].map((t) => h('button', {
-        type: 'button', role: 'tab', 'aria-selected': String(ui.tab === t), dataset: { focusKey: `tab-${t}` },
-        onclick: () => { ui.tab = t; rerender(); },
-      }, t === 'upcoming' ? `Upcoming (${upcoming.length})` : `Past (${past.length})`))),
-    usedGroups.length > 1 ? filterChips({
-      label: 'Age group', value: ui.ageGroup,
-      options: usedGroups.map((g) => ({ value: g, label: g })),
-      onChange: (v) => { ui.ageGroup = v; rerender(); },
-    }) : null,
+  add(
+    container,
+    h(
+      'div',
+      { class: 'segmented', role: 'tablist' },
+      ['upcoming', 'past'].map((t) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(ui.tab === t),
+            dataset: { focusKey: `tab-${t}` },
+            onclick: () => {
+              ui.tab = t;
+              rerender();
+            },
+          },
+          t === 'upcoming' ? `Upcoming (${upcoming.length})` : `Past (${past.length})`,
+        ),
+      ),
+    ),
+    usedGroups.length > 1
+      ? filterChips({
+          label: 'Age group',
+          value: ui.ageGroup,
+          options: usedGroups.map((g) => ({ value: g, label: g })),
+          onChange: (v) => {
+            ui.ageGroup = v;
+            rerender();
+          },
+        })
+      : null,
   );
 
   const list = ui.tab === 'upcoming' ? upcoming : past;
-  container.append(list.length
-    ? h('ul', { class: 'list' }, list.map((s) => sessionRow(s, { drills, players, today })))
-    : h('p', { class: 'empty' }, ui.tab === 'upcoming' ? 'Nothing planned. Tap + to plan a session.' : 'No past sessions.'));
+  container.append(
+    list.length
+      ? h(
+          'ul',
+          { class: 'list' },
+          list.map((s) => sessionRow(s, { drills, players, today })),
+        )
+      : h(
+          'p',
+          { class: 'empty' },
+          ui.tab === 'upcoming' ? 'Nothing planned. Tap + to plan a session.' : 'No past sessions.',
+        ),
+  );
 
   container.append(fab('Plan session', () => openSessionForm()));
 }
@@ -69,21 +114,38 @@ function sessionRow(s, { drills, players, today }) {
   const mins = totalDuration(s, drills);
   const sum = attendanceSummary(s, sessionRoster(players, s));
   const marked = sum.present + sum.late + sum.absent;
-  return listItemLink(href(`/sessions/${s.id}`),
-    h('div', { class: 'date-block' },
+  return listItemLink(
+    href(`/sessions/${s.id}`),
+    h(
+      'div',
+      { class: 'date-block' },
       h('span', { class: 'd' }, s.date.slice(8, 10)),
-      h('span', { class: 'm' }, formatDate(s.date, { month: 'short' }))),
-    h('div', { class: 'grow' },
+      h('span', { class: 'm' }, formatDate(s.date, { month: 'short' })),
+    ),
+    h(
+      'div',
+      { class: 'grow' },
       h('div', { class: 'title' }, s.title || `${s.ageGroup} training`),
-      h('div', { class: 'sub' }, [
-        relativeDay(s.date, today),
-        s.time,
-        s.location,
-        s.drillIds.length ? `${plural(s.drillIds.length, 'drill')} · ${formatDuration(mins)}` : 'No drills yet',
-      ].filter(Boolean).join(' · '))),
-    h('div', { class: 'row', style: { flexDirection: 'column', alignItems: 'flex-end', gap: '4px' } },
+      h(
+        'div',
+        { class: 'sub' },
+        [
+          relativeDay(s.date, today),
+          s.time,
+          s.location,
+          s.drillIds.length ? `${plural(s.drillIds.length, 'drill')} · ${formatDuration(mins)}` : 'No drills yet',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'row', style: { flexDirection: 'column', alignItems: 'flex-end', gap: '4px' } },
       h('span', { class: 'badge' }, s.ageGroup),
-      marked ? h('span', { class: 'badge badge-ok' }, `${sum.present + sum.late}/${sum.total}`) : null));
+      marked ? h('span', { class: 'badge badge-ok' }, `${sum.present + sum.late}/${sum.total}`) : null,
+    ),
+  );
 }
 
 export function openSessionForm(session = null) {
@@ -100,7 +162,13 @@ export function openSessionForm(session = null) {
         { name: 'time', label: 'Start time', type: 'time' },
       ],
       [
-        { name: 'ageGroup', label: 'Age group', type: 'select', required: true, options: ageGroupOptions(settings, session?.ageGroup) },
+        {
+          name: 'ageGroup',
+          label: 'Age group',
+          type: 'select',
+          required: true,
+          options: ageGroupOptions(settings, session?.ageGroup),
+        },
         { name: 'location', label: 'Location', placeholder: 'e.g. Pitch 2' },
       ],
       { name: 'title', label: 'Theme / title', placeholder: 'e.g. Playing out from the back' },
@@ -116,18 +184,20 @@ export function openSessionForm(session = null) {
       return true;
     },
     savedMessage: isEdit ? 'Session updated' : 'Session created',
-    onDelete: isEdit ? async () => {
-      const ok = await confirmDialog({
-        title: 'Delete this session?',
-        message: 'The plan and attendance register will be removed.',
-        confirmLabel: 'Delete session',
-        danger: true,
-      });
-      if (!ok) return false;
-      if (!store.remove('sessions', session.id)) return false;
-      toast('Session deleted');
-      navigate('/sessions');
-      return true;
-    } : null,
+    onDelete: isEdit
+      ? async () => {
+          const ok = await confirmDialog({
+            title: 'Delete this session?',
+            message: 'The plan and attendance register will be removed.',
+            confirmLabel: 'Delete session',
+            danger: true,
+          });
+          if (!ok) return false;
+          if (!store.remove('sessions', session.id)) return false;
+          toast('Session deleted');
+          navigate('/sessions');
+          return true;
+        }
+      : null,
   });
 }

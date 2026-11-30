@@ -52,7 +52,7 @@ let blocked = false;
  */
 export function init(opts = {}) {
   storage = opts.storage ?? globalThis.localStorage ?? null;
-  listenForOtherTabs(opts.events !== undefined ? opts.events : (typeof window !== 'undefined' ? window : null));
+  listenForOtherTabs(opts.events !== undefined ? opts.events : typeof window !== 'undefined' ? window : null);
   listeners = new Set();
   batchDepth = 0;
   dirty = false;
@@ -70,7 +70,11 @@ export function init(opts = {}) {
     state = normalizeState(migrate(JSON.parse(raw)));
   } catch (err) {
     // Keep the unreadable data aside so nothing is silently lost.
-    try { storage.setItem(`${STORAGE_KEY}.corrupt-${Date.now()}`, raw); } catch { /* ignore */ }
+    try {
+      storage.setItem(`${STORAGE_KEY}.corrupt-${Date.now()}`, raw);
+    } catch {
+      /* ignore */
+    }
     lastLoadWarning = 'Saved data could not be read and was set aside. Starting fresh — import a backup to restore.';
     console.error('[store] failed to load state', err);
     state = defaultState();
@@ -114,7 +118,11 @@ function onStorageEvent(e) {
 }
 
 function isFromNewerApp(raw) {
-  try { return Number(JSON.parse(raw)?.schemaVersion) > SCHEMA_VERSION; } catch { return false; }
+  try {
+    return Number(JSON.parse(raw)?.schemaVersion) > SCHEMA_VERSION;
+  } catch {
+    return false;
+  }
 }
 
 // ---------- read-only after a newer tab (R21) ----------
@@ -133,7 +141,11 @@ export function isBlocked() {
 }
 
 function reportBlocked() {
-  try { blockedHandler?.(BLOCKED_MESSAGE); } catch (e) { console.error('[store] blocked handler failed', e); }
+  try {
+    blockedHandler?.(BLOCKED_MESSAGE);
+  } catch (e) {
+    console.error('[store] blocked handler failed', e);
+  }
 }
 
 export function getLoadWarning() {
@@ -234,20 +246,31 @@ export function onSaveError(fn) {
 
 function notify() {
   for (const fn of listeners) {
-    try { fn(state); } catch (err) { console.error('[store] listener failed', err); }
+    try {
+      fn(state);
+    } catch (err) {
+      console.error('[store] listener failed', err);
+    }
   }
 }
 
 /** @returns {boolean} true if saved (or no storage) */
 function persist() {
   if (!storage) return true;
-  if (blocked) { reportBlocked(); return false; } // refused: state rolls back, nothing written
+  if (blocked) {
+    reportBlocked();
+    return false;
+  } // refused: state rolls back, nothing written
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (cause) {
     const err = new Error('Could not save — device storage may be full. Export a backup and free up space.', { cause });
-    try { saveErrorHandler(err); } catch (e) { console.error('[store] save error handler failed', e); }
+    try {
+      saveErrorHandler(err);
+    } catch (e) {
+      console.error('[store] save error handler failed', e);
+    }
     return false;
   }
 }
@@ -259,10 +282,17 @@ function persist() {
  * @returns {boolean} whether the change was kept
  */
 function apply(next) {
-  if (batchDepth > 0) { state = next; dirty = true; return true; }
+  if (batchDepth > 0) {
+    state = next;
+    dirty = true;
+    return true;
+  }
   const prev = state;
   state = next;
-  if (!persist()) { state = prev; return false; }
+  if (!persist()) {
+    state = prev;
+    return false;
+  }
   notify();
   return true;
 }
@@ -283,19 +313,32 @@ export function batch(fn, { afterSave } = {}) {
     fn();
   } catch (err) {
     batchDepth--;
-    if (outermost) { state = start; dirty = false; }
+    if (outermost) {
+      state = start;
+      dirty = false;
+    }
     throw err;
   }
   batchDepth--;
   if (!outermost) return true;
   const changed = dirty;
   dirty = false;
-  if (changed && !persist()) { state = start; return false; }
+  if (changed && !persist()) {
+    state = start;
+    return false;
+  }
   if (afterSave) {
     batchDepth++; // anything afterSave changes joins this batch's one notification
-    try { afterSave(); } finally { batchDepth--; }
+    try {
+      afterSave();
+    } finally {
+      batchDepth--;
+    }
   }
-  if (changed || dirty) { dirty = false; notify(); }
+  if (changed || dirty) {
+    dirty = false;
+    notify();
+  }
   return true;
 }
 
@@ -407,20 +450,34 @@ function expireUndoCopy(now) {
   const raw = storage.getItem(UNDO_KEY);
   if (!raw) return;
   let savedAt = NaN;
-  try { savedAt = Date.parse(JSON.parse(raw).savedAt); } catch { /* unreadable: drop */ }
+  try {
+    savedAt = Date.parse(JSON.parse(raw).savedAt);
+  } catch {
+    /* unreadable: drop */
+  }
   if (!(now - savedAt <= UNDO_MAX_AGE_DAYS * 86_400_000)) storage.removeItem(UNDO_KEY);
 }
 
 /** @returns {boolean} false if it couldn't be saved (e.g. storage full); reported via onSaveError. */
 export function saveUndoCopy(now = new Date()) {
   if (!storage) return true;
-  if (blocked) { reportBlocked(); return false; }
+  if (blocked) {
+    reportBlocked();
+    return false;
+  }
   try {
     storage.setItem(UNDO_KEY, JSON.stringify({ savedAt: now.toISOString(), state }));
     return true;
   } catch (cause) {
-    const err = new Error("Couldn't keep an undo copy of your current data (device storage is full). Export a backup first.", { cause });
-    try { saveErrorHandler(err); } catch { /* ignore */ }
+    const err = new Error(
+      "Couldn't keep an undo copy of your current data (device storage is full). Export a backup first.",
+      { cause },
+    );
+    try {
+      saveErrorHandler(err);
+    } catch {
+      /* ignore */
+    }
     return false;
   }
 }
@@ -430,7 +487,9 @@ export function getUndoCopyInfo() {
   try {
     const copy = JSON.parse(storage?.getItem(UNDO_KEY) || 'null');
     if (!copy?.state) return null;
-    const counts = Object.fromEntries(COLLECTIONS.map((c) => [c, Array.isArray(copy.state[c]) ? copy.state[c].length : 0]));
+    const counts = Object.fromEntries(
+      COLLECTIONS.map((c) => [c, Array.isArray(copy.state[c]) ? copy.state[c].length : 0]),
+    );
     return { savedAt: copy.savedAt, counts };
   } catch {
     return null;
@@ -440,7 +499,11 @@ export function getUndoCopyInfo() {
 /** Put back the data from before the last import, then forget the copy. @returns {boolean} */
 export function restoreUndoCopy() {
   let copy;
-  try { copy = JSON.parse(storage?.getItem(UNDO_KEY) || 'null'); } catch { copy = null; }
+  try {
+    copy = JSON.parse(storage?.getItem(UNDO_KEY) || 'null');
+  } catch {
+    copy = null;
+  }
   if (!copy?.state) return false;
   if (!apply(normalizeState(migrate(copy.state)))) return false;
   storage.removeItem(UNDO_KEY);
@@ -452,7 +515,8 @@ export function restoreUndoCopy() {
 export function discardUndoCopy() {
   if (!storage?.getItem(UNDO_KEY)) return;
   storage.removeItem(UNDO_KEY);
-  if (batchDepth > 0) dirty = true; else notify();
+  if (batchDepth > 0) dirty = true;
+  else notify();
 }
 
 // ---------- set-aside (unreadable) data ----------
@@ -490,7 +554,8 @@ export function deleteSetAside() {
   const keys = setAsideKeys();
   if (!keys.length) return;
   for (const key of keys) storage.removeItem(key);
-  if (batchDepth > 0) dirty = true; else notify();
+  if (batchDepth > 0) dirty = true;
+  else notify();
 }
 
 /** @returns {boolean} */

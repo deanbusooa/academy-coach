@@ -18,9 +18,14 @@ export function eq(actual, expected, msg = '') {
 
 /** Like eq() for plain objects, but ignores key order. */
 export function eqFields(actual, expected, msg = '') {
-  const sorted = (o) => (o && typeof o === 'object' && !Array.isArray(o)
-    ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, sorted(o[k])]))
-    : o);
+  const sorted = (o) =>
+    o && typeof o === 'object' && !Array.isArray(o)
+      ? Object.fromEntries(
+          Object.keys(o)
+            .sort()
+            .map((k) => [k, sorted(o[k])]),
+        )
+      : o;
   eq(sorted(actual), sorted(expected), msg);
 }
 
@@ -37,7 +42,9 @@ export function memoryStorage(initial = {}) {
       if (this.failing) throw new DOMException('Quota exceeded', 'QuotaExceededError');
       data[k] = String(v);
     },
-    removeItem: (k) => { delete data[k]; },
+    removeItem: (k) => {
+      delete data[k];
+    },
     keys: () => Object.keys(data),
     _data: data,
   };

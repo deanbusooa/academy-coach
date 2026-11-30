@@ -6,7 +6,7 @@
 const drafts = new Map();
 
 export function getDraft(key) {
-  return key ? drafts.get(key) ?? null : null;
+  return key ? (drafts.get(key) ?? null) : null;
 }
 
 export function setDraft(key, values) {

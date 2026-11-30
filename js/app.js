@@ -39,7 +39,11 @@ const NAV = [
 
 function buildNav() {
   const nav = document.getElementById('nav');
-  nav.replaceChildren(...NAV.map((n) => h('a', { href: href(n.path), dataset: { section: n.section } }, icon(n.icon), h('span', {}, n.label))));
+  nav.replaceChildren(
+    ...NAV.map((n) =>
+      h('a', { href: href(n.path), dataset: { section: n.section } }, icon(n.icon), h('span', {}, n.label)),
+    ),
+  );
   return nav;
 }
 
@@ -57,9 +61,14 @@ function highlightNav(nav, section) {
  */
 function showBlockedBanner(message) {
   if (document.getElementById('blocked-banner')) return;
-  document.body.append(h('div', { id: 'blocked-banner', class: 'blocked-banner', role: 'alert' },
-    h('span', {}, message),
-    h('button', { type: 'button', class: 'toast-action', onclick: () => location.reload() }, 'Reload')));
+  document.body.append(
+    h(
+      'div',
+      { id: 'blocked-banner', class: 'blocked-banner', role: 'alert' },
+      h('span', {}, message),
+      h('button', { type: 'button', class: 'toast-action', onclick: () => location.reload() }, 'Reload'),
+    ),
+  );
 }
 
 function main() {

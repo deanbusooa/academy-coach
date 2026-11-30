@@ -22,7 +22,9 @@ for (let attempt = 1; attempt <= tries; attempt++) {
     swUrl.searchParams.set('check', String(Date.now())); // defeat CDN/browser caches
     const res = await fetch(swUrl, { cache: 'no-store' });
     const text = await res.text();
-    seen = res.ok ? (text.match(/const CACHE_VERSION = '([^']*)';/)?.[1] ?? '(no CACHE_VERSION line)') : `HTTP ${res.status}`;
+    seen = res.ok
+      ? (text.match(/const CACHE_VERSION = '([^']*)';/)?.[1] ?? '(no CACHE_VERSION line)')
+      : `HTTP ${res.status}`;
   } catch (err) {
     seen = `fetch failed: ${err.message}`;
   }

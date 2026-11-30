@@ -22,17 +22,27 @@ test('Your data lists every stored free-text field (R16)', async ({ page }) => {
   await page.goto('/#/settings');
   const panel = page.locator('.your-data');
   for (const field of [
-    'parent name, phone and email', 'notes',                       // players
-    'theme', 'location',                                          // sessions
-    'equipment', 'coaching points', 'setup notes',                // drills
-    'focus area', 'responsible adult', 'drop-off / collection',   // bookings
-    'age group names',                                            // settings
-  ]) await expect(panel).toContainText(field);
+    'parent name, phone and email',
+    'notes', // players
+    'theme',
+    'location', // sessions
+    'equipment',
+    'coaching points',
+    'setup notes', // drills
+    'focus area',
+    'responsible adult',
+    'drop-off / collection', // bookings
+    'age group names', // settings
+  ])
+    await expect(panel).toContainText(field);
 });
 
 test('set-aside (unreadable) data is shown in Your data and can be deleted (R6)', async ({ page }) => {
   await loadDemo(page);
-  await page.evaluate((key) => localStorage.setItem(`${key}.corrupt-${Date.now()}`, '{"players":[{"name":"Old copy"}'), STORAGE_KEY);
+  await page.evaluate(
+    (key) => localStorage.setItem(`${key}.corrupt-${Date.now()}`, '{"players":[{"name":"Old copy"}'),
+    STORAGE_KEY,
+  );
   await page.goto('/#/settings');
   await page.reload();
   const panel = page.locator('.your-data');
@@ -40,25 +50,42 @@ test('set-aside (unreadable) data is shown in Your data and can be deleted (R6)'
   await panel.getByRole('button', { name: 'Delete set-aside data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Delete set-aside data' })).toHaveCount(0);
-  const left = await page.evaluate((key) => Object.keys(localStorage).filter((k) => k.startsWith(`${key}.corrupt-`)), STORAGE_KEY);
+  const left = await page.evaluate(
+    (key) => Object.keys(localStorage).filter((k) => k.startsWith(`${key}.corrupt-`)),
+    STORAGE_KEY,
+  );
   expect(left).toEqual([]);
 });
 
 test('retention confirm lists every name to be deleted, and who is kept for a refund', async ({ page }) => {
   await loadDemo(page);
   const doomed = ['Ava Okafor', 'Ella Reid', 'Kai Mensah', 'Leo Martins', 'Mia Novak', 'Noah Kim'];
-  await page.evaluate(({ key, doomed }) => {
-    const s = JSON.parse(localStorage.getItem(key));
-    const longAgo = new Date(); longAgo.setMonth(longAgo.getMonth() - 30);
-    for (const p of s.players) {
-      if (doomed.includes(p.name) || p.name === 'Zara Ali') Object.assign(p, { archived: true, archivedAt: longAgo.toISOString() });
-    }
-    // Zara has a paid 1-1 that was cancelled: refund still due, so she must be kept.
-    const zara = s.players.find((p) => p.name === 'Zara Ali');
-    s.bookings.push({ id: 'refund-1', playerId: zara.id, date: '2025-01-10', startTime: '10:00', durationMin: 60, price: 30,
-      paid: true, status: 'cancelled', refundDue: true });
-    localStorage.setItem(key, JSON.stringify(s));
-  }, { key: STORAGE_KEY, doomed });
+  await page.evaluate(
+    ({ key, doomed }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      const longAgo = new Date();
+      longAgo.setMonth(longAgo.getMonth() - 30);
+      for (const p of s.players) {
+        if (doomed.includes(p.name) || p.name === 'Zara Ali')
+          Object.assign(p, { archived: true, archivedAt: longAgo.toISOString() });
+      }
+      // Zara has a paid 1-1 that was cancelled: refund still due, so she must be kept.
+      const zara = s.players.find((p) => p.name === 'Zara Ali');
+      s.bookings.push({
+        id: 'refund-1',
+        playerId: zara.id,
+        date: '2025-01-10',
+        startTime: '10:00',
+        durationMin: 60,
+        price: 30,
+        paid: true,
+        status: 'cancelled',
+        refundDue: true,
+      });
+      localStorage.setItem(key, JSON.stringify(s));
+    },
+    { key: STORAGE_KEY, doomed },
+  );
   await page.goto('/#/settings');
   await page.reload();
 
@@ -82,9 +109,19 @@ test('delete archived players older than N months', async ({ page }) => {
   // Two players archived ~18 months ago, one last month.
   await page.evaluate((key) => {
     const s = JSON.parse(localStorage.getItem(key));
-    const at = (monthsBack) => { const d = new Date(); d.setMonth(d.getMonth() - monthsBack); return d.toISOString(); };
-    const set = (name, months) => Object.assign(s.players.find((p) => p.name === name), { archived: true, archivedAt: at(months) });
-    set('Sam Patel', 18); set('Noah Kim', 18); set('Zara Ali', 1);
+    const at = (monthsBack) => {
+      const d = new Date();
+      d.setMonth(d.getMonth() - monthsBack);
+      return d.toISOString();
+    };
+    const set = (name, months) =>
+      Object.assign(
+        s.players.find((p) => p.name === name),
+        { archived: true, archivedAt: at(months) },
+      );
+    set('Sam Patel', 18);
+    set('Noah Kim', 18);
+    set('Zara Ali', 1);
     localStorage.setItem(key, JSON.stringify(s));
     // An undo-import copy from earlier today (it still contains these players).
     localStorage.setItem(`${key}.undo-import`, JSON.stringify({ savedAt: new Date().toISOString(), state: s }));

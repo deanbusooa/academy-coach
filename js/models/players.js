@@ -2,7 +2,7 @@
 
 import { isISODate, localDateOf } from '../utils/date.js';
 
-export const POSITIONS =['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Utility'];
+export const POSITIONS = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward', 'Utility'];
 
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
 
@@ -84,7 +84,8 @@ export function ageGroupUsage(players, group) {
   let archived = 0;
   for (const p of players) {
     if (p.ageGroup !== group) continue;
-    if (p.archived) archived++; else active++;
+    if (p.archived) archived++;
+    else active++;
   }
   return { active, archived };
 }
@@ -98,9 +99,12 @@ export function ageGroupRemovalBlocker(group, { active, archived }) {
   const n = (count, word) => `${count} ${word} player${count === 1 ? '' : 's'}`;
   const who = [active && n(active, 'active'), archived && n(archived, 'archived')].filter(Boolean).join(' and ');
   const steps = [];
-  if (active) steps.push(`move the active ${active === 1 ? 'player' : 'players'} to another age group (Players → player → Edit)`);
+  if (active)
+    steps.push(`move the active ${active === 1 ? 'player' : 'players'} to another age group (Players → player → Edit)`);
   if (archived) {
-    steps.push(`${active ? 'and ' : ''}move or permanently delete the archived ${archived === 1 ? 'player' : 'players'} (Players → Archived)`);
+    steps.push(
+      `${active ? 'and ' : ''}move or permanently delete the archived ${archived === 1 ? 'player' : 'players'} (Players → Archived)`,
+    );
   }
   return `${group} still has ${who}. To remove ${group}, first ${steps.join(', ')}.`;
 }
@@ -123,11 +127,13 @@ export function monthsAgo(months, now = new Date()) {
  * archivedAt existed fall back to their last update.
  */
 export function archivedBefore(players, cutoffIso) {
-  return sortPlayers(players.filter((p) => {
-    if (!p.archived) return false;
-    const at = p.archivedAt || p.updatedAt || p.createdAt;
-    return typeof at === 'string' && at < cutoffIso;
-  }));
+  return sortPlayers(
+    players.filter((p) => {
+      if (!p.archived) return false;
+      const at = p.archivedAt || p.updatedAt || p.createdAt;
+      return typeof at === 'string' && at < cutoffIso;
+    }),
+  );
 }
 
 export function countByAgeGroup(players) {

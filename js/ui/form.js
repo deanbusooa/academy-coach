@@ -22,21 +22,38 @@ function control(f, value) {
       const opts = asOptions(f.options);
       return {
         id,
-        el: h('select', { ...common, class: 'select' },
+        el: h(
+          'select',
+          { ...common, class: 'select' },
           f.placeholderOption !== false ? h('option', { value: '' }, f.placeholderOption || 'Select…') : null,
-          opts.map((o) => h('option', { value: o.value, selected: String(o.value) === String(value ?? '') }, o.label))),
+          opts.map((o) => h('option', { value: o.value, selected: String(o.value) === String(value ?? '') }, o.label)),
+        ),
       };
     }
     case 'checkbox':
       return { id, el: h('input', { ...common, type: 'checkbox', checked: Boolean(value) }) };
     case 'chips': {
       const selected = new Set(value || []);
-      const wrap = h('div', { class: 'chips', style: { flexWrap: 'wrap' }, dataset: { chips: f.name }, role: 'group' },
+      const wrap = h(
+        'div',
+        { class: 'chips', style: { flexWrap: 'wrap' }, dataset: { chips: f.name }, role: 'group' },
         asOptions(f.options).map((o) => {
-          const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(selected.has(o.value)), dataset: { value: o.value } }, o.label);
-          b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+          const b = h(
+            'button',
+            {
+              type: 'button',
+              class: 'chip',
+              'aria-pressed': String(selected.has(o.value)),
+              dataset: { value: o.value },
+            },
+            o.label,
+          );
+          b.addEventListener('click', () =>
+            b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')),
+          );
           return b;
-        }));
+        }),
+      );
       return { id, el: wrap };
     }
     default: {
@@ -54,7 +71,11 @@ function control(f, value) {
         autocomplete: f.autocomplete || 'off',
       });
       const datalist = listId
-        ? h('datalist', { id: listId }, f.suggestions.map((s) => h('option', { value: s })))
+        ? h(
+            'datalist',
+            { id: listId },
+            f.suggestions.map((s) => h('option', { value: s })),
+          )
         : null;
       return { id, el: [input, datalist] };
     }
@@ -64,24 +85,41 @@ function control(f, value) {
 function fieldEl(f, values) {
   const { id, el } = control(f, values[f.name]);
   if (f.type === 'checkbox') {
-    return h('div', { class: 'field', dataset: { field: f.name } },
+    return h(
+      'div',
+      { class: 'field', dataset: { field: f.name } },
       h('label', { class: 'switch', for: id }, el, f.label),
       f.hint ? h('span', { class: 'hint' }, f.hint) : null,
-      h('span', { class: 'error', hidden: true }));
+      h('span', { class: 'error', hidden: true }),
+    );
   }
-  return h('div', { class: 'field', dataset: { field: f.name } },
-    f.type === 'chips' ? h('span', { class: 'label' }, f.label) : h('label', { for: id }, f.label, f.required ? ' *' : ''),
+  return h(
+    'div',
+    { class: 'field', dataset: { field: f.name } },
+    f.type === 'chips'
+      ? h('span', { class: 'label' }, f.label)
+      : h('label', { for: id }, f.label, f.required ? ' *' : ''),
     el,
     f.hint ? h('span', { class: 'hint' }, f.hint) : null,
-    h('span', { class: 'error', hidden: true }));
+    h('span', { class: 'error', hidden: true }),
+  );
 }
 
 /** @returns {{ form: HTMLFormElement, read: () => object, showErrors: (errors) => boolean }} */
 export function buildForm(fields, values = {}) {
-  const form = h('form', { class: 'form', novalidate: true },
-    fields.map((f) => (Array.isArray(f)
-      ? h('div', { class: ['form-row', `cols-${Math.min(f.length, 3)}`] }, f.map((x) => fieldEl(x, values)))
-      : fieldEl(f, values))));
+  const form = h(
+    'form',
+    { class: 'form', novalidate: true },
+    fields.map((f) =>
+      Array.isArray(f)
+        ? h(
+            'div',
+            { class: ['form-row', `cols-${Math.min(f.length, 3)}`] },
+            f.map((x) => fieldEl(x, values)),
+          )
+        : fieldEl(f, values),
+    ),
+  );
 
   const flat = fields.flat();
 
@@ -89,7 +127,9 @@ export function buildForm(fields, values = {}) {
     const out = {};
     for (const f of flat) {
       if (f.type === 'chips') {
-        out[f.name] = [...form.querySelectorAll(`[data-chips="${f.name}"] .chip[aria-pressed="true"]`)].map((b) => b.dataset.value);
+        out[f.name] = [...form.querySelectorAll(`[data-chips="${f.name}"] .chip[aria-pressed="true"]`)].map(
+          (b) => b.dataset.value,
+        );
         continue;
       }
       const el = form.elements[f.name];
@@ -143,9 +183,22 @@ export function buildForm(fields, values = {}) {
  */
 export function openFormModal(options) {
   const {
-    title, fields, values = {}, normalize = (x) => x, validate = () => ({}),
-    onSave, onDelete, leftAction, saveLabel = 'Save', savedMessage = 'Saved', before, after, warn, draftKey,
-    reopen = () => openFormModal(options), current,
+    title,
+    fields,
+    values = {},
+    normalize = (x) => x,
+    validate = () => ({}),
+    onSave,
+    onDelete,
+    leftAction,
+    saveLabel = 'Save',
+    savedMessage = 'Saved',
+    before,
+    after,
+    warn,
+    draftKey,
+    reopen = () => openFormModal(options),
+    current,
   } = options;
   // Start from the record as stored now (not a copy the view rendered earlier).
   const base = current?.() ?? values;
@@ -156,8 +209,8 @@ export function openFormModal(options) {
   const draft = getDraft(draftKey);
   const { form, read, showErrors } = buildForm(fields, draft ? { ...base, ...draft.edits } : base);
   /** Only the fields changed in this form (by name), compared with what was stored at open. */
-  const edits = () => Object.fromEntries(Object.entries(read())
-    .filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(baseline[k])));
+  const edits = () =>
+    Object.fromEntries(Object.entries(read()).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(baseline[k])));
   const submitId = `submit-${Date.now()}`;
   form.id = submitId;
 
@@ -165,16 +218,32 @@ export function openFormModal(options) {
   // leftAction: { label, icon, danger, run } — run() may return false to keep the sheet open.
   const left = leftAction || (onDelete ? { label: 'Delete', icon: 'trash', danger: true, run: onDelete } : null);
 
-  const actions = h('div', { class: 'form-actions' },
-    left ? h('button', {
-      type: 'button', class: 'btn btn-ghost left', style: left.danger ? { color: 'var(--c-bad)' } : null,
-      onclick: async () => {
-        const result = await left.run();
-        if (result !== false) m.close();
-      },
-    }, left.icon ? icon(left.icon) : null, left.label) : null,
+  const actions = h(
+    'div',
+    { class: 'form-actions' },
+    left
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn-ghost left',
+            style: left.danger ? { color: 'var(--c-bad)' } : null,
+            onclick: async () => {
+              const result = await left.run();
+              if (result !== false) m.close();
+            },
+          },
+          left.icon ? icon(left.icon) : null,
+          left.label,
+        )
+      : null,
     h('button', { type: 'button', class: 'btn', onclick: () => m.requestClose() }, 'Cancel'),
-    h('button', { type: 'submit', class: 'btn btn-primary', form: submitId, dataset: { role: 'save' } }, icon('check'), saveLabel),
+    h(
+      'button',
+      { type: 'submit', class: 'btn btn-primary', form: submitId, dataset: { role: 'save' } },
+      icon('check'),
+      saveLabel,
+    ),
   );
 
   // Confirm-to-save warning (see `warn` above).
@@ -200,7 +269,13 @@ export function openFormModal(options) {
     if (w && !warningConfirmed) {
       warning.replaceChildren(
         h('strong', {}, icon('warning', 'note-icon'), w.message),
-        w.details?.length ? h('ul', {}, w.details.map((d) => h('li', {}, d))) : null,
+        w.details?.length
+          ? h(
+              'ul',
+              {},
+              w.details.map((d) => h('li', {}, d)),
+            )
+          : null,
       );
       warning.hidden = false;
       warningConfirmed = true;
@@ -223,7 +298,9 @@ export function openFormModal(options) {
   const isDirty = () => Object.keys(edits()).length > 0;
   let keptDraft = false;
   const m = openModal({
-    title, body: [before, form, after].filter(Boolean), footer: actions,
+    title,
+    body: [before, form, after].filter(Boolean),
+    footer: actions,
     isDirty,
     // Back closes at once (R25): keep what was typed, offer to resume.
     onBackDismiss: () => {
@@ -233,7 +310,9 @@ export function openFormModal(options) {
       toast('Draft kept', { action: { label: 'Resume', onClick: reopen } });
     },
     // Any other close (Save, Discard, closing an unchanged form) ends the draft.
-    onClose: () => { if (!keptDraft) clearDraft(draftKey); },
+    onClose: () => {
+      if (!keptDraft) clearDraft(draftKey);
+    },
   });
   return m;
 }

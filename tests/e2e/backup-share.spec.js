@@ -9,7 +9,9 @@ function stubShare() {
   Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) => Boolean(d?.files?.length) });
   Object.defineProperty(navigator, 'share', {
     configurable: true,
-    value: async (d) => { window.__shared.push({ name: d.files[0].name, text: await d.files[0].text() }); },
+    value: async (d) => {
+      window.__shared.push({ name: d.files[0].name, text: await d.files[0].text() });
+    },
   });
 }
 
@@ -22,7 +24,9 @@ test('touch devices: Export backup opens the share sheet with the JSON file', as
 
   await page.goto('/#/settings');
   let downloaded = false;
-  page.on('download', () => { downloaded = true; });
+  page.on('download', () => {
+    downloaded = true;
+  });
   await page.getByRole('button', { name: 'Export backup' }).click();
   await expect(page.getByText('Backup shared')).toBeVisible();
 

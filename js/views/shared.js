@@ -18,7 +18,11 @@ export function emptyState({ iconName = 'ball', text, action }) {
 }
 
 export function fab(label, onclick) {
-  return h('button', { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } }, icon('plus'));
+  return h(
+    'button',
+    { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } },
+    icon('plus'),
+  );
 }
 
 export function avatar(name) {
@@ -28,19 +32,32 @@ export function avatar(name) {
 /** Filter chips: options = [{ value, label }]; first chip is "All". */
 export function filterChips({ options, value, onChange, allLabel = 'All', label = 'Filter' }) {
   const all = [{ value: '', label: allLabel }, ...options];
-  return h('div', { class: 'chips', role: 'group', 'aria-label': label },
-    all.map((o) => h('button', {
-      type: 'button',
-      class: 'chip',
-      dataset: { focusKey: `chip-${label}-${o.value}` },
-      'aria-pressed': String(o.value === value),
-      onclick: () => onChange(o.value),
-    }, o.label)));
+  return h(
+    'div',
+    { class: 'chips', role: 'group', 'aria-label': label },
+    all.map((o) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'chip',
+          dataset: { focusKey: `chip-${label}-${o.value}` },
+          'aria-pressed': String(o.value === value),
+          onclick: () => onChange(o.value),
+        },
+        o.label,
+      ),
+    ),
+  );
 }
 
 export function searchBox({ value, placeholder, onInput }) {
   const input = h('input', {
-    class: 'input', type: 'search', value, placeholder, 'aria-label': placeholder,
+    class: 'input',
+    type: 'search',
+    value,
+    placeholder,
+    'aria-label': placeholder,
     oninput: (e) => onInput(e.target.value),
   });
   return h('div', { class: 'search' }, icon('search'), input);
@@ -60,12 +77,17 @@ export function validFilter(value, offered) {
 
 /** Re-render a view in place (e.g. after a filter chip), keeping keyboard focus. */
 export function rerenderView(container, render, ...args) {
-  keepFocus(container, () => { container.replaceChildren(); render(container, ...args); });
+  keepFocus(container, () => {
+    container.replaceChildren();
+    render(container, ...args);
+  });
 }
 
 export function playerOptions(players, keepId = null) {
-  return sortPlayers(players.filter((p) => !p.archived || p.id === keepId))
-    .map((p) => ({ value: p.id, label: `${p.name}${p.ageGroup ? ` (${p.ageGroup})` : ''}${p.archived ? ' · archived' : ''}` }));
+  return sortPlayers(players.filter((p) => !p.archived || p.id === keepId)).map((p) => ({
+    value: p.id,
+    label: `${p.name}${p.ageGroup ? ` (${p.ageGroup})` : ''}${p.archived ? ' · archived' : ''}`,
+  }));
 }
 
 /** Age groups from settings plus any extra value currently in use. */

@@ -2,7 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { loadDemo, savedState, trackErrors } from './helpers.js';
 
-test('new rating starts "Not observed", shows last score as a hint, and saves only what was scored', async ({ page }) => {
+test('new rating starts "Not observed", shows last score as a hint, and saves only what was scored', async ({
+  page,
+}) => {
   const errs = trackErrors(page);
   await loadDemo(page);
   const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');

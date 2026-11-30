@@ -2,7 +2,9 @@
 import { test, expect } from '@playwright/test';
 import { loadDemo, savedState, isoDaysFromToday, trackErrors } from './helpers.js';
 
-test('booking form: responsible adult defaults to the parent, follows the player, and saves with handover notes', async ({ page }) => {
+test('booking form: responsible adult defaults to the parent, follows the player, and saves with handover notes', async ({
+  page,
+}) => {
   const errs = trackErrors(page);
   await loadDemo(page);
   const date = await isoDaysFromToday(page, 4);
@@ -34,8 +36,13 @@ test('booking form: responsible adult defaults to the parent, follows the player
   expect(saved.handover).toBe('Grandad drops off and collects at the car park');
 
   // Shown again when editing.
-  await page.locator('.booking', { hasText: '05:30' }).getByRole('button', { name: /Edit booking/ }).click();
-  await expect(page.getByRole('dialog').getByLabel('Drop-off / collection')).toHaveValue('Grandad drops off and collects at the car park');
+  await page
+    .locator('.booking', { hasText: '05:30' })
+    .getByRole('button', { name: /Edit booking/ })
+    .click();
+  await expect(page.getByRole('dialog').getByLabel('Drop-off / collection')).toHaveValue(
+    'Grandad drops off and collects at the car park',
+  );
   errs.expectNone();
 });
 

@@ -7,10 +7,34 @@ import { openFormModal, confirmDialog } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { plural, formatMoney } from '../utils/format.js';
 import { todayISO, nowTime, formatDate } from '../utils/date.js';
-import { upcomingForPlayer, totals, refundsDueTotal, cancelledUpcomingForPlayer, restoredMessage } from '../models/bookings.js';
-import { POSITIONS, normalizePlayer, validatePlayer, filterPlayers, countByAgeGroup, activePlayers } from '../models/players.js';
+import {
+  upcomingForPlayer,
+  totals,
+  refundsDueTotal,
+  cancelledUpcomingForPlayer,
+  restoredMessage,
+} from '../models/bookings.js';
+import {
+  POSITIONS,
+  normalizePlayer,
+  validatePlayer,
+  filterPlayers,
+  countByAgeGroup,
+  activePlayers,
+} from '../models/players.js';
 import { deletePlayer, playerDependents, archivePlayer } from '../actions.js';
-import { pageHead, emptyState, fab, avatar, filterChips, searchBox, ageGroupOptions, listItemLink, rerenderView, validFilter } from './shared.js';
+import {
+  pageHead,
+  emptyState,
+  fab,
+  avatar,
+  filterChips,
+  searchBox,
+  ageGroupOptions,
+  listItemLink,
+  rerenderView,
+  validFilter,
+} from './shared.js';
 
 // View-local UI state survives re-renders triggered by store changes.
 const ui = { query: '', ageGroup: '', archived: false };
@@ -23,16 +47,21 @@ export function render(container) {
   if (!archivedCount) ui.archived = false;
   const settings = store.getSettings();
   const counts = countByAgeGroup(ui.archived ? all.filter((p) => p.archived) : active);
-  ui.ageGroup = validFilter(ui.ageGroup, settings.ageGroups.filter((g) => counts[g]));
+  ui.ageGroup = validFilter(
+    ui.ageGroup,
+    settings.ageGroups.filter((g) => counts[g]),
+  );
 
   container.append(pageHead('Players', h('span', { class: 'badge badge-muted' }, plural(active.length, 'player'))));
 
   if (!all.length) {
-    container.append(emptyState({
-      iconName: 'players',
-      text: 'No players yet. Add your squad to start taking attendance and tracking progress.',
-      action: h('button', { class: 'btn btn-primary', onclick: () => openPlayerForm() }, 'Add first player'),
-    }));
+    container.append(
+      emptyState({
+        iconName: 'players',
+        text: 'No players yet. Add your squad to start taking attendance and tracking progress.',
+        action: h('button', { class: 'btn btn-primary', onclick: () => openPlayerForm() }, 'Add first player'),
+      }),
+    );
     container.append(fab('Add player', () => openPlayerForm()));
     return;
   }
@@ -40,26 +69,65 @@ export function render(container) {
   const listWrap = h('div');
   const renderList = () => {
     const filtered = filterPlayers(all, ui);
-    listWrap.replaceChildren(filtered.length
-      ? h('ul', { class: 'list' }, filtered.map(playerRow))
-      : h('p', { class: 'empty' }, ui.archived ? 'No archived players match.' : 'No players match.'));
+    listWrap.replaceChildren(
+      filtered.length
+        ? h('ul', { class: 'list' }, filtered.map(playerRow))
+        : h('p', { class: 'empty' }, ui.archived ? 'No archived players match.' : 'No players match.'),
+    );
   };
   const rerender = () => rerenderView(container, render);
 
-  add(container,
-    searchBox({ value: ui.query, placeholder: 'Search players, positions, parents', onInput: (v) => { ui.query = v; renderList(); } }),
-    h('div', { class: 'row', style: { alignItems: 'flex-start', flexWrap: 'nowrap' } },
-      h('div', { class: 'grow' }, filterChips({
-        label: 'Age group',
-        value: ui.ageGroup,
-        options: settings.ageGroups.filter((g) => counts[g]).map((g) => ({ value: g, label: `${g} · ${counts[g]}` })),
-        onChange: (v) => { ui.ageGroup = v; rerender(); },
-      })),
-      archivedCount ? h('button', {
-        type: 'button', class: 'chip', 'aria-pressed': String(ui.archived), dataset: { focusKey: 'chip-archived' },
-        onclick: () => { ui.archived = !ui.archived; ui.ageGroup = ''; rerender(); },
-      }, `Archived · ${archivedCount}`) : null),
-    ui.archived ? h('p', { class: 'muted hint-line' }, 'Archived players are hidden from the roster, registers and booking lists. Their history is kept.') : null,
+  add(
+    container,
+    searchBox({
+      value: ui.query,
+      placeholder: 'Search players, positions, parents',
+      onInput: (v) => {
+        ui.query = v;
+        renderList();
+      },
+    }),
+    h(
+      'div',
+      { class: 'row', style: { alignItems: 'flex-start', flexWrap: 'nowrap' } },
+      h(
+        'div',
+        { class: 'grow' },
+        filterChips({
+          label: 'Age group',
+          value: ui.ageGroup,
+          options: settings.ageGroups.filter((g) => counts[g]).map((g) => ({ value: g, label: `${g} · ${counts[g]}` })),
+          onChange: (v) => {
+            ui.ageGroup = v;
+            rerender();
+          },
+        }),
+      ),
+      archivedCount
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'chip',
+              'aria-pressed': String(ui.archived),
+              dataset: { focusKey: 'chip-archived' },
+              onclick: () => {
+                ui.archived = !ui.archived;
+                ui.ageGroup = '';
+                rerender();
+              },
+            },
+            `Archived · ${archivedCount}`,
+          )
+        : null,
+    ),
+    ui.archived
+      ? h(
+          'p',
+          { class: 'muted hint-line' },
+          'Archived players are hidden from the roster, registers and booking lists. Their history is kept.',
+        )
+      : null,
     listWrap,
     fab('Add player', () => openPlayerForm()),
   );
@@ -67,12 +135,21 @@ export function render(container) {
 }
 
 function playerRow(p) {
-  return listItemLink(href(`/players/${p.id}`),
+  return listItemLink(
+    href(`/players/${p.id}`),
     avatar(p.name),
-    h('div', { class: 'grow' },
+    h(
+      'div',
+      { class: 'grow' },
       h('div', { class: 'title' }, p.name),
-      h('div', { class: 'sub' }, [p.position, p.parentName && `Parent: ${p.parentName}`].filter(Boolean).join(' · ') || '—')),
-    h('span', { class: ['badge', p.archived && 'badge-muted'] }, p.ageGroup));
+      h(
+        'div',
+        { class: 'sub' },
+        [p.position, p.parentName && `Parent: ${p.parentName}`].filter(Boolean).join(' · ') || '—',
+      ),
+    ),
+    h('span', { class: ['badge', p.archived && 'badge-muted'] }, p.ageGroup),
+  );
 }
 
 /**
@@ -85,7 +162,10 @@ export async function setArchived(player, archived) {
   if (!archived) {
     if (!store.upsert('players', { ...player, archived: false, archivedAt: null })) return false;
     const cancelled = cancelledUpcomingForPlayer(store.getAll('bookings'), player.id, todayISO(), nowTime());
-    toast(restoredMessage(player.name, cancelled.length), { icon: cancelled.length ? 'warning' : null, duration: cancelled.length ? 6000 : 2600 });
+    toast(restoredMessage(player.name, cancelled.length), {
+      icon: cancelled.length ? 'warning' : null,
+      duration: cancelled.length ? 6000 : 2600,
+    });
     return true;
   }
 
@@ -93,7 +173,10 @@ export async function setArchived(player, archived) {
   if (upcoming.length) {
     const settings = store.getSettings();
     const paid = upcoming.filter((b) => b.paid);
-    const list = upcoming.slice(0, 5).map((b) => `• ${formatDate(b.date)} ${b.startTime}${b.paid ? ' (paid)' : ''}`).join('\n');
+    const list = upcoming
+      .slice(0, 5)
+      .map((b) => `• ${formatDate(b.date)} ${b.startTime}${b.paid ? ' (paid)' : ''}`)
+      .join('\n');
     const more = upcoming.length > 5 ? `\n• …and ${upcoming.length - 5} more` : '';
     const refund = paid.length
       ? `\n\n${plural(paid.length, 'session')} already paid (${formatMoney(totals(paid).paid, settings.currency)}): you'll find ${paid.length === 1 ? 'it' : 'them'} under 1-1s → Refunds due.`
@@ -108,9 +191,11 @@ export async function setArchived(player, archived) {
   }
 
   if (!archivePlayer(player.id)) return false;
-  toast(upcoming.length
-    ? `${player.name} archived, ${plural(upcoming.length, '1-1')} cancelled`
-    : `${player.name} archived — find them under “Archived”`);
+  toast(
+    upcoming.length
+      ? `${player.name} archived, ${plural(upcoming.length, '1-1')} cancelled`
+      : `${player.name} archived — find them under “Archived”`,
+  );
   return true;
 }
 
@@ -134,9 +219,10 @@ export async function confirmDeletePlayer(player) {
     return false;
   }
 
-  const extra = dep.ratings || dep.bookings
-    ? `\n\nThis also deletes ${plural(dep.ratings, 'rating')} and ${plural(dep.bookings, '1-1 booking')}.`
-    : '';
+  const extra =
+    dep.ratings || dep.bookings
+      ? `\n\nThis also deletes ${plural(dep.ratings, 'rating')} and ${plural(dep.bookings, '1-1 booking')}.`
+      : '';
   const ok = await confirmDialog({
     title: `Permanently delete ${player.name}?`,
     message: `This cannot be undone.${extra}`,
@@ -161,7 +247,13 @@ export function openPlayerForm(player = null) {
     fields: [
       { name: 'name', label: 'Full name', required: true, autocomplete: 'off' },
       [
-        { name: 'ageGroup', label: 'Age group', type: 'select', required: true, options: ageGroupOptions(settings, player?.ageGroup) },
+        {
+          name: 'ageGroup',
+          label: 'Age group',
+          type: 'select',
+          required: true,
+          options: ageGroupOptions(settings, player?.ageGroup),
+        },
         { name: 'position', label: 'Position', type: 'select', options: POSITIONS, placeholderOption: '—' },
         { name: 'joinedOn', label: 'Joined', type: 'date', hint: 'Attendance counts from this date' },
       ],
@@ -171,7 +263,9 @@ export function openPlayerForm(player = null) {
         { name: 'parentEmail', label: 'Parent email', type: 'email', inputmode: 'email' },
       ],
       {
-        name: 'notes', label: 'Notes', type: 'textarea',
+        name: 'notes',
+        label: 'Notes',
+        type: 'textarea',
         placeholder: 'Strong foot, goals, what to work on…',
       },
     ],
@@ -186,9 +280,9 @@ export function openPlayerForm(player = null) {
     savedMessage: isEdit ? 'Player updated' : 'Player added',
     // Archiving is the normal way to remove a player; permanent delete lives on an archived player's page.
     leftAction: isEdit
-      ? (player.archived
+      ? player.archived
         ? { label: 'Restore', icon: 'restore', run: () => setArchived(player, false) }
-        : { label: 'Archive', icon: 'archive', run: () => setArchived(player, true) })
+        : { label: 'Archive', icon: 'archive', run: () => setArchived(player, true) }
       : null,
   });
 }

@@ -25,6 +25,9 @@ export default [
   },
   // Unit tests run in both Node and the browser; Playwright specs are Node
   // but pass functions into the page.
-  { files: ['tests/tests.js', 'tests/harness.js', 'tests/e2e/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
+  {
+    files: ['tests/tests.js', 'tests/harness.js', 'tests/e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
   prettier,
 ];
