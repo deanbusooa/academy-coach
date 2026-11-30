@@ -11,7 +11,7 @@ import {
   normalizeSession, validateSession, splitUpcomingPast, totalDuration,
   attendanceSummary, sessionRoster,
 } from '../models/sessions.js';
-import { pageHead, emptyState, fab, filterChips, ageGroupOptions, listItemLink, rerenderView } from './shared.js';
+import { pageHead, emptyState, fab, filterChips, ageGroupOptions, listItemLink, rerenderView, validFilter } from './shared.js';
 
 const ui = { tab: 'upcoming', ageGroup: '' };
 
@@ -22,6 +22,9 @@ export function render(container) {
   const players = store.getAll('players');
   const settings = store.getSettings();
   const today = todayISO();
+  // Chips only show when 2+ groups have sessions; otherwise nothing may filter.
+  const usedGroups = settings.ageGroups.filter((g) => sessions.some((s) => s.ageGroup === g));
+  ui.ageGroup = validFilter(ui.ageGroup, usedGroups.length > 1 ? usedGroups : []);
 
   container.append(pageHead('Group sessions'));
 
@@ -40,7 +43,6 @@ export function render(container) {
   const filtered = ui.ageGroup ? sessions.filter((s) => s.ageGroup === ui.ageGroup) : sessions;
   const { upcoming, past } = splitUpcomingPast(filtered, today);
   const rerender = () => rerenderView(container, render);
-  const usedGroups = settings.ageGroups.filter((g) => sessions.some((s) => s.ageGroup === g));
 
   add(container,
     h('div', { class: 'segmented', role: 'tablist' },

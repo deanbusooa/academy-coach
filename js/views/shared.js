@@ -47,6 +47,17 @@ export function searchBox({ value, placeholder, onInput }) {
 }
 
 /** Select options for active players (plus `keepId`, e.g. the archived player on an existing booking). */
+/**
+ * A view's remembered filter if it is still one of the choices on screen,
+ * else '' (show everything). Views keep filters in module state across
+ * re-renders, so a group can vanish (last session deleted, last player
+ * archived, change in another tab) while still filtering an empty list
+ * with no chip left to clear it.
+ */
+export function validFilter(value, offered) {
+  return value && offered.includes(value) ? value : '';
+}
+
 /** Re-render a view in place (e.g. after a filter chip), keeping keyboard focus. */
 export function rerenderView(container, render, ...args) {
   keepFocus(container, () => { container.replaceChildren(); render(container, ...args); });

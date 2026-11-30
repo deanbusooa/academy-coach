@@ -10,7 +10,7 @@ import { todayISO, nowTime, formatDate } from '../utils/date.js';
 import { upcomingForPlayer, totals, refundsDueTotal, cancelledUpcomingForPlayer, restoredMessage } from '../models/bookings.js';
 import { POSITIONS, normalizePlayer, validatePlayer, filterPlayers, countByAgeGroup, activePlayers } from '../models/players.js';
 import { deletePlayer, playerDependents, archivePlayer } from '../actions.js';
-import { pageHead, emptyState, fab, avatar, filterChips, searchBox, ageGroupOptions, listItemLink, rerenderView } from './shared.js';
+import { pageHead, emptyState, fab, avatar, filterChips, searchBox, ageGroupOptions, listItemLink, rerenderView, validFilter } from './shared.js';
 
 // View-local UI state survives re-renders triggered by store changes.
 const ui = { query: '', ageGroup: '', archived: false };
@@ -23,6 +23,7 @@ export function render(container) {
   if (!archivedCount) ui.archived = false;
   const settings = store.getSettings();
   const counts = countByAgeGroup(ui.archived ? all.filter((p) => p.archived) : active);
+  ui.ageGroup = validFilter(ui.ageGroup, settings.ageGroups.filter((g) => counts[g]));
 
   container.append(pageHead('Players', h('span', { class: 'badge badge-muted' }, plural(active.length, 'player'))));
 

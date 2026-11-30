@@ -16,7 +16,7 @@ import {
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
 import { saveRating } from '../actions.js';
-import { pageHead, backLink, emptyState, avatar, filterChips, listItemLink, rerenderView } from './shared.js';
+import { pageHead, backLink, emptyState, avatar, filterChips, listItemLink, rerenderView, validFilter } from './shared.js';
 
 const ui = { ageGroup: '', hidden: new Set() };
 
@@ -45,6 +45,8 @@ function renderPicker(container) {
   }
 
   const groups = settings.ageGroups.filter((g) => players.some((p) => p.ageGroup === g));
+  // Chips only show when 2+ groups have players; otherwise nothing may filter.
+  ui.ageGroup = validFilter(ui.ageGroup, groups.length > 1 ? groups : []);
   add(container, groups.length > 1 ? filterChips({
     label: 'Age group', value: ui.ageGroup,
     options: groups.map((g) => ({ value: g, label: g })),
