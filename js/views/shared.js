@@ -91,6 +91,9 @@ export function playerOptions(players, keepId = null) {
 }
 
 /** Age groups from settings plus any extra value currently in use. */
+/** The end of every permanent-delete confirm: what else goes, and that it's final (R11). */
+export const DELETE_ALSO_REMOVES = 'Any undo-import copy and set-aside data are removed too. This cannot be undone.';
+
 export function ageGroupOptions(settings, ...extra) {
   const set = [...settings.ageGroups];
   for (const g of extra) if (g && !set.includes(g)) set.push(g);

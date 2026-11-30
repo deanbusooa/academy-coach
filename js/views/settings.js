@@ -23,7 +23,7 @@ import {
   MIN_PASSPHRASE,
 } from '../backup.js';
 import { loadDemoData } from '../demo.js';
-import { pageHead, rerenderView } from './shared.js';
+import { pageHead, rerenderView, DELETE_ALSO_REMOVES } from './shared.js';
 import { APP_VERSION } from '../version.js';
 
 export function render(container) {
@@ -729,7 +729,7 @@ async function deleteOldArchived(months) {
   const keptNote = kept.length ? `\n\nKept, because a refund is still due:\n${list(kept)}` : '';
   const ok = await confirmDialog({
     title: `Delete ${plural(toDelete.length, 'archived player')}?`,
-    message: `Archived more than ${months} months ago. These players will be permanently deleted, with their ratings, 1-1 bookings and attendance:\n${list(toDelete)}${keptNote}\n\nAny undo-import copy is removed too. This cannot be undone.`,
+    message: `Archived more than ${months} months ago. These players will be permanently deleted, with their ratings, 1-1 bookings and attendance:\n${list(toDelete)}${keptNote}\n\n${DELETE_ALSO_REMOVES}`,
     confirmLabel: 'Delete permanently',
     danger: true,
   });

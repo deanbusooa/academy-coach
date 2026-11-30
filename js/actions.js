@@ -48,6 +48,7 @@ export function playerDependents(playerId) {
   return {
     ratings: store.getAll('ratings').filter((r) => r.playerId === playerId).length,
     bookings: store.getAll('bookings').filter((b) => b.playerId === playerId).length,
+    sessions: store.getAll('sessions').filter((s) => s.attendance?.[playerId]).length, // attendance marks
     refundsDue: refundsDueForPlayer(store.getAll('bookings'), playerId),
   };
 }
