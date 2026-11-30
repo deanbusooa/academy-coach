@@ -40,11 +40,11 @@ The tests start their own small web server on port 4173. If another program is a
 
 They cover the full coach workflow (including backup and restore), encrypted backups and undoing an import, offline loading, two open tabs, keyboard-only use of the register, archiving and refunds, booking clashes and safeguarding fields, ratings, the privacy settings, and age-group rules. You can also open `/tests/index.html` in the browser while the app is served, to run the unit tests there.
 
-GitHub Actions runs both suites on every push and pull request.
+GitHub Actions runs lint (`npm run lint`: ESLint + Prettier) and both test suites on every push and pull request. `main` is protected: changes go in through a pull request, which can only be merged once the tests pass. Dependabot opens weekly update PRs.
 
 ## Deploying
 
-Every push to `main` that passes the tests is published to GitHub Pages by `.github/workflows/ci.yml`. Only the app files are published (`index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `assets/`).
+Every merge to `main` that passes the tests is published to GitHub Pages by `.github/workflows/ci.yml`. After deploying, the workflow checks that the live site really serves the new version and fails if it doesn't. Only the app files are published (`index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `assets/`).
 
 One-time setup: in the GitHub repo, go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. The app is then at `https://<user>.github.io/academy-coach/`. GitHub Pages on a private repository needs a paid GitHub plan.
 
