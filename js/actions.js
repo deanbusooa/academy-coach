@@ -14,24 +14,33 @@ import { archivedBefore, monthsAgo } from './models/players.js';
  */
 export function deletePlayer(playerId) {
   if (refundsDueForPlayer(store.getAll('bookings'), playerId).length) return false;
-  const ok = store.batch(() => {
-    // The undo-import copy would still hold this player's data (and an undo
-    // would bring them back), so a permanent delete clears it too.
-    store.discardUndoCopy();
-    store.remove('players', playerId);
-    store.removeWhere('ratings', (r) => r.playerId === playerId);
-    store.removeWhere('bookings', (b) => b.playerId === playerId);
-    for (const s of store.getAll('sessions')) {
-      if (s.attendance && playerId in s.attendance) {
-        const attendance = { ...s.attendance };
-        delete attendance[playerId];
-        store.upsert('sessions', { ...s, attendance });
-      }
+  return store.batch(() => deletePlayerRecords(playerId), { afterSave: clearPersonalCopies });
+}
+
+/** The player and everything referencing them. Call inside a batch. */
+function deletePlayerRecords(playerId) {
+  store.remove('players', playerId);
+  store.removeWhere('ratings', (r) => r.playerId === playerId);
+  store.removeWhere('bookings', (b) => b.playerId === playerId);
+  for (const s of store.getAll('sessions')) {
+    if (s.attendance && playerId in s.attendance) {
+      const attendance = { ...s.attendance };
+      delete attendance[playerId];
+      store.upsert('sessions', { ...s, attendance });
     }
-  });
-  // Set-aside (unreadable) copies may hold this player too: clear them once the delete has saved.
-  if (ok) store.deleteSetAside();
-  return ok;
+  }
+}
+
+/**
+ * Runs (as store.batch's afterSave) only once a permanent delete has SAVED:
+ * the undo-import copy and set-aside
+ * (unreadable) copies may still hold the deleted player (and an undo would
+ * bring them back), so remove them too. Never before the save: a failed
+ * delete (e.g. storage full) must leave them, and the way back, in place.
+ */
+function clearPersonalCopies() {
+  store.discardUndoCopy();
+  store.deleteSetAside();
 }
 
 /** What deleting a player would remove — for the confirm dialog. */
@@ -102,7 +111,8 @@ export function cancelBookingById(bookingId) {
  */
 export function deleteArchivedOlderThan(months, now = new Date()) {
   const { toDelete, kept } = retentionPlan(months, now);
-  const ok = !toDelete.length || store.batch(() => { for (const p of toDelete) deletePlayer(p.id); });
+  const ok = !toDelete.length
+    || store.batch(() => { for (const p of toDelete) deletePlayerRecords(p.id); }, { afterSave: clearPersonalCopies });
   return { ok, deleted: ok ? toDelete.map((p) => p.name) : [], skipped: kept.map((p) => p.name) };
 }
 

@@ -79,7 +79,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 - **Dates:** store ISO `YYYY-MM-DD` strings and `HH:MM` times. Parse with `date.parseISO` (local), never `new Date('YYYY-MM-DD')` (UTC, so the day shifts). Weeks start Monday.
 - **Money:** stored as numbers; display only via `formatMoney(amount, settings.currency)`.
 - **Validation:** `normalizeX()` then `validateX()` in the model. Forms show the returned `{field: message}` inline.
-- **Cross-collection changes** go in `actions.js`, wrapped in `store.batch()` (one save, one re-render).
+- **Cross-collection changes** go in `actions.js`, wrapped in `store.batch()` (one save, one re-render). Anything that must only happen once the batch has saved (e.g. removing the undo-import copy after a delete) goes in `batch(fn, { afterSave })`, never inside `fn`.
 - **CSS:** mobile-first; breakpoints 560/640/768/1024px. Use tokens from `base.css` (`--c-*`, `--s-*`, `--r-*`), with no hard-coded colours in components. Dark mode is automatic via `prefers-color-scheme` and the tokens. Tap targets ≥ 44px (`--tap`). Inputs use 16px font (prevents iOS zoom).
 - Inline custom properties must go through `h(..., { style: { '--dot': c } })`. `h()` uses `setProperty` for `--*` keys, because plain assignment silently drops them.
 - Accessibility: buttons for actions and links for navigation; `aria-pressed` on toggles; `aria-label` on icon-only buttons. Open dialogs through `ui/modal.js` (it sets `inert` on everything behind the top dialog and returns focus to the opener).

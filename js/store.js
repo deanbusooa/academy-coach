@@ -237,9 +237,12 @@ function apply(next) {
 /**
  * Group several writes into one save + one notification. All-or-nothing:
  * if the save fails, or fn throws, every write in the batch is rolled back.
+ * afterSave (outermost batch only): runs once the writes are safely saved and
+ * before the single notification, e.g. removing copies that a failed save
+ * must keep (actions.deletePlayer). Never runs if the save fails.
  * @returns {boolean} whether the batch was saved (always true for nested batches)
  */
-export function batch(fn) {
+export function batch(fn, { afterSave } = {}) {
   const outermost = batchDepth === 0;
   const start = state;
   batchDepth++;
@@ -251,10 +254,15 @@ export function batch(fn) {
     throw err;
   }
   batchDepth--;
-  if (!outermost || !dirty) return true;
+  if (!outermost) return true;
+  const changed = dirty;
   dirty = false;
-  if (!persist()) { state = start; return false; }
-  notify();
+  if (changed && !persist()) { state = start; return false; }
+  if (afterSave) {
+    batchDepth++; // anything afterSave changes joins this batch's one notification
+    try { afterSave(); } finally { batchDepth--; }
+  }
+  if (changed || dirty) { dirty = false; notify(); }
   return true;
 }
 

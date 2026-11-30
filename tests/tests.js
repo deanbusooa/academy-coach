@@ -896,6 +896,31 @@ test('privacy: permanently deleting a player clears set-aside data (R6)', () => 
   eq(store.getSetAsideInfo(), [], 'cleared by the delete');
 });
 
+test('a delete that fails to save keeps the undo copy and set-aside data (R10)', () => {
+  const storage = memoryStorage({ [`${store.STORAGE_KEY}.corrupt-${Date.now()}`]: '{"old":"copy"' });
+  store.init({ storage });
+  const p = store.upsert('players', { name: 'Gone', ageGroup: 'U9', archived: true, archivedAt: '2024-01-01T00:00:00Z' });
+  store.saveUndoCopy();
+  store.onSaveError(() => {});
+  try {
+    storage.failing = true; // e.g. device storage full
+    eq(deletePlayer(p.id), false, 'single delete not saved');
+    assert(store.get('players', p.id), 'player still there');
+    assert(store.getUndoCopyInfo(), 'undo copy kept: the import can still be undone');
+    eq(store.getSetAsideInfo().length, 1, 'set-aside kept');
+
+    eq(deleteArchivedOlderThan(12, new Date('2026-11-30T12:00:00Z')).deleted, [], 'retention delete not saved');
+    assert(store.getUndoCopyInfo(), 'undo copy kept after failed retention delete');
+    eq(store.getSetAsideInfo().length, 1, 'set-aside kept after failed retention delete');
+  } finally {
+    store.onSaveError(null);
+  }
+  storage.failing = false;
+  assert(deletePlayer(p.id), 'saves once storage works');
+  eq(store.getUndoCopyInfo(), null);
+  eq(store.getSetAsideInfo(), []);
+});
+
 test('privacy: undo-import copy expires after 7 days (dropped on load)', () => {
   const now = new Date('2026-11-30T12:00:00Z');
   const copy = (savedAt) => JSON.stringify({ savedAt, state: { schemaVersion: 1, players: [{ id: 'x', name: 'X' }] } });
