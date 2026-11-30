@@ -286,7 +286,10 @@ function openDrillPicker(sessionId) {
     listEl.replaceChildren(
       ...(list.length
         ? list.map((d) => {
-            const cb = h('input', { type: 'checkbox', checked: state.selected.has(d.id) });
+            // A drill already in the plan can't be added twice (R14): repeats would
+            // also repeat the reorder buttons' focus keys.
+            const inPlan = already.has(d.id);
+            const cb = h('input', { type: 'checkbox', checked: !inPlan && state.selected.has(d.id), disabled: inPlan });
             cb.addEventListener('change', () => {
               if (cb.checked) state.selected.add(d.id);
               else state.selected.delete(d.id);
@@ -294,7 +297,7 @@ function openDrillPicker(sessionId) {
             });
             return h(
               'label',
-              { class: 'picker-item' },
+              { class: ['picker-item', inPlan && 'is-in-plan'] },
               cb,
               h(
                 'span',
@@ -306,7 +309,7 @@ function openDrillPicker(sessionId) {
                   [formatDuration(d.durationMin), d.equipment.join(', ')].filter(Boolean).join(' · '),
                 ),
               ),
-              already.has(d.id) ? h('span', { class: 'badge badge-muted' }, 'In plan') : null,
+              inPlan ? h('span', { class: 'badge badge-muted' }, 'In plan') : null,
             );
           })
         : [h('p', { class: 'muted' }, all.length ? 'No drills match.' : 'Your drill library is empty.')]),
@@ -371,10 +374,14 @@ function openDrillPicker(sessionId) {
 
   addBtn.addEventListener('click', () => {
     const fresh = store.get('sessions', sessionId);
-    // Keep the order the drills appear in the picker.
+    // Keep the order the drills appear in the picker; skip any added meanwhile.
     const order = filterDrills(store.getAll('drills'), {})
       .map((d) => d.id)
-      .filter((x) => state.selected.has(x));
+      .filter((x) => state.selected.has(x) && !fresh.drillIds.includes(x));
+    if (!order.length) {
+      m.close(); // everything picked was added meanwhile
+      return;
+    }
     if (!store.upsert('sessions', { ...fresh, drillIds: [...fresh.drillIds, ...order] })) return;
     toast(`Added ${plural(order.length, 'drill')}`);
     m.close();

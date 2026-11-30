@@ -355,6 +355,11 @@
   border-color: var(--c-pitch);
   background: var(--c-pitch-tint);
 }
+/* Already in the plan: shown for reference, can't be picked again (R14). */
+.picker-item.is-in-plan {
+  cursor: default;
+  color: var(--c-muted);
+}
 .picker-item input {
   width: 22px;
   height: 22px;
