@@ -10,7 +10,7 @@ import { formatDuration, plural } from '../utils/format.js';
 import { formatDate } from '../utils/date.js';
 import {
   sessionDrills, totalDuration, moveDrill, removeDrillAt, sessionRoster, attendanceSummary,
-  nextAttendance, setAttendance, markAll, ATTENDANCE_LABEL,
+  nextAttendance, setAttendance, markUnmarked, ATTENDANCE_LABEL,
 } from '../models/sessions.js';
 import { filterDrills, equipmentFor } from '../models/drills.js';
 import { openSessionForm } from './sessions.js';
@@ -90,8 +90,16 @@ function registerCard(session) {
       h('h3', {}, 'Register'),
       roster.length ? h('button', {
         class: 'btn btn-sm', type: 'button', dataset: { focusKey: 'all-present' },
-        onclick: () => { if (store.upsert('sessions', markAll(session, roster.map((p) => p.id)))) toast('All marked present'); },
-      }, icon('check'), 'All present') : null),
+        // Fills in only players without a mark: Late/Absent already taken stay.
+        // Stays enabled when nobody is left, so keyboard focus isn't dropped.
+        onclick: () => {
+          const fresh = store.get('sessions', session.id);
+          const ids = roster.map((p) => p.id);
+          const count = ids.filter((id) => !fresh.attendance?.[id]).length;
+          if (!count) { toast('Everyone already has a mark'); return; }
+          if (store.upsert('sessions', markUnmarked(fresh, ids))) toast(`${plural(count, 'player')} marked present`);
+        },
+      }, icon('check'), 'Mark rest present') : null),
   );
 
   if (!roster.length) {

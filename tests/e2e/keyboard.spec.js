@@ -59,7 +59,7 @@ test('register can be taken with the keyboard; focus stays on the tile', async (
   await expect(page.locator(`[data-focus-key="${second}"]`)).toContainText('Present');
   expect(await activeKey(page)).toBe(second);
 
-  // "All present" keeps focus too.
+  // "Mark rest present" keeps focus too.
   await tabTo(page, 'all-present', { back: true });
   await page.keyboard.press('Enter');
   await expect(page.locator('.att-tile:not(.is-present)')).toHaveCount(0);

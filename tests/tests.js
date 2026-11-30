@@ -201,6 +201,16 @@ test('sessions: attendance cycle', () => {
   eq(sessions.nextAttendance('absent'), null);
 });
 
+test('sessions: markUnmarked keeps marks already taken (R1 regression)', () => {
+  const s = sessions.normalizeSession({
+    date: '2026-11-26', ageGroup: 'U9',
+    attendance: { late: 'late', away: 'absent', here: 'present' },
+  });
+  const out = sessions.markUnmarked(s, ['late', 'away', 'here', 'new1', 'new2']);
+  eq(out.attendance, { late: 'late', away: 'absent', here: 'present', new1: 'present', new2: 'present' });
+  eq(s.attendance, { late: 'late', away: 'absent', here: 'present' }, 'input not mutated');
+});
+
 test('sessions: roster includes guests, summary counts', () => {
   const ps = [
     { id: '1', name: 'A', ageGroup: 'U9' }, { id: '2', name: 'B', ageGroup: 'U9' }, { id: '3', name: 'C', ageGroup: 'U11' },

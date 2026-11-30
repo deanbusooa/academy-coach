@@ -48,9 +48,13 @@ export function setAttendance(session, playerId, status) {
   return { ...session, attendance };
 }
 
-export function markAll(session, playerIds, status = 'present') {
+/**
+ * Give `status` to every listed player who has no mark yet. Marks already
+ * taken (e.g. Late, Absent) are never overwritten.
+ */
+export function markUnmarked(session, playerIds, status = 'present') {
   const attendance = { ...session.attendance };
-  for (const id of playerIds) attendance[id] = status;
+  for (const id of playerIds) if (!attendance[id]) attendance[id] = status;
   return { ...session, attendance };
 }
 

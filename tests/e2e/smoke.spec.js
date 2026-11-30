@@ -41,14 +41,17 @@ test('coach workflow: roster → session → register → 1-1 → rating → bac
   await page.getByRole('button', { name: `Move ${first} down` }).click();
   await expect(titles.nth(1)).toHaveText(first);
 
-  // --- Register: tap cycles, "All present".
+  // --- Register: tap cycles, "Mark rest present".
   const tile = page.locator('.att-tile', { hasText: 'Test Kid' });
   await tile.click();
   await expect(tile).toContainText('Present');
   await tile.click();
   await expect(tile).toContainText('Late');
-  await page.getByRole('button', { name: 'All present' }).click();
-  await expect(page.locator('.att-tile.is-present')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Mark rest present' }).click();
+  // R1: the mark already taken stays; only the unmarked five become Present.
+  await expect(tile).toContainText('Late');
+  await expect(page.locator('.att-tile.is-present')).toHaveCount(5);
+  await expect(page.locator('.att-tile.is-late')).toHaveCount(1);
 
   // --- 1-1 booking, toggle paid, change week.
   await page.goto('/#/bookings');
