@@ -131,3 +131,63 @@ test('the same applies to other edit forms (drill)', async ({ page, context }) =
   await expect(deletedToast(page, 'drill')).toBeVisible();
   expect((await savedState(page)).drills.some((d) => d.id === drill.id)).toBe(false);
 });
+
+// The rating form is built by progress.js, not openFormModal: same rule.
+async function rateLeo(page) {
+  await loadDemo(page);
+  const s = await savedState(page);
+  const leo = s.players.find((p) => p.name === 'Leo Martins');
+  const latest = s.ratings
+    .filter((r) => r.playerId === leo.id)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .at(-1);
+  await page.goto(`/#/progress/${leo.id}`);
+  return { leo, latest };
+}
+
+test('editing a rating deleted in another tab is refused, not recreated', async ({ page, context }) => {
+  const { latest } = await rateLeo(page);
+  await page.locator('.list-item').first().click(); // newest rating in History
+  const form = page.getByRole('dialog', { name: /Edit rating/ });
+  await form.getByRole('button', { name: 'Passing 5' }).click();
+  await inOtherTab(context, 's.ratings = s.ratings.filter((r) => r.id !== arg);', latest.id);
+
+  await form.getByRole('button', { name: 'Save rating' }).click();
+  await expect(deletedToast(page, 'rating')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await savedState(page)).ratings.some((r) => r.id === latest.id)).toBe(false);
+});
+
+test('a new rating for a player deleted in another tab is refused (no orphan rating)', async ({ page, context }) => {
+  const { leo } = await rateLeo(page);
+  await page.getByRole('button', { name: 'Rate now' }).click();
+  const form = page.getByRole('dialog', { name: /Rate/ });
+  await form.getByRole('button', { name: 'Shooting 5' }).click();
+  await inOtherTab(
+    context,
+    's.players = s.players.filter((p) => p.id !== arg); s.ratings = s.ratings.filter((r) => r.playerId !== arg);',
+    leo.id,
+  );
+
+  await form.getByRole('button', { name: 'Save rating' }).click();
+  await expect(deletedToast(page, 'player')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await savedState(page)).ratings.filter((r) => r.playerId === leo.id)).toEqual([]);
+});
+
+test("a rating draft whose rating was deleted in another tab is dropped: Resume doesn't reopen it", async ({
+  page,
+  context,
+}) => {
+  const { latest } = await rateLeo(page);
+  await page.locator('.list-item').first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Passing 5' }).click();
+  await page.evaluate(() => history.back()); // Back: draft kept
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await inOtherTab(context, 's.ratings = s.ratings.filter((r) => r.id !== arg);', latest.id);
+  await page.locator('.toast', { hasText: 'Draft kept' }).getByRole('button', { name: 'Resume' }).click();
+  await expect(deletedToast(page, 'rating')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await savedState(page)).ratings.some((r) => r.id === latest.id)).toBe(false);
+});
