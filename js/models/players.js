@@ -109,6 +109,17 @@ export function ageGroupRemovalBlocker(group, { active, archived }) {
   return `${group} still has ${who}. To remove ${group}, first ${steps.join(', ')}.`;
 }
 
+/**
+ * Why `name` can't be used as an age group, or null. When renaming, pass
+ * `oldName`: it isn't a clash with itself, so "u9" → "U9" is allowed (R9).
+ */
+export function ageGroupNameError(name, groups, oldName = null) {
+  if (!name) return 'Enter a name';
+  const lower = name.toLowerCase();
+  if (groups.some((g) => g !== oldName && g.toLowerCase() === lower)) return 'That age group exists';
+  return null;
+}
+
 /** Short label for a group's player count, e.g. "3 players · 1 archived". */
 export function ageGroupUsageLabel({ active, archived }) {
   const main = `${active} player${active === 1 ? '' : 's'}`;

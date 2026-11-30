@@ -1642,3 +1642,13 @@ test('players: monthsAgo clamps to the last day of a shorter month (R24)', () =>
   const at = new Date(2026, 2, 31, 9, 30);
   eq(new Date(players.monthsAgo(1, at)).getHours(), 9); // time of day kept
 });
+
+test('players: ageGroupNameError allows a case-only rename, refuses duplicates (R9)', () => {
+  const groups = ['u9', 'U11'];
+  eq(players.ageGroupNameError('U9', groups, 'u9'), null); // rename u9 → U9: only the case changes
+  eq(players.ageGroupNameError('u9', groups, 'u9'), null); // unchanged
+  eq(players.ageGroupNameError('u11', groups, 'u9'), 'That age group exists'); // another group, any case
+  eq(players.ageGroupNameError('U9', groups), 'That age group exists'); // adding: u9 exists
+  eq(players.ageGroupNameError('U13', groups), null);
+  eq(players.ageGroupNameError('', groups), 'Enter a name');
+});

@@ -8,7 +8,7 @@ import { confirmDialog, openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { CURRENCIES, plural } from '../utils/format.js';
 import { formatDate, daysBetween, todayISO, localDateOf } from '../utils/date.js';
-import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker } from '../models/players.js';
+import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker, ageGroupNameError } from '../models/players.js';
 import { renameAgeGroup, deleteArchivedOlderThan, retentionPlan } from '../actions.js';
 import {
   exportBackup,
@@ -388,8 +388,9 @@ function ageGroupsCard(settings) {
     e.preventDefault();
     const name = input.value.trim();
     if (!name) return;
-    if (settings.ageGroups.some((g) => g.toLowerCase() === name.toLowerCase())) {
-      toast('That age group exists', { type: 'error' });
+    const error = ageGroupNameError(name, settings.ageGroups);
+    if (error) {
+      toast(error, { type: 'error' });
       return;
     }
     if (store.updateSettings({ ageGroups: [...settings.ageGroups, name] })) toast(`Added ${name}`);
@@ -491,10 +492,8 @@ function renameGroup(oldName, groups) {
     fields: [{ name: 'name', label: 'New name', required: true }],
     normalize: (v) => ({ name: String(v.name || '').trim() }),
     validate: ({ name }) => {
-      if (!name) return { name: 'Enter a name' };
-      if (name !== oldName && groups.some((g) => g.toLowerCase() === name.toLowerCase()))
-        return { name: 'That age group exists' };
-      return {};
+      const error = ageGroupNameError(name, groups, oldName);
+      return error ? { name: error } : {};
     },
     onSave: ({ name }) => (name === oldName ? true : renameAgeGroup(oldName, name)),
     savedMessage: 'Age group renamed',

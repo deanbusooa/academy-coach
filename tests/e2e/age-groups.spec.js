@@ -30,3 +30,22 @@ test('age group with only an archived player explains why it cannot be removed',
   await u6.getByRole('button', { name: 'Remove U6' }).click();
   await expect(u6).toHaveCount(0);
 });
+
+test('an age group can be renamed to change only its capitalisation (R9)', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByLabel('New age group').fill('girls u12');
+  await page.getByLabel('New age group').press('Enter');
+  await page.getByRole('button', { name: 'Rename girls u12' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rename girls u12' });
+  await dialog.getByLabel('New name').fill('Girls U12');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0); // saved, no "That age group exists"
+  await expect(page.locator('.list-item .title', { hasText: /^Girls U12$/ })).toBeVisible();
+
+  // Renaming onto a different existing group is still refused.
+  await page.getByRole('button', { name: 'Rename Girls U12' }).click();
+  const again = page.getByRole('dialog', { name: 'Rename Girls U12' });
+  await again.getByLabel('New name').fill('u9');
+  await again.getByRole('button', { name: 'Save' }).click();
+  await expect(again).toContainText('That age group exists');
+});
