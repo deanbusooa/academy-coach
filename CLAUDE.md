@@ -33,7 +33,7 @@ index.html ─▶ js/app.js ─▶ router.js ─▶ views/*.js ─▶ models/*.j
 | `js/views/` | One module per screen. `shared.js` holds common bits (page head, chips, search, FAB, empty state). |
 | `js/utils/` | `dom.js` (`h()`, `add()`, `setTitle`), `date.js`, `format.js`. |
 | `css/` | `base.css` (tokens + layout), `components.css` (reusable), `views.css` (screen-specific). |
-| `sw.js` | Precaches the app shell, stale-while-revalidate. |
+| `sw.js` | Precaches the app shell at install. Deployed: serves the shell only from that versioned cache (atomic updates; version = commit SHA, stamped by CI). `'dev'`: network-first with cache fallback. |
 
 ### Data model (collections in the store)
 
@@ -92,7 +92,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 
 - **Add a screen:** create `js/views/foo.js` exporting `render`, add `{ path, view, section }` to `routes` in `app.js` (and to `NAV` if it needs a tab), add the file to `ASSETS` in `sw.js`.
 - **Add a stored field:** default it in the model's `normalizeX`; validate in `validateX`; add it to the form config in the view. If old data needs transforming, bump `SCHEMA_VERSION` in `store.js`, add a step in `migrate()`, and add a test.
-- **Add/rename any static file:** update `ASSETS` in `sw.js` **and bump `CACHE_VERSION`**, or installed clients keep the old shell. `addAll` is all-or-nothing, so a missing file means no offline support.
+- **Add/rename any static file:** add it to `ASSETS` in `sw.js` (`tests/node-only.js` fails otherwise). **Never edit `CACHE_VERSION`**: it stays `'dev'` in the repo and the deploy job stamps the commit SHA (`scripts/stamp-sw.mjs`). Deployed builds serve the shell only from the cache `addAll` filled at install (all-or-nothing), so updates are atomic: a new build arrives only with a new version, all files at once. In `'dev'` the shell is network-first (local edits show up; cache is the offline fallback).
 - **Add a skill:** append to `SKILLS` in `models/ratings.js` (key, label, colour token) and add a `--c-skill-N` token in both themes.
 
 ## Testing checklist (manual, phone-sized viewport)

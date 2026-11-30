@@ -1,7 +1,14 @@
-// Offline support: cache the app shell, serve cache-first, refresh in background.
-// Bump CACHE_VERSION whenever you add/rename files in ASSETS.
+// Offline support. Updates are atomic: a deployed build serves the app shell
+// only from the cache that addAll filled at install, so a phone never runs a
+// mix of two builds (old app.js with new store.js after a dropped connection).
+// A new build arrives only when CACHE_VERSION changes, all files at once.
+//
+// Don't edit CACHE_VERSION by hand: the deploy (scripts/stamp-sw.mjs in CI)
+// replaces 'dev' with the commit SHA. In 'dev' (local runs) app files are
+// network-first so edits show up straight away; the cache is only a fallback.
+// Adding or renaming an app file still means adding it to ASSETS.
 
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'dev';
 const CACHE = `academy-coach-${CACHE_VERSION}`;
 
 const ASSETS = [
@@ -63,26 +70,27 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stale-while-revalidate for same-origin GETs: instant from cache, updated for next load.
+const SHELL = new Set(ASSETS.map((a) => new URL(a, self.location).pathname));
+const DEV = CACHE_VERSION === 'dev';
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (new URL(request.url).pathname.includes('/tests/')) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const isShell = SHELL.has(url.pathname) || request.mode === 'navigate';
+  if (!isShell) return; // not ours (e.g. /tests/): straight to the network
 
-  event.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(request, { ignoreSearch: true });
-      const network = fetch(request)
-        .then((res) => { if (res.ok) cache.put(request, res.clone()).catch(() => {}); return res; })
-        .catch(() => null);
-      if (cached) { event.waitUntil(network); return cached; }
-      const res = await network;
-      if (res) return res;
-      if (request.mode === 'navigate') {
-        const shell = (await cache.match('./index.html')) || (await cache.match('./'));
-        if (shell) return shell;
-      }
-      return Response.error();
-    }),
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const fromCache = () => (request.mode === 'navigate'
+      ? cache.match('./index.html')
+      : cache.match(request, { ignoreSearch: true }));
+    if (DEV) {
+      // Local development: always fresh, cache only when offline. Never cache.put.
+      try { return await fetch(request); } catch { return (await fromCache()) || Response.error(); }
+    }
+    // Deployed build: only what this version installed. Network only if the
+    // cache somehow lacks it, and never written back (that would mix builds).
+    return (await fromCache()) || fetch(request).catch(() => Response.error());
+  })());
 });

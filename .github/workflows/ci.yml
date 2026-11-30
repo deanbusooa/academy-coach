@@ -73,6 +73,11 @@ jobs:
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js css js assets _site/
 
+      # Every deploy gets its own service-worker cache (CACHE_VERSION = commit SHA),
+      # so installed phones switch to the new build all at once. No manual bump.
+      - name: Stamp service worker version
+        run: node scripts/stamp-sw.mjs _site/sw.js "$GITHUB_SHA"
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5

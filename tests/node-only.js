@@ -44,3 +44,29 @@ test('source: no .slice(0, 10) on timestamps — use localDateOf() (regression)'
   }
   assert(!offenders.length, `UTC date slicing found at ${offenders.join(', ')}`);
 });
+
+test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it cannot (R4)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-sw-'));
+  const script = path.join(ROOT, 'scripts/stamp-sw.mjs');
+  const target = path.join(dir, 'sw.js');
+  try {
+    // The repo copy carries the dev placeholder; CI replaces it.
+    const original = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    assert(/const CACHE_VERSION = 'dev';/.test(original), "repo sw.js should have CACHE_VERSION = 'dev'");
+    fs.writeFileSync(target, original);
+    execFileSync(process.execPath, [script, target, '0123456789abcdef0123'], { stdio: 'pipe' });
+    const stamped = fs.readFileSync(target, 'utf8');
+    assert(stamped.includes("const CACHE_VERSION = '0123456789ab';"), 'stamped with a 12-char sha');
+    assert(!stamped.includes("const CACHE_VERSION = 'dev';"), 'placeholder version gone');
+
+    // No version line to replace: the deploy must stop rather than ship an unstamped worker.
+    fs.writeFileSync(target, '// no version here');
+    let failed = false;
+    try { execFileSync(process.execPath, [script, target, 'abc'], { stdio: 'pipe' }); } catch { failed = true; }
+    assert(failed, 'exits non-zero when the line is missing');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
