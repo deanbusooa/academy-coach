@@ -88,3 +88,46 @@ test('data saved by a newer app version in another tab stops saving here (R21)',
   await expect(form).toBeVisible(); // stays open: nothing saved
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe(before); // newer data untouched
 });
+
+const deletePlayerElsewhere = 's.players = s.players.filter((p) => p.id !== arg);';
+const deletedToast = (page, what) =>
+  page.locator('.toast', { hasText: `This ${what} was deleted on another tab — your changes weren't saved` });
+
+test('saving a form whose record was deleted in another tab is refused, not recreated', async ({ page, context }) => {
+  const { leo, form } = await editLeo(page);
+  await form.getByLabel('Notes').fill('Typed after it was deleted');
+  await inOtherTab(context, deletePlayerElsewhere, leo.id);
+
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(deletedToast(page, 'player')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0); // closed: there's nothing left to edit
+  expect((await savedState(page)).players.some((p) => p.id === leo.id)).toBe(false);
+});
+
+test("a draft for a record deleted in another tab is dropped: Resume doesn't reopen it", async ({ page, context }) => {
+  const { leo, form } = await editLeo(page);
+  await form.getByLabel('Notes').fill('Draft for a deleted player');
+  await page.evaluate(() => history.back()); // Back: draft kept
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await inOtherTab(context, deletePlayerElsewhere, leo.id);
+  await page.locator('.toast', { hasText: 'Draft kept' }).getByRole('button', { name: 'Resume' }).click();
+  await expect(deletedToast(page, 'player')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await savedState(page)).players.some((p) => p.id === leo.id)).toBe(false);
+});
+
+test('the same applies to other edit forms (drill)', async ({ page, context }) => {
+  await loadDemo(page);
+  const drill = (await savedState(page)).drills.find((d) => d.name === 'Rondo 4v1');
+  await page.goto('/#/drills');
+  await page.locator('details.drill', { hasText: 'Rondo 4v1' }).locator('summary').click();
+  await page.locator('details.drill', { hasText: 'Rondo 4v1' }).getByRole('button', { name: 'Edit drill' }).click();
+  const form = page.getByRole('dialog', { name: 'Edit drill' });
+  await form.getByLabel('Setup notes').fill('20x20 grid');
+  await inOtherTab(context, 's.drills = s.drills.filter((d) => d.id !== arg);', drill.id);
+
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(deletedToast(page, 'drill')).toBeVisible();
+  expect((await savedState(page)).drills.some((d) => d.id === drill.id)).toBe(false);
+});

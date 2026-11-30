@@ -243,6 +243,7 @@ export function openPlayerForm(player = null) {
     title: isEdit ? 'Edit player' : 'Add player',
     draftKey: `player:${player?.id ?? 'new'}`,
     current: player ? () => store.get('players', player.id) : undefined,
+    recordLabel: 'player',
     values: player || { ageGroup: ui.ageGroup || '', joinedOn: todayISO() },
     fields: [
       { name: 'name', label: 'Full name', required: true, autocomplete: 'off' },
