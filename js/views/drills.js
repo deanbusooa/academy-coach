@@ -86,6 +86,7 @@ export function openDrillForm(drill = null, { onSaved } = {}) {
   const isEdit = Boolean(drill);
   openFormModal({
     title: isEdit ? 'Edit drill' : 'Add drill',
+    draftKey: `drill:${drill?.id ?? 'new'}`,
     values: drill
       ? { ...drill, equipment: listToLines(drill.equipment), coachingPoints: listToLines(drill.coachingPoints) }
       : { durationMin: 15 },

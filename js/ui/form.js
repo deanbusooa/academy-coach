@@ -7,6 +7,7 @@ import { h } from '../utils/dom.js';
 import { openModal, confirmDialog } from './modal.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
+import { getDraft, setDraft, clearDraft } from './drafts.js';
 
 const asOptions = (options = []) => options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
 
@@ -127,16 +128,26 @@ export function buildForm(fields, values = {}) {
  * onSave(record) is called with the normalised record once validation passes;
  * return false from it (e.g. store write failed) to keep the sheet open.
  * onDelete (optional) shows a delete button; return false from it to keep the sheet open.
+ * draftKey (e.g. 'player:new', 'booking:<id>'): if Back closes the form with
+ *   unsaved changes they're kept in memory and restored next time it opens.
+ * reopen: how "Resume" opens the form again (default: the same options); pass
+ *   the view's own opener when it adds behaviour after openFormModal returns.
  * warn(record) (optional) → null | { message, details?: string[], confirmLabel }:
  *   a problem that doesn't block saving but must be confirmed (e.g. a clash).
  *   The first submit shows it in the form and turns the save button into
  *   confirmLabel; submitting again saves. Changing any field resets that.
  */
-export function openFormModal({
-  title, fields, values = {}, normalize = (x) => x, validate = () => ({}),
-  onSave, onDelete, leftAction, saveLabel = 'Save', savedMessage = 'Saved', before, after, warn,
-}) {
-  const { form, read, showErrors } = buildForm(fields, values);
+export function openFormModal(options) {
+  const {
+    title, fields, values = {}, normalize = (x) => x, validate = () => ({}),
+    onSave, onDelete, leftAction, saveLabel = 'Save', savedMessage = 'Saved', before, after, warn, draftKey,
+    reopen = () => openFormModal(options),
+  } = options;
+  // A draft kept when Back closed this form earlier (R25) is filled back in.
+  // "Unsaved changes" are still measured against the real values, so it counts as dirty.
+  const draft = getDraft(draftKey);
+  const baseline = JSON.stringify(buildForm(fields, values).read());
+  const { form, read, showErrors } = buildForm(fields, draft ? { ...values, ...draft } : values);
   const submitId = `submit-${Date.now()}`;
   form.id = submitId;
 
@@ -198,10 +209,20 @@ export function openFormModal({
   });
 
   // Unsaved changes = anything different from the values the sheet opened with.
-  const initial = JSON.stringify(read());
+  const isDirty = () => JSON.stringify(read()) !== baseline;
+  let keptDraft = false;
   const m = openModal({
     title, body: [before, form, after].filter(Boolean), footer: actions,
-    isDirty: () => JSON.stringify(read()) !== initial,
+    isDirty,
+    // Back closes at once (R25): keep what was typed, offer to resume.
+    onBackDismiss: () => {
+      if (!draftKey || !isDirty()) return;
+      keptDraft = true;
+      setDraft(draftKey, read());
+      toast('Draft kept', { action: { label: 'Resume', onClick: reopen } });
+    },
+    // Any other close (Save, Discard, closing an unchanged form) ends the draft.
+    onClose: () => { if (!keptDraft) clearDraft(draftKey); },
   });
   return m;
 }

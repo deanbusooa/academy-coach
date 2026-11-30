@@ -312,6 +312,7 @@ function moveGroup(groups, i, delta) {
 function renameGroup(oldName, groups) {
   openFormModal({
     title: `Rename ${oldName}`,
+    draftKey: `agegroup:${oldName}`,
     values: { name: oldName },
     fields: [{ name: 'name', label: 'New name', required: true }],
     normalize: (v) => ({ name: String(v.name || '').trim() }),

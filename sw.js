@@ -33,6 +33,7 @@ const ASSETS = [
   './js/ui/toast.js',
   './js/ui/form.js',
   './js/ui/chart.js',
+  './js/ui/drafts.js',
   './js/views/shared.js',
   './js/views/players.js',
   './js/views/player-detail.js',

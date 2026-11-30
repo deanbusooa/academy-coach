@@ -53,16 +53,16 @@ window.addEventListener('popstate', (e) => {
   closeAbove(depth);
 });
 
-/** Back was pressed: close modals above `depth`, asking first if the top one has unsaved changes. */
+/**
+ * Back was pressed: close modals above `depth` at once. No "Discard changes?"
+ * here: on iOS the swipe-back has already finished navigating before popstate
+ * fires, so a question would only flicker (R25). Forms keep a draft instead
+ * (onBackDismiss).
+ */
 function closeAbove(depth) {
   while (open.length > depth) {
     const top = open[open.length - 1];
-    if (top.hasUnsavedChanges()) {
-      // Put the popped entries back, then ask; Discard closes it the normal way.
-      for (let d = depth + 1; d <= open.length; d++) history.pushState({ acModal: d }, '');
-      top.requestClose();
-      return;
-    }
+    top.onBackDismiss?.();
     top.close({ fromHistory: true });
   }
 }
@@ -75,14 +75,17 @@ function returnFocus(opener, key) {
 }
 
 /**
- * @param {{ title: string, body: Node|Node[], footer?: Node, onClose?: () => void, isDirty?: () => boolean }} opts
+ * @param {{ title: string, body: Node|Node[], footer?: Node, onClose?: () => void,
+ *           isDirty?: () => boolean, onBackDismiss?: () => void }} opts
  *   isDirty: for forms. When it returns true, dismissing (backdrop tap, Escape,
  *   the X, or a Cancel button wired to requestClose) asks "Discard changes?" first.
+ *   onBackDismiss: called just before Back closes this modal (no question is
+ *   asked on Back); forms use it to keep a draft.
  * @returns {{ close: () => void, requestClose: () => Promise<boolean>, el: HTMLElement }}
  *   close(): close now (e.g. after saving). requestClose(): close unless the
  *   coach chooses to keep editing; resolves to whether it closed.
  */
-export function openModal({ title, body, footer, onClose, isDirty }) {
+export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss }) {
   const previouslyFocused = document.activeElement;
   const previousKey = previouslyFocused?.closest?.('[data-focus-key]')?.dataset.focusKey ?? null;
   const titleId = `modal-title-${++nextId}`;
@@ -101,7 +104,7 @@ export function openModal({ title, body, footer, onClose, isDirty }) {
     el: dialog,
     backdrop,
     openedOn: location.href,
-    hasUnsavedChanges: () => Boolean(isDirty?.()),
+    onBackDismiss,
     /** Close now. `fromHistory`: Back already removed our history entry. */
     close({ fromHistory = false } = {}) {
       if (closed) return;

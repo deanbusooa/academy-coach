@@ -155,6 +155,7 @@ export function openPlayerForm(player = null) {
   const isEdit = Boolean(player);
   openFormModal({
     title: isEdit ? 'Edit player' : 'Add player',
+    draftKey: `player:${player?.id ?? 'new'}`,
     values: player || { ageGroup: ui.ageGroup || '', joinedOn: todayISO() },
     fields: [
       { name: 'name', label: 'Full name', required: true, autocomplete: 'off' },

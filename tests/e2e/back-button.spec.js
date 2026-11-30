@@ -28,26 +28,86 @@ test('Back closes an open sheet and stays on the same page', async ({ page }) =>
   errs.expectNone();
 });
 
-test('Back on a sheet with changes asks first; Keep editing keeps it open', async ({ page }) => {
+// R25: on iPhone, Back (swipe) has already finished navigating before popstate
+// fires, so asking "Discard changes?" then only flickers. Back closes at once
+// and keeps an in-memory draft instead.
+const addPlayer = (page) => page.getByRole('button', { name: 'Add player', exact: true }).click();
+const draftToast = (page) => page.locator('.toast', { hasText: 'Draft kept' });
+
+test('Back on a form with changes closes at once, keeps a draft, and Resume restores it', async ({ page }) => {
+  const errs = trackErrors(page);
   await playersAfterSettings(page);
-  await page.getByRole('button', { name: 'Add first player' }).click();
-  const form = page.getByRole('dialog', { name: 'Add player' });
-  await form.getByLabel('Full name').fill('Half Typed');
+  await addPlayer(page);
+  await page.getByRole('dialog', { name: 'Add player' }).getByLabel('Full name').fill('Half Typed');
 
   await back(page);
-  const ask = page.getByRole('dialog', { name: 'Discard changes?' });
-  await expect(ask).toBeVisible();
-  await ask.getByRole('button', { name: 'Keep editing' }).click();
-  await expect(form.getByLabel('Full name')).toHaveValue('Half Typed');
+  await expect(page.getByRole('dialog')).toHaveCount(0); // no "Discard changes?", no re-opened form
   await expect(page).toHaveURL(/#\/players$/);
+  await expect(draftToast(page)).toBeVisible();
+  // Nothing was saved.
+  expect((await savedState(page))?.players ?? []).toHaveLength(0);
 
-  // Back still works afterwards, and Discard closes it.
+  await draftToast(page).getByRole('button', { name: 'Resume' }).click();
+  const form = page.getByRole('dialog', { name: 'Add player' });
+  await expect(form.getByLabel('Full name')).toHaveValue('Half Typed');
+  errs.expectNone();
+});
+
+test('reopening the same form restores the draft until it is saved', async ({ page }) => {
+  await playersAfterSettings(page);
+  await addPlayer(page);
+  await page.getByRole('dialog', { name: 'Add player' }).getByLabel('Full name').fill('Half Typed');
   await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Opened the normal way (not via Resume): the draft is still there.
+  await addPlayer(page);
+  let form = page.getByRole('dialog', { name: 'Add player' });
+  await expect(form.getByLabel('Full name')).toHaveValue('Half Typed');
+  await form.getByLabel('Age group').selectOption('U9');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/#\/players\/.+/);
+
+  // Saving cleared it.
+  await page.goto('/#/players');
+  await addPlayer(page);
+  form = page.getByRole('dialog', { name: 'Add player' });
+  await expect(form.getByLabel('Full name')).toHaveValue('');
+});
+
+test('choosing Discard clears the draft; Back then works as a normal page Back', async ({ page }) => {
+  await playersAfterSettings(page);
+  await addPlayer(page);
+  await page.getByRole('dialog', { name: 'Add player' }).getByLabel('Full name').fill('Half Typed');
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await addPlayer(page);
+  const form = page.getByRole('dialog', { name: 'Add player' });
+  await expect(form.getByLabel('Full name')).toHaveValue('Half Typed');
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click(); // X/Cancel still ask
   await page.getByRole('dialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page).toHaveURL(/#\/players$/);
+
+  await addPlayer(page);
+  await expect(page.getByRole('dialog', { name: 'Add player' }).getByLabel('Full name')).toHaveValue('');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); // untouched: closes
   await back(page);
   await expect(page).toHaveURL(/#\/settings$/);
+});
+
+test('rating form: Back keeps the picked scores as a draft', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Load demo data' }).click();
+  const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
+  await page.goto(`/#/progress/${leo.id}`);
+  await page.getByRole('button', { name: 'Rate now' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Passing 4' }).click();
+
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await draftToast(page).getByRole('button', { name: 'Resume' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Passing 4' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('closing a sheet with Cancel leaves no extra Back step', async ({ page }) => {

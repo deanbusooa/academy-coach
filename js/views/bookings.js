@@ -153,6 +153,8 @@ export function openBookingForm(input = {}) {
 
   const m = openFormModal({
     title: isEdit ? 'Edit 1-1 booking' : 'New 1-1 booking',
+    draftKey: `booking:${input.id ?? 'new'}`,
+    reopen: () => openBookingForm(input),
     values,
     fields: [
       { name: 'playerId', label: 'Player', type: 'select', required: true, options: playerOptions(players, values.playerId) },

@@ -91,6 +91,7 @@ export function openSessionForm(session = null) {
   const isEdit = Boolean(session);
   openFormModal({
     title: isEdit ? 'Edit session' : 'Plan session',
+    draftKey: `session:${session?.id ?? 'new'}`,
     values: session || { date: todayISO(), time: '17:00', ageGroup: ui.ageGroup || '' },
     fields: [
       [

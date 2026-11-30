@@ -16,6 +16,7 @@ import {
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
 import { saveRating } from '../actions.js';
+import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
 import { pageHead, backLink, emptyState, avatar, filterChips, listItemLink, rerenderView, validFilter } from './shared.js';
 
 const ui = { ageGroup: '', hidden: new Set() };
@@ -172,8 +173,18 @@ export function openRatingForm(playerId, rating = null) {
   const prev = latestScores(ratingsForPlayer(store.getAll('ratings').filter((r) => r.id !== rating?.id), playerId));
   const scores = { ...(rating ? rating.scores : {}) };
 
-  const dateInput = h('input', { class: 'input', type: 'date', value: rating?.date || todayISO(), required: true, id: 'rating-date' });
-  const notes = h('textarea', { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…' }, rating?.notes || '');
+  // "Unsaved changes" are measured against the real rating. If Back closed this
+  // form earlier with changes (R25), that in-memory draft is filled back in.
+  const draftKey = `rating:${playerId}:${rating?.id ?? 'new'}`;
+  const openedWith = JSON.stringify([rating?.date || todayISO(), rating?.notes || '', SKILLS.map((s) => scores[s.key] ?? null)]);
+  const draft = getDraft(draftKey);
+  if (draft) {
+    for (const k of Object.keys(scores)) delete scores[k];
+    Object.assign(scores, draft.scores);
+  }
+
+  const dateInput = h('input', { class: 'input', type: 'date', value: draft?.date ?? (rating?.date || todayISO()), required: true, id: 'rating-date' });
+  const notes = h('textarea', { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…' }, draft?.notes ?? (rating?.notes || ''));
   const errorEl = h('p', { class: 'error', hidden: true, style: { color: 'var(--c-bad)', fontWeight: 600 } });
 
   // One rating per player per date: warn when the chosen date already has one.
@@ -216,10 +227,19 @@ export function openRatingForm(playerId, rating = null) {
 
   // Unsaved changes = date, notes or any score differ from when the form opened.
   const formState = () => JSON.stringify([dateInput.value, notes.value, SKILLS.map((s) => scores[s.key] ?? null)]);
-  const openedWith = formState();
 
+  const isDirty = () => formState() !== openedWith;
+  let keptDraft = false;
   const m = openModal({
-    isDirty: () => formState() !== openedWith,
+    isDirty,
+    // Back closes at once (R25): keep the scores as a draft and offer to resume.
+    onBackDismiss: () => {
+      if (!isDirty()) return;
+      keptDraft = true;
+      setDraft(draftKey, { date: dateInput.value, notes: notes.value, scores: { ...scores } });
+      toast('Draft kept', { action: { label: 'Resume', onClick: () => openRatingForm(playerId, rating) } });
+    },
+    onClose: () => { if (!keptDraft) clearDraft(draftKey); },
     title: `${isEdit ? 'Edit rating' : 'Rate'} · ${player?.name || ''}`,
     body: [
       h('div', { class: 'field' }, h('label', { for: 'rating-date' }, 'Date'), dateInput, dateHint),
