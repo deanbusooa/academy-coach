@@ -8,7 +8,7 @@ import { icon } from '../ui/icons.js';
 import { formatDuration, plural } from '../utils/format.js';
 import { normalizeDrill, validateDrill, filterDrills, listToLines } from '../models/drills.js';
 import { deleteDrill, sessionsUsingDrill } from '../actions.js';
-import { pageHead, emptyState, fab, filterChips, searchBox, rerenderView } from './shared.js';
+import { pageHead, emptyState, fab, filterChips, searchBox, rerenderView, ageGroupOptions } from './shared.js';
 
 const ui = { query: '', ageGroup: '' };
 
@@ -172,7 +172,8 @@ export function openDrillForm(drill = null, { onSaved } = {}) {
         name: 'ageGroups',
         label: 'Suitable for (leave empty for all ages)',
         type: 'chips',
-        options: settings.ageGroups,
+        // Keep tags for groups since removed from Settings, or saving would drop them (R7).
+        options: ageGroupOptions(settings, ...((drill && store.get('drills', drill.id)?.ageGroups) || [])),
       },
       { name: 'notes', label: 'Setup notes', type: 'textarea', rows: 2, placeholder: '20×20m grid…' },
     ],
