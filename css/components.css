@@ -43,12 +43,12 @@
 .btn-pitch {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: #fff;
+  color: var(--c-on-fill);
 }
 .btn-danger {
   background: var(--c-bad);
   border-color: var(--c-bad);
-  color: #fff;
+  color: var(--c-on-fill);
 }
 .btn-ghost {
   background: transparent;
@@ -211,7 +211,7 @@
   display: grid;
   place-items: center;
   background: var(--c-pitch);
-  color: #fff;
+  color: var(--c-on-fill);
   font-weight: 700;
   font-family: var(--font-head);
   font-size: 1.1rem;
@@ -307,13 +307,13 @@
 .chip[aria-pressed='true'] {
   background: var(--c-navy);
   border-color: var(--c-navy);
-  color: #fff;
+  color: var(--c-on-fill);
 }
 @media (prefers-color-scheme: dark) {
   .chip[aria-pressed='true'] {
     background: var(--c-pitch);
     border-color: var(--c-pitch);
-    color: #04140b;
+    color: var(--c-on-bright);
   }
 }
 
@@ -430,7 +430,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgb(5 15 25 / 55%);
+  background: var(--c-scrim);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -505,7 +505,7 @@
 }
 .toast {
   background: var(--c-navy);
-  color: #fff;
+  color: var(--c-on-fill);
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-sm);
   box-shadow: var(--shadow-2);
@@ -575,7 +575,7 @@
   gap: var(--s-3);
   padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--s-4) var(--s-2);
   background: var(--c-navy);
-  color: #fff;
+  color: var(--c-on-fill);
   font-weight: 600;
   border-bottom: 4px solid var(--c-bad);
 }

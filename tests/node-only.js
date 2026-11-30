@@ -162,3 +162,16 @@ test('source: every export in js/ is used somewhere else (app or tests) (R18)', 
   }
   eq(unused, []);
 });
+
+test('css: components and views use colour tokens only, no literal colours (R19)', () => {
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:white|black)\s*;/i;
+  const found = [];
+  for (const rel of ['css/components.css', 'css/views.css']) {
+    fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (literal.test(line.replace(/\/\*.*?\*\//g, ''))) found.push(`${rel}:${i + 1}: ${line.trim()}`);
+      });
+  }
+  eq(found, []);
+});

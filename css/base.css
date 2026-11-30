@@ -37,6 +37,11 @@
   --c-skill-5: #c2185b;
   --c-skill-6: #00897b;
 
+  /* On filled backgrounds (pitch, navy, bad), the dimmed layer behind sheets */
+  --c-on-fill: #ffffff;
+  --c-on-bright: #04140b; /* text on the bright dark-mode pitch */
+  --c-scrim: rgb(5 15 25 / 55%);
+
   /* Spacing */
   --s-1: 4px;
   --s-2: 8px;
