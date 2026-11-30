@@ -12,8 +12,19 @@ Plain HTML/CSS/vanilla JS (ES modules). **No frameworks, no dependencies, no bui
 - Browser tests (Playwright, the only devDependency): `npm run test:e2e`. Specs live in `tests/e2e/*.spec.js` and run on `phone` (Pixel 7, Chromium), `desktop` (Chromium) and `iphone` (iPhone 14, WebKit) projects. Run `npm run test:e2e:install` once (Chromium + WebKit; without it every Chromium test fails at launch); `PW_CHANNEL=chrome` swaps in your installed Chrome for the Chromium projects. The tests serve the app on port 4173 (`tests/e2e/serve.mjs`); `PW_PORT` overrides it. A busy port makes the run fail before any test, with `failedTests: []` in `test-results/.last-run.json`. The service worker is blocked by default; the offline test opts in with `test.use({ serviceWorkers: 'allow' })`.
 - Lint: `npm run lint` (ESLint + `prettier --check`), `npm run lint:fix` to fix. Markdown isn't formatted.
 - CI (`.github/workflows/ci.yml`): lint → unit → browser tests on every push/PR (job **test**). On `main` the **deploy** job builds `_site`, stamps the version, deploys to Pages, then `scripts/check-live.mjs` fails the run unless the live site serves that build.
-- **Workflow:** `main` is protected: the **test** check must pass and changes land only through a PR (admins included, no direct pushes). Work on a branch per batch, `gh pr create`, wait for CI to be green, then **stop: never merge a PR** (not even with `gh pr merge`). The owner reviews the diff and merges on GitHub. Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs for npm and Actions.
+- Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs for npm and Actions. How changes get to `main`: see **Workflow** below.
 - Settings → "Load demo data" seeds a sample squad. Only offered (and only allowed) when every collection is empty (`store.isEmpty()`).
+
+## Workflow
+
+- **Two tiers:**
+  - **Small fix / tidy-up:** no brainstorming or plan. Write the failing test first, then the fix.
+  - **Feature or tricky bug:** use the full Superpowers process (brainstorm → plan → test-driven implementation → review).
+  - If unsure which tier, ask the owner in one line.
+- **One branch and one PR per batch**, one commit per item inside it.
+- **Local testing:** after each item run `npm run test:quick` (lint + unit + desktop Playwright). Run `npm run test:all` once before opening the PR.
+- **After opening a PR: stop.** Don't watch CI and don't merge (not even `gh pr merge`). The owner reviews and merges on GitHub; GitHub notifies them of the result.
+- **Always:** test first; CI must be green to merge; no direct pushes to `main` (it's protected: required checks must pass and changes land only through a PR, admins included).
 
 ## Architecture
 
