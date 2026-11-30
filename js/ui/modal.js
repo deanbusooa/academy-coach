@@ -24,6 +24,49 @@ function syncInert() {
   }
 }
 
+// ---------- Back button ----------
+// Each open modal owns one history entry (same URL, state { acModal: depth }),
+// so the browser/Android Back button closes the top sheet instead of changing
+// page. When a modal is closed another way (Save, Cancel, X) while its entry
+// is current, we step back over that entry ourselves; those pops are ours to
+// ignore, and the modal's onClose waits for them so that code navigating right
+// after a confirm isn't undone by our own history.back().
+
+let ownPops = 0;
+const afterOwnPop = [];
+
+window.addEventListener('popstate', (e) => {
+  if (ownPops > 0) {
+    ownPops--;
+    afterOwnPop.shift()?.();
+    return;
+  }
+  // Changing location.hash also fires popstate. If the URL is no longer the
+  // one the modals opened on, the page itself moved on (e.g. Save → player
+  // page): just close them. Otherwise this is Back over a modal's own entry.
+  const top = open[open.length - 1];
+  if (top && location.href !== top.openedOn) {
+    while (open.length) open[open.length - 1].close({ fromHistory: true });
+    return;
+  }
+  const depth = Number.isInteger(e.state?.acModal) ? e.state.acModal : 0;
+  closeAbove(depth);
+});
+
+/** Back was pressed: close modals above `depth`, asking first if the top one has unsaved changes. */
+function closeAbove(depth) {
+  while (open.length > depth) {
+    const top = open[open.length - 1];
+    if (top.hasUnsavedChanges()) {
+      // Put the popped entries back, then ask; Discard closes it the normal way.
+      for (let d = depth + 1; d <= open.length; d++) history.pushState({ acModal: d }, '');
+      top.requestClose();
+      return;
+    }
+    top.close({ fromHistory: true });
+  }
+}
+
 /** Where to put focus back: the opener, or its re-rendered twin (same data-focus-key). */
 function returnFocus(opener, key) {
   const target = opener?.isConnected ? opener
@@ -53,10 +96,14 @@ export function openModal({ title, body, footer, onClose, isDirty }) {
   const backdrop = h('div', { class: 'modal-backdrop' }, dialog);
 
   let closed = false;
+  let depth = 0; // this modal's history entry: { acModal: depth }
   const api = {
     el: dialog,
     backdrop,
-    close() {
+    openedOn: location.href,
+    hasUnsavedChanges: () => Boolean(isDirty?.()),
+    /** Close now. `fromHistory`: Back already removed our history entry. */
+    close({ fromHistory = false } = {}) {
       if (closed) return;
       closed = true;
       backdrop.remove();
@@ -64,7 +111,19 @@ export function openModal({ title, body, footer, onClose, isDirty }) {
       syncInert();
       if (!open.length) document.body.style.overflow = '';
       returnFocus(previouslyFocused, previousKey);
-      onClose?.();
+
+      // Still on our own entry (no navigation since we opened): step back over it.
+      // If the page navigated meanwhile (e.g. Save → player page), leave history alone.
+      let finished = false;
+      const finish = () => { if (!finished) { finished = true; onClose?.(); } };
+      if (!fromHistory && history.state?.acModal === depth) {
+        ownPops++;
+        afterOwnPop.push(finish);
+        history.back();
+        setTimeout(finish, 1000); // only if the popstate never comes (normally a few ms)
+      } else {
+        finish();
+      }
     },
     async requestClose() {
       if (closed || asking) return false;
@@ -92,6 +151,8 @@ export function openModal({ title, body, footer, onClose, isDirty }) {
   document.body.append(backdrop);
   document.body.style.overflow = 'hidden';
   open.push(api);
+  depth = open.length;
+  history.pushState({ acModal: depth }, '');
   syncInert();
 
   // Focus the first field (or the close button) for keyboard users.
