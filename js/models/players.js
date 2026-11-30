@@ -115,10 +115,18 @@ export function ageGroupUsageLabel({ active, archived }) {
   return archived ? `${main} · ${archived} archived` : main;
 }
 
-/** ISO timestamp `months` calendar months before `now`. */
+/**
+ * ISO timestamp `months` calendar months before `now` (same time of day).
+ * A day the target month doesn't have becomes its last day: 31 Mar − 1 month
+ * is 28/29 Feb, not 3 Mar (R24).
+ */
 export function monthsAgo(months, now = new Date()) {
   const d = new Date(now);
+  const day = d.getDate();
+  d.setDate(1); // no overflow while changing month
   d.setMonth(d.getMonth() - months);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
   return d.toISOString();
 }
 
