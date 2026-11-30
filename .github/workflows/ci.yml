@@ -67,7 +67,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -83,16 +83,39 @@ jobs:
           node scripts/stamp-version.mjs _site/sw.js "$GITHUB_SHA"
           node scripts/stamp-version.mjs _site/js/version.js "$GITHUB_SHA"
 
-      - uses: actions/configure-pages@v6
+      - id: pages
+        uses: actions/configure-pages@v6
 
+      # One artifact name per run attempt: re-running a failed deploy job would
+      # otherwise upload a second "github-pages" artifact, and deploy-pages
+      # refuses with "Multiple artifacts named github-pages" (run 46354352074, attempt 2).
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          name: github-pages-${{ github.run_attempt }}
 
+      # deploy-pages sometimes can't yet see the artifact uploaded seconds earlier
+      # ("No artifacts named github-pages were found" although it exists; runs
+      # 46323357600 and 46354352074). Try once more after a pause; if the retry
+      # fails too, the job fails.
       - id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before retrying the deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       # Fail the run if the live site doesn't end up serving this build
-      # (retries for ~5 min while Pages propagates).
+      # (retries for ~5 min while Pages propagates). Whichever attempt
+      # deployed, this is what proves it.
       - name: Check the live site serves this build
-        run: node scripts/check-live.mjs "${{ steps.deployment.outputs.page_url }}" "$GITHUB_SHA"
+        run: node scripts/check-live.mjs "${{ steps.pages.outputs.base_url }}" "$GITHUB_SHA"
