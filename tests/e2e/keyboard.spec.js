@@ -116,3 +116,41 @@ test('prefers-reduced-motion disables the sheet animation', async ({ page }) => 
   await page.getByRole('button', { name: 'Edit' }).click();
   expect(await duration()).toBeLessThan(0.001);
 });
+
+test('confirm dialogs focus the safe button, so Enter never destroys by accident', async ({ page }, testInfo) => {
+  desktopKeyboardOnly(testInfo);
+  await openUpcomingSession(page);
+  const sessionsBefore = await page.evaluate(() => JSON.parse(localStorage.getItem('academyCoach.v1')).sessions.length);
+
+  // Delete confirm: Cancel has focus; Enter cancels.
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete this session?' });
+  await expect(confirm.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(confirm).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('academyCoach.v1')).sessions.length)).toBe(sessionsBefore);
+
+  // "Discard changes?": Keep editing has focus; Enter keeps the text.
+  const form = page.getByRole('dialog', { name: 'Edit session' });
+  await form.getByLabel('Location').fill('Pitch 9');
+  await page.keyboard.press('Escape');
+  const ask = page.getByRole('dialog', { name: 'Discard changes?' });
+  await expect(ask.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(ask).toHaveCount(0);
+  await expect(form.getByLabel('Location')).toHaveValue('Pitch 9');
+});
+
+test('a one-button notice focuses its only button', async ({ page }, testInfo) => {
+  desktopKeyboardOnly(testInfo);
+  await page.goto('/#/players');
+  await page.getByRole('button', { name: 'Add first player' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Full name').fill('Old Player');
+  await form.getByLabel('Age group').selectOption('U7');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/settings');
+  await page.locator('.list-item', { has: page.locator('.title', { hasText: /^U7$/ }) }).getByRole('button', { name: 'Remove U7' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'OK' })).toBeFocused();
+});

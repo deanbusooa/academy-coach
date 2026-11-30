@@ -185,6 +185,8 @@ export function confirmDialog({ title = 'Are you sure?', message = '', confirmLa
     });
     cancel?.addEventListener('click', () => m.close());
     ok.addEventListener('click', () => { result = true; m.close(); });
-    requestAnimationFrame(() => ok.focus());
+    // Focus the safe choice (Cancel / Keep editing), so Enter or a stray tap
+    // never confirms something destructive. One-button notices focus OK.
+    requestAnimationFrame(() => (cancel ?? ok).focus());
   });
 }
