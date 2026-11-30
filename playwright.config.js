@@ -31,7 +31,9 @@ export default defineConfig({
   webServer: {
     command: `node tests/e2e/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
-    reuseExistingServer: !process.env.CI,
+    // Always start our own server: reusing one would silently test whatever else answers
+    // on this port (Vite preview also uses 4173). serve.mjs explains a busy port (R20).
+    reuseExistingServer: false,
     timeout: 20_000,
     stdout: 'ignore',
     stderr: 'pipe',

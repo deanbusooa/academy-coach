@@ -28,6 +28,7 @@ import {
 import { skillBar } from './player-detail.js';
 import { saveRating } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
+import { refuseDeletedRecord } from '../ui/form.js';
 import {
   pageHead,
   backLink,
@@ -303,6 +304,15 @@ function deltaCell(d, label) {
 export function openRatingForm(playerId, rating = null) {
   const player = store.get('players', playerId);
   const isEdit = Boolean(rating);
+  const draftKey = `rating:${playerId}:${rating?.id ?? 'new'}`;
+  // The player (or the rating being edited) was permanently deleted, e.g. in
+  // another tab: never save it back (an orphan or recreated rating), drop the draft.
+  const deletedLabel = () =>
+    !store.get('players', playerId) ? 'player' : isEdit && !store.get('ratings', rating.id) ? 'rating' : null;
+  if (deletedLabel()) {
+    refuseDeletedRecord(deletedLabel(), draftKey);
+    return;
+  }
   // A rating records only what was observed this time. New ratings start with
   // every skill "Not observed"; the previous score is shown as a hint, never saved.
   const prev = latestScores(
@@ -315,7 +325,6 @@ export function openRatingForm(playerId, rating = null) {
 
   // "Unsaved changes" are measured against the real rating. If Back closed this
   // form earlier with changes (R25), that in-memory draft is filled back in.
-  const draftKey = `rating:${playerId}:${rating?.id ?? 'new'}`;
   const openedWith = JSON.stringify([
     rating?.date || todayISO(),
     rating?.notes || '',
@@ -336,7 +345,7 @@ export function openRatingForm(playerId, rating = null) {
   });
   const notes = h(
     'textarea',
-    { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…' },
+    { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…', id: 'rating-notes' },
     draft?.notes ?? (rating?.notes || ''),
   );
   const errorEl = h('p', { class: 'error', hidden: true, style: { color: 'var(--c-bad)', fontWeight: 600 } });
@@ -440,7 +449,7 @@ export function openRatingForm(playerId, rating = null) {
         { class: 'rubric', 'aria-label': 'What the scores mean' },
         RUBRIC.map((r) => [h('dt', {}, String(r.score)), h('dd', {}, r.text)]),
       ),
-      h('div', { class: 'field' }, h('label', {}, 'Notes'), notes),
+      h('div', { class: 'field' }, h('label', { for: 'rating-notes' }, 'Notes'), notes),
       errorEl,
     ],
     footer: h(
@@ -453,6 +462,11 @@ export function openRatingForm(playerId, rating = null) {
   });
 
   save.addEventListener('click', () => {
+    if (deletedLabel()) {
+      refuseDeletedRecord(deletedLabel(), draftKey);
+      m.close();
+      return;
+    }
     const rec = normalizeRating({ ...(rating || {}), playerId, date: dateInput.value, scores, notes: notes.value });
     const errors = validateRating(rec);
     const msg = Object.values(errors)[0];

@@ -134,3 +134,52 @@ test('stamp-version: stamps js/version.js with the same version as sw.js (Settin
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('source: no doc comment stacked on another one (each sits on what it describes) (R17)', () => {
+  const stacked = [];
+  for (const rel of [...walk('js'), 'sw.js'].filter((f) => f.endsWith('.js'))) {
+    const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (i && /\*\/\s*$/.test(lines[i - 1]) && /^\s*\/\*\*/.test(line)) stacked.push(`${rel}:${i + 1}`);
+    });
+  }
+  eq(stacked, []);
+});
+
+test('source: every export in js/ is used somewhere else (app or tests) (R18)', () => {
+  const files = [...walk('js'), ...walk('tests'), 'sw.js'].filter((f) => /\.(m?js)$/.test(f));
+  const text = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+  const unused = [];
+  for (const f of files.filter((x) => x.startsWith('js/'))) {
+    for (const [, name] of text[f].matchAll(/^export (?:async )?(?:function\*?|const|let|class) (\w+)/gm)) {
+      // Used elsewhere = named in an import { … }, or read off a namespace import (store.getAll).
+      const imported = new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`);
+      const viaNamespace = new RegExp(`\\w\\.${name}\\b(?!\\s*=)`);
+      const usedElsewhere = files.some((g) => g !== f && (imported.test(text[g]) || viaNamespace.test(text[g])));
+      const usedInFile = (text[f].match(new RegExp(`\\b${name}\\b`, 'g')) || []).length > 1; // e.g. also called locally
+      if (!usedElsewhere && !usedInFile) unused.push(`${f}: ${name}`);
+    }
+  }
+  eq(unused, []);
+});
+
+test('css: components and views use colour tokens only, no literal colours (R19)', () => {
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|:\s*(?:white|black)\s*;/i;
+  const found = [];
+  for (const rel of ['css/components.css', 'css/views.css']) {
+    fs.readFileSync(path.join(ROOT, rel), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (literal.test(line.replace(/\/\*.*?\*\//g, ''))) found.push(`${rel}:${i + 1}: ${line.trim()}`);
+      });
+  }
+  eq(found, []);
+});
+
+test('e2e: never test whatever else is on the port; README names all three projects (R20)', async () => {
+  const { default: config } = await import('../playwright.config.js');
+  eq(config.webServer.reuseExistingServer, false); // a busy port must fail the run, not be tested
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const line = readme.split('\n').find((l) => l.startsWith('npm run test:e2e '));
+  assert(/iPhone/.test(line) && /phone/.test(line) && /desktop/.test(line), `README e2e line: ${line}`);
+});

@@ -63,7 +63,6 @@ export function searchBox({ value, placeholder, onInput }) {
   return h('div', { class: 'search' }, icon('search'), input);
 }
 
-/** Select options for active players (plus `keepId`, e.g. the archived player on an existing booking). */
 /**
  * A view's remembered filter if it is still one of the choices on screen,
  * else '' (show everything). Views keep filters in module state across
@@ -83,12 +82,16 @@ export function rerenderView(container, render, ...args) {
   });
 }
 
+/** Select options for active players (plus `keepId`, e.g. the archived player on an existing booking). */
 export function playerOptions(players, keepId = null) {
   return sortPlayers(players.filter((p) => !p.archived || p.id === keepId)).map((p) => ({
     value: p.id,
     label: `${p.name}${p.ageGroup ? ` (${p.ageGroup})` : ''}${p.archived ? ' · archived' : ''}`,
   }));
 }
+
+/** The end of every permanent-delete confirm: what else goes, and that it's final (R11). */
+export const DELETE_ALSO_REMOVES = 'Any undo-import copy and set-aside data are removed too. This cannot be undone.';
 
 /** Age groups from settings plus any extra value currently in use. */
 export function ageGroupOptions(settings, ...extra) {

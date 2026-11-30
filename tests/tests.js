@@ -1628,3 +1628,27 @@ test('backup: rejects bad files', () => {
   assert(validateBackup({ schemaVersion: 1 }).ok, 'empty but valid');
   eq(backupFilename('2026-11-26'), 'academy-coach-backup-2026-11-26.json');
 });
+
+test('players: monthsAgo clamps to the last day of a shorter month (R24)', () => {
+  const local = (iso) => {
+    const d = new Date(iso);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+  };
+  eq(local(players.monthsAgo(1, new Date(2026, 2, 31, 12))), [2026, 2, 28]); // 31 Mar → 28 Feb, not 3 Mar
+  eq(local(players.monthsAgo(1, new Date(2028, 2, 31, 12))), [2028, 2, 29]); // leap year
+  eq(local(players.monthsAgo(12, new Date(2028, 1, 29, 12))), [2027, 2, 28]); // 29 Feb → 28 Feb
+  eq(local(players.monthsAgo(3, new Date(2026, 4, 15, 12))), [2026, 2, 15]); // ordinary day: unchanged
+  eq(local(players.monthsAgo(14, new Date(2026, 3, 30, 12))), [2025, 2, 28]); // across a year
+  const at = new Date(2026, 2, 31, 9, 30);
+  eq(new Date(players.monthsAgo(1, at)).getHours(), 9); // time of day kept
+});
+
+test('players: ageGroupNameError allows a case-only rename, refuses duplicates (R9)', () => {
+  const groups = ['u9', 'U11'];
+  eq(players.ageGroupNameError('U9', groups, 'u9'), null); // rename u9 → U9: only the case changes
+  eq(players.ageGroupNameError('u9', groups, 'u9'), null); // unchanged
+  eq(players.ageGroupNameError('u11', groups, 'u9'), 'That age group exists'); // another group, any case
+  eq(players.ageGroupNameError('U9', groups), 'That age group exists'); // adding: u9 exists
+  eq(players.ageGroupNameError('U13', groups), null);
+  eq(players.ageGroupNameError('', groups), 'Enter a name');
+});

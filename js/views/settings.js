@@ -8,7 +8,7 @@ import { confirmDialog, openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { CURRENCIES, plural } from '../utils/format.js';
 import { formatDate, daysBetween, todayISO, localDateOf } from '../utils/date.js';
-import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker } from '../models/players.js';
+import { ageGroupUsage, ageGroupUsageLabel, ageGroupRemovalBlocker, ageGroupNameError } from '../models/players.js';
 import { renameAgeGroup, deleteArchivedOlderThan, retentionPlan } from '../actions.js';
 import {
   exportBackup,
@@ -23,7 +23,7 @@ import {
   MIN_PASSPHRASE,
 } from '../backup.js';
 import { loadDemoData } from '../demo.js';
-import { pageHead, rerenderView } from './shared.js';
+import { pageHead, rerenderView, DELETE_ALSO_REMOVES } from './shared.js';
 import { APP_VERSION } from '../version.js';
 
 export function render(container) {
@@ -388,8 +388,9 @@ function ageGroupsCard(settings) {
     e.preventDefault();
     const name = input.value.trim();
     if (!name) return;
-    if (settings.ageGroups.some((g) => g.toLowerCase() === name.toLowerCase())) {
-      toast('That age group exists', { type: 'error' });
+    const error = ageGroupNameError(name, settings.ageGroups);
+    if (error) {
+      toast(error, { type: 'error' });
       return;
     }
     if (store.updateSettings({ ageGroups: [...settings.ageGroups, name] })) toast(`Added ${name}`);
@@ -491,10 +492,8 @@ function renameGroup(oldName, groups) {
     fields: [{ name: 'name', label: 'New name', required: true }],
     normalize: (v) => ({ name: String(v.name || '').trim() }),
     validate: ({ name }) => {
-      if (!name) return { name: 'Enter a name' };
-      if (name !== oldName && groups.some((g) => g.toLowerCase() === name.toLowerCase()))
-        return { name: 'That age group exists' };
-      return {};
+      const error = ageGroupNameError(name, groups, oldName);
+      return error ? { name: error } : {};
     },
     onSave: ({ name }) => (name === oldName ? true : renameAgeGroup(oldName, name)),
     savedMessage: 'Age group renamed',
@@ -730,7 +729,7 @@ async function deleteOldArchived(months) {
   const keptNote = kept.length ? `\n\nKept, because a refund is still due:\n${list(kept)}` : '';
   const ok = await confirmDialog({
     title: `Delete ${plural(toDelete.length, 'archived player')}?`,
-    message: `Archived more than ${months} months ago. These players will be permanently deleted, with their ratings, 1-1 bookings and attendance:\n${list(toDelete)}${keptNote}\n\nAny undo-import copy is removed too. This cannot be undone.`,
+    message: `Archived more than ${months} months ago. These players will be permanently deleted, with their ratings, 1-1 bookings and attendance:\n${list(toDelete)}${keptNote}\n\n${DELETE_ALSO_REMOVES}`,
     confirmLabel: 'Delete permanently',
     danger: true,
   });

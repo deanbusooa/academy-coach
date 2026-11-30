@@ -30,7 +30,7 @@ To try it with sample data, open **Settings → Load demo data**.
 npm install                  # once: installs Playwright, the only dev dependency
 npm run test:e2e:install     # once: downloads the test browsers (Chromium + WebKit)
 npm test                     # unit tests in Node (no browser needed)
-npm run test:e2e             # browser tests: phone and desktop layouts
+npm run test:e2e             # browser tests: Android phone, desktop and iPhone (WebKit)
 npm run test:all             # both
 npm run test:quick           # lint + unit + desktop browser tests (fast check while working)
 ```

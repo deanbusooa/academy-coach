@@ -165,7 +165,7 @@
   padding: 4px 0;
   border-radius: var(--r-sm);
   background: var(--c-navy);
-  color: #fff;
+  color: var(--c-on-fill);
   line-height: 1;
 }
 .date-block .d {
@@ -241,7 +241,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--c-pitch);
-  color: #fff;
+  color: var(--c-on-fill);
   font-weight: 700;
   font-size: var(--fs-sm);
 }
@@ -354,6 +354,11 @@
 .picker-item:has(input:checked) {
   border-color: var(--c-pitch);
   background: var(--c-pitch-tint);
+}
+/* Already in the plan: shown for reference, can't be picked again (R14). */
+.picker-item.is-in-plan {
+  cursor: default;
+  color: var(--c-muted);
 }
 .picker-item input {
   width: 22px;
@@ -656,7 +661,7 @@
 .score-btn[aria-pressed='true'] {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: #fff;
+  color: var(--c-on-fill);
 }
 @media (min-width: 560px) {
   .score-row {

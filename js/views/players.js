@@ -34,6 +34,7 @@ import {
   listItemLink,
   rerenderView,
   validFilter,
+  DELETE_ALSO_REMOVES,
 } from './shared.js';
 
 // View-local UI state survives re-renders triggered by store changes.
@@ -219,13 +220,10 @@ export async function confirmDeletePlayer(player) {
     return false;
   }
 
-  const extra =
-    dep.ratings || dep.bookings
-      ? `\n\nThis also deletes ${plural(dep.ratings, 'rating')} and ${plural(dep.bookings, '1-1 booking')}.`
-      : '';
+  // Same wording as the bulk delete in Settings → Your data (R11).
   const ok = await confirmDialog({
     title: `Permanently delete ${player.name}?`,
-    message: `This cannot be undone.${extra}`,
+    message: `${player.name} will be permanently deleted, with ${plural(dep.ratings, 'rating')}, ${plural(dep.bookings, '1-1 booking')} and attendance in ${plural(dep.sessions, 'session')}.\n\n${DELETE_ALSO_REMOVES}`,
     confirmLabel: 'Delete permanently',
     danger: true,
   });

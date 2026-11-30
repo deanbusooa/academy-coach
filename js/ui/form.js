@@ -164,6 +164,19 @@ export function buildForm(fields, values = {}) {
 }
 
 /**
+ * A form's record was permanently deleted (e.g. in another tab) since it was
+ * offered: drop its draft and say the changes weren't saved. Also used by
+ * forms built outside openFormModal (the rating form).
+ */
+export function refuseDeletedRecord(recordLabel, draftKey) {
+  clearDraft(draftKey);
+  toast(`This ${recordLabel} was deleted on another tab — your changes weren't saved`, {
+    type: 'error',
+    duration: 6000,
+  });
+}
+
+/**
  * Standard add/edit sheet.
  * onSave(record) is called with the normalised record once validation passes;
  * return false from it (e.g. store write failed) to keep the sheet open.
@@ -209,13 +222,7 @@ export function openFormModal(options) {
   // current() returning nothing = the record was deleted since the form was
   // offered: never save it back (that would recreate it), and drop any draft.
   const deleted = () => Boolean(current) && !current();
-  const refuseDeleted = () => {
-    clearDraft(draftKey);
-    toast(`This ${recordLabel} was deleted on another tab — your changes weren't saved`, {
-      type: 'error',
-      duration: 6000,
-    });
-  };
+  const refuseDeleted = () => refuseDeletedRecord(recordLabel, draftKey);
   if (deleted()) {
     refuseDeleted();
     return null;

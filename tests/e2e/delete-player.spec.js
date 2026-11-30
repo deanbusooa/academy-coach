@@ -1,6 +1,6 @@
 // Permanent delete is blocked while the player has refunds due.
 import { test, expect } from '@playwright/test';
-import { loadDemo, savedState, isoDaysFromToday, trackErrors } from './helpers.js';
+import { loadDemo, savedState, isoDaysFromToday, trackErrors, STORAGE_KEY } from './helpers.js';
 
 test('cannot permanently delete a player with refunds due until they are marked refunded', async ({ page }) => {
   const errs = trackErrors(page);
@@ -52,4 +52,35 @@ test('cannot permanently delete a player with refunds due until they are marked 
   await expect(page).toHaveURL(/#\/players$/);
   expect((await savedState(page)).players.some((p) => p.id === mia.id)).toBe(false);
   errs.expectNone();
+});
+
+test('the delete confirm says everything that is lost, like the bulk delete does (R11)', async ({ page }) => {
+  await loadDemo(page);
+  const s0 = await savedState(page);
+  const leo = s0.players.find((p) => p.name === 'Leo Martins');
+  const ratings = s0.ratings.filter((r) => r.playerId === leo.id).length;
+  const bookings = s0.bookings.filter((b) => b.playerId === leo.id && !b.refundDue).length;
+  const sessions = s0.sessions.filter((x) => x.attendance?.[leo.id]).length;
+  expect(ratings * sessions).toBeGreaterThan(0); // demo data has some of each
+  await page.evaluate(
+    ({ key, id }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      Object.assign(
+        s.players.find((p) => p.id === id),
+        { archived: true, archivedAt: new Date().toISOString() },
+      );
+      s.bookings = s.bookings.filter((b) => !(b.playerId === id && b.refundDue));
+      localStorage.setItem(key, JSON.stringify(s));
+    },
+    { key: STORAGE_KEY, id: leo.id },
+  );
+  await page.goto(`/#/players/${leo.id}`);
+  await page.reload();
+  await page.getByRole('button', { name: 'Delete permanently…' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(`${ratings} rating`);
+  await expect(dialog).toContainText(`${bookings} 1-1 booking`);
+  await expect(dialog).toContainText(`attendance in ${sessions} session`);
+  await expect(dialog).toContainText('Any undo-import copy and set-aside data are removed too.');
+  await expect(dialog).toContainText('This cannot be undone.');
 });

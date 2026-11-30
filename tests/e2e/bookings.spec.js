@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loadDemo, isoDaysFromToday, savedState } from './helpers.js';
+import { loadDemo, isoDaysFromToday, savedState, STORAGE_KEY } from './helpers.js';
 
 async function openNewBooking(page, { player, date, start }) {
   await page.goto(`/#/bookings?week=${date}`);
@@ -60,4 +60,23 @@ test('changing the time after a clash warning re-checks: a free slot saves norma
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.toast', { hasText: 'overlapping' })).toHaveCount(0);
+});
+
+test('when every player is archived, the 1-1s page says so instead of "Add a player first" (R13)', async ({ page }) => {
+  await loadDemo(page);
+  await page.evaluate((key) => {
+    const s = JSON.parse(localStorage.getItem(key));
+    for (const p of s.players) Object.assign(p, { archived: true, archivedAt: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(s));
+  }, STORAGE_KEY);
+  await page.goto('/#/bookings');
+  await page.reload();
+  const msg = 'All players are archived. Restore one or add a new player.';
+  await expect(page.locator('.empty', { hasText: msg })).toBeVisible();
+  await expect(page.locator('.empty').getByRole('link', { name: 'Go to players' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add booking', exact: true }).click();
+  await expect(page.locator('.toast', { hasText: msg })).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'Add a player first' })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

@@ -39,6 +39,9 @@ import {
 import { pageHead, emptyState, fab, playerOptions } from './shared.js';
 import { cancelBookingById } from '../actions.js';
 
+// Archived players can't be booked; say so rather than "add a player" (R13).
+const ALL_ARCHIVED = 'All players are archived. Restore one or add a new player.';
+
 export function render(container, _params, query) {
   setTitle('1-1 Sessions');
   const today = todayISO();
@@ -100,6 +103,16 @@ export function render(container, _params, query) {
       }),
     );
     return;
+  }
+  // Keep the calendar below: past 1-1s of archived players can still be opened.
+  if (!players.some((p) => !p.archived)) {
+    container.append(
+      emptyState({
+        iconName: 'calendar',
+        text: ALL_ARCHIVED,
+        action: h('a', { class: 'btn btn-primary', href: href('/players') }, 'Go to players'),
+      }),
+    );
   }
 
   container.append(
@@ -183,7 +196,7 @@ export function render(container, _params, query) {
     );
   }
 
-  // Paid sessions cancelled by archiving a player: money to hand back.
+  // Paid 1-1s that were cancelled (by archiving the player, or from the edit form): money to hand back.
   const refunds = refundsDue(all);
   if (refunds.length) {
     const due = refundsDueTotal(all);
@@ -299,7 +312,7 @@ export function openBookingForm(input = {}) {
   const isEdit = Boolean(input.id);
   const players = store.getAll('players');
   if (!isEdit && !players.some((p) => !p.archived)) {
-    toast('Add a player first', { type: 'error' });
+    toast(players.length ? ALL_ARCHIVED : 'Add a player first', { type: 'error' });
     return;
   }
 

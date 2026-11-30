@@ -5,10 +5,10 @@ import { h, add, setTitle } from '../utils/dom.js';
 import { href } from '../router.js';
 import { icon } from '../ui/icons.js';
 import { formatMoney, round1, plural } from '../utils/format.js';
-import { todayISO, formatDate, relativeDay, localDateOf } from '../utils/date.js';
+import { todayISO, nowTime, formatDate, relativeDay, localDateOf } from '../utils/date.js';
 import { telHref } from '../models/players.js';
 import { playerAttendance } from '../models/sessions.js';
-import { sortBookings, totals, endTime, isCancelled, refundsDueTotal } from '../models/bookings.js';
+import { sortBookings, totals, endTime, isCancelled, refundsDueTotal, upcomingForPlayer } from '../models/bookings.js';
 import { ratingsForPlayer, latestScores, average, SKILLS } from '../models/ratings.js';
 import { openPlayerForm, setArchived, confirmDeletePlayer } from './players.js';
 import { openBookingForm } from './bookings.js';
@@ -31,7 +31,8 @@ export function render(container, { id }) {
   const att = playerAttendance(store.getAll('sessions'), player, today);
   // Cancelled 1-1s (from archiving) are history, not sessions: leave them out here.
   const bookings = sortBookings(store.getAll('bookings').filter((b) => b.playerId === id && !isCancelled(b)));
-  const upcoming = bookings.filter((b) => b.date >= today);
+  // Date and start time, like archive/cancel: this morning's finished 1-1 isn't upcoming (R12).
+  const upcoming = upcomingForPlayer(bookings, id, today, nowTime());
   const owed = totals(bookings.filter((b) => b.date <= today));
   // Money owed back to this family (paid 1-1s that were cancelled).
   const refundDue = refundsDueTotal(store.getAll('bookings').filter((b) => b.playerId === id));
