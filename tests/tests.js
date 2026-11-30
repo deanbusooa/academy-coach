@@ -166,6 +166,23 @@ test('age group removal: counts active vs archived and explains (regression)', (
   eq(activeOnly, 'U12 still has 1 active player. To remove U12, first move the active player to another age group (Players → player → Edit).');
 });
 
+test('players: phone numbers in common written formats are accepted (R5 regression)', () => {
+  const ok = (parentPhone) => !players.validatePlayer({ name: 'A', ageGroup: 'U9', parentPhone }).parentPhone;
+  const accepted = [
+    '(02) 9999 9999', '(02)9999-9999', '04.91 570 156', '0491.570.156', '0491-570-156',
+    '0491 570 156', '+61 491 570 156', '+61 (0)2 9999 9999', '02 9999 9999', '9999 9999',
+  ];
+  const refused = [
+    'call mum', '12345', '0491 570 156 ext 2', '+61 +61 491', '0491+570', '04#91 570 156',
+    '+12345678901234567', // 17 digits: too long
+  ];
+  for (const n of accepted) assert(ok(n), `should accept "${n}"`);
+  for (const n of refused) assert(!ok(n), `should refuse "${n}"`);
+  // Accepted numbers still make a working tap-to-call link.
+  eq(players.telHref('(02) 9999 9999'), 'tel:0299999999');
+  eq(players.telHref('04.91 570 156'), 'tel:0491570156');
+});
+
 test('players: telHref strips formatting', () => {
   eq(players.telHref('+44 (0)7700 900-101'), 'tel:+4407700900101');
   eq(players.telHref(''), null);

@@ -26,6 +26,18 @@ export function normalizePlayer(input = {}) {
   };
 }
 
+/**
+ * A phone number as people write it: digits with spaces, brackets, dots or
+ * dashes, optionally starting with +. 6–15 digits (15 is the international
+ * maximum). E.g. "(02) 9999 9999", "04.91 570 156", "+61 491 570 156".
+ */
+export function isPhoneNumber(value) {
+  const s = String(value).trim();
+  if (!/^\+?[\d\s().-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 6 && digits <= 15;
+}
+
 /** @returns {Record<string,string>} field → message; empty object when valid. */
 export function validatePlayer(p) {
   const errors = {};
@@ -33,7 +45,7 @@ export function validatePlayer(p) {
   else if (p.name.length > 80) errors.name = 'Keep the name under 80 characters';
   if (!p.ageGroup) errors.ageGroup = 'Pick an age group';
   if (p.parentEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.parentEmail)) errors.parentEmail = 'That email looks wrong';
-  if (p.parentPhone && !/^[+\d][\d\s()-]{5,}$/.test(p.parentPhone)) errors.parentPhone = 'That phone number looks wrong';
+  if (p.parentPhone && !isPhoneNumber(p.parentPhone)) errors.parentPhone = 'That phone number looks wrong';
   return errors;
 }
 
