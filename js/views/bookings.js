@@ -321,6 +321,7 @@ export function openBookingForm(input = {}) {
     title: isEdit ? 'Edit 1-1 booking' : 'New 1-1 booking',
     draftKey: `booking:${input.id ?? 'new'}`,
     current: isEdit ? () => store.get('bookings', input.id) : undefined,
+    recordLabel: '1-1 booking',
     reopen: () => openBookingForm(input),
     values,
     fields: [
@@ -401,6 +402,7 @@ export function openBookingForm(input = {}) {
     leftAction: !isEdit ? null : bookingLeftAction(input, settings),
   });
 
+  if (!m) return; // the booking was deleted meanwhile (already reported)
   const form = m.el.querySelector('form');
   const adult = form.elements.responsibleAdult;
   let autoAdult = adult.value;
