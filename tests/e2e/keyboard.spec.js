@@ -5,9 +5,13 @@ import { trackErrors, loadDemo } from './helpers.js';
 // The two Tab-driven tests run on desktop Chromium only. The dialog stacking
 // and reduced-motion tests aren't keyboard-specific, so they run everywhere.
 const desktopKeyboardOnly = (testInfo) =>
-  test.skip(testInfo.project.name !== 'desktop', "keyboard Tab order: desktop only (WebKit/Safari doesn't Tab to buttons by default)");
+  test.skip(
+    testInfo.project.name !== 'desktop',
+    "keyboard Tab order: desktop only (WebKit/Safari doesn't Tab to buttons by default)",
+  );
 
-const activeKey = (page) => page.evaluate(() => document.activeElement?.dataset?.focusKey ?? document.activeElement?.tagName ?? null);
+const activeKey = (page) =>
+  page.evaluate(() => document.activeElement?.dataset?.focusKey ?? document.activeElement?.tagName ?? null);
 
 /** Press Tab (or Shift+Tab) until the focused element's data-focus-key matches. */
 async function tabTo(page, matcher, { back = false, max = 80 } = {}) {
@@ -80,8 +84,9 @@ test('modal makes the page inert, traps Tab, and Escape returns focus', async ({
 
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab');
-    const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))
-      || document.activeElement === document.body);
+    const inside = await page.evaluate(
+      () => Boolean(document.activeElement?.closest('[role="dialog"]')) || document.activeElement === document.body,
+    );
     expect(inside, `Tab ${i + 1} left the dialog`).toBe(true);
   }
 
@@ -106,7 +111,8 @@ test('stacked dialogs: only the top one is interactive', async ({ page }) => {
 
 test('prefers-reduced-motion disables the sheet animation', async ({ page }) => {
   await openUpcomingSession(page);
-  const duration = async () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.modal')).animationDuration));
+  const duration = async () =>
+    page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.modal')).animationDuration));
 
   await page.getByRole('button', { name: 'Edit' }).click();
   expect(await duration()).toBeGreaterThan(0.05);
@@ -129,7 +135,9 @@ test('confirm dialogs focus the safe button, so Enter never destroys by accident
   await expect(confirm.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(confirm).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('academyCoach.v1')).sessions.length)).toBe(sessionsBefore);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('academyCoach.v1')).sessions.length)).toBe(
+    sessionsBefore,
+  );
 
   // "Discard changes?": Keep editing has focus; Enter keeps the text.
   const form = page.getByRole('dialog', { name: 'Edit session' });
@@ -151,6 +159,9 @@ test('a one-button notice focuses its only button', async ({ page }, testInfo) =
   await form.getByLabel('Age group').selectOption('U7');
   await form.getByRole('button', { name: 'Save' }).click();
   await page.goto('/#/settings');
-  await page.locator('.list-item', { has: page.locator('.title', { hasText: /^U7$/ }) }).getByRole('button', { name: 'Remove U7' }).click();
+  await page
+    .locator('.list-item', { has: page.locator('.title', { hasText: /^U7$/ }) })
+    .getByRole('button', { name: 'Remove U7' })
+    .click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'OK' })).toBeFocused();
 });

@@ -8,15 +8,19 @@ import { loadDemo, STORAGE_KEY } from './helpers.js';
 async function inOtherTab(context, change) {
   const other = await context.newPage();
   await other.goto('/#/drills');
-  await other.evaluate(({ key, src }) => {
-    const s = JSON.parse(localStorage.getItem(key));
-    new Function('s', src)(s); // eslint-disable-line no-new-func
-    localStorage.setItem(key, JSON.stringify(s));
-  }, { key: STORAGE_KEY, src: change });
+  await other.evaluate(
+    ({ key, src }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      new Function('s', src)(s);
+      localStorage.setItem(key, JSON.stringify(s));
+    },
+    { key: STORAGE_KEY, src: change },
+  );
   await other.close();
 }
 
-const archiveGroup = (group) => `for (const p of s.players) if (p.ageGroup === '${group}') { p.archived = true; p.archivedAt = new Date().toISOString(); }`;
+const archiveGroup = (group) =>
+  `for (const p of s.players) if (p.ageGroup === '${group}') { p.archived = true; p.archivedAt = new Date().toISOString(); }`;
 
 test('Sessions: filter clears when its age group has no sessions left', async ({ page, context }) => {
   await loadDemo(page);

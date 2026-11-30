@@ -9,7 +9,10 @@ function compile(path) {
   const pattern = path
     .split('/')
     .map((seg) => {
-      if (seg.startsWith(':')) { keys.push(seg.slice(1)); return '([^/]+)'; }
+      if (seg.startsWith(':')) {
+        keys.push(seg.slice(1));
+        return '([^/]+)';
+      }
       return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     })
     .join('/');
@@ -30,7 +33,9 @@ export function matchRoute(routes, path) {
     if (m) {
       const params = {};
       try {
-        route._c.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+        route._c.keys.forEach((k, i) => {
+          params[k] = decodeURIComponent(m[i + 1]);
+        });
       } catch {
         return null; // malformed %-escape (e.g. a hand-edited URL): treat as no match → fallback route
       }
@@ -42,9 +47,9 @@ export function matchRoute(routes, path) {
 
 /** Build a hash URL: href('/bookings', { week: '2026-11-23' }) → '#/bookings?week=2026-11-23' */
 export function href(path, query) {
-  const qs = query ? new URLSearchParams(
-    Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''),
-  ).toString() : '';
+  const qs = query
+    ? new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
+    : '';
   return `#${path}${qs ? `?${qs}` : ''}`;
 }
 
@@ -62,7 +67,10 @@ export function startRouter({ routes, container, fallback = '/', onRoute }) {
   function render({ keepScroll = false } = {}) {
     const { path, query } = parseHash(location.hash);
     const found = matchRoute(routes, path);
-    if (!found) { location.replace(href(fallback)); return; }
+    if (!found) {
+      location.replace(href(fallback));
+      return;
+    }
 
     const changedRoute = !current || current.path !== path;
     const scrollY = window.scrollY;
@@ -85,7 +93,10 @@ export function startRouter({ routes, container, fallback = '/', onRoute }) {
     onRoute?.(current);
 
     if (keepScroll && !changedRoute) window.scrollTo(0, scrollY);
-    else if (changedRoute) { window.scrollTo(0, 0); container.focus({ preventScroll: true }); }
+    else if (changedRoute) {
+      window.scrollTo(0, 0);
+      container.focus({ preventScroll: true });
+    }
   }
 
   window.addEventListener('hashchange', () => render());

@@ -9,7 +9,12 @@ export function formatMoney(amount, currency = 'AUD') {
   let fmt = moneyCache.get(currency);
   if (!fmt) {
     try {
-      fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2, minimumFractionDigits: 0 });
+      fmt = new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: 2,
+        minimumFractionDigits: 0,
+      });
     } catch {
       fmt = { format: (v) => `${currency} ${v.toFixed(2)}` };
     }
@@ -27,7 +32,10 @@ export function formatDuration(mins) {
 }
 
 export function initials(name) {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   if (!parts.length) return '?';
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }

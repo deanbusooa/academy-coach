@@ -6,14 +6,18 @@ import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 async function inOtherTab(context, change, arg) {
   const other = await context.newPage();
   await other.goto('/#/drills');
-  await other.evaluate(({ key, src, arg: a }) => {
-    const s = JSON.parse(localStorage.getItem(key));
-    new Function('s', 'arg', src)(s, a); // eslint-disable-line no-new-func
-    localStorage.setItem(key, JSON.stringify(s));
-  }, { key: STORAGE_KEY, src: change, arg });
+  await other.evaluate(
+    ({ key, src, arg: a }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      new Function('s', 'arg', src)(s, a);
+      localStorage.setItem(key, JSON.stringify(s));
+    },
+    { key: STORAGE_KEY, src: change, arg },
+  );
   await other.close();
 }
-const archive = "Object.assign(s.players.find((p) => p.id === arg), { archived: true, archivedAt: new Date().toISOString() });";
+const archive =
+  'Object.assign(s.players.find((p) => p.id === arg), { archived: true, archivedAt: new Date().toISOString() });';
 
 async function editLeo(page) {
   await loadDemo(page);
@@ -37,7 +41,10 @@ test('saving a form keeps a change made in another tab while it was open (R23)',
   expect(saved.archived).toBe(true); // not undone by the form's old copy
 });
 
-test('only the fields edited in the form are written; others keep the other tab\'s values (R23)', async ({ page, context }) => {
+test("only the fields edited in the form are written; others keep the other tab's values (R23)", async ({
+  page,
+  context,
+}) => {
   const { leo, form } = await editLeo(page);
   await inOtherTab(context, "s.players.find((p) => p.id === arg).position = 'Goalkeeper';", leo.id);
   await form.getByLabel('Notes').fill('Edited here');
@@ -46,7 +53,7 @@ test('only the fields edited in the form are written; others keep the other tab\
   expect([saved.position, saved.notes]).toEqual(['Goalkeeper', 'Edited here']);
 });
 
-test('a resumed draft can\'t undo a change made since it was started (R25 + R23)', async ({ page, context }) => {
+test("a resumed draft can't undo a change made since it was started (R25 + R23)", async ({ page, context }) => {
   const { leo, form } = await editLeo(page);
   await form.getByLabel('Notes').fill('Draft note');
   await page.evaluate(() => history.back()); // Back: draft kept

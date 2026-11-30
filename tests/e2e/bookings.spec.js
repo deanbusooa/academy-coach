@@ -11,7 +11,8 @@ async function openNewBooking(page, { player, date, start }) {
   return dialog;
 }
 
-const earlyBookings = async (page, date) => (await savedState(page)).bookings.filter((b) => b.date === date && b.startTime.startsWith('06:'));
+const earlyBookings = async (page, date) =>
+  (await savedState(page)).bookings.filter((b) => b.date === date && b.startTime.startsWith('06:'));
 
 test('an overlapping 1-1 is not saved until "Book anyway" is confirmed (regression)', async ({ page }) => {
   await loadDemo(page);

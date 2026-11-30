@@ -1,0 +1,10 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+_site/
+.claude/
+package-lock.json
+assets/
+# Markdown is left as written (Prettier would rewrap the long review/doc tables).
+*.md

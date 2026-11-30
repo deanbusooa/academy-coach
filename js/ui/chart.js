@@ -42,19 +42,39 @@ export function lineChart(series, { yMin = 1, yMax = 5, hidden = new Set(), widt
     if (picked.length > 1 && x(last) - x(picked[picked.length - 1]) < 56) picked.pop();
     picked.push(last);
   }
-  const xLabels = picked.map((d) => h('text', { x: x(d), y: H - 10, class: 'chart-label', 'text-anchor': 'middle' }, formatShortDate(d)));
+  const xLabels = picked.map((d) =>
+    h('text', { x: x(d), y: H - 10, class: 'chart-label', 'text-anchor': 'middle' }, formatShortDate(d)),
+  );
 
-  const lines = series.filter((s) => !hidden.has(s.key) && s.points.length).map((s) => {
-    const pts = s.points.map((p) => `${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
-    return h('g', { class: 'chart-series', style: { color: s.color } },
-      s.points.length > 1 ? h('polyline', { points: pts, class: 'chart-line' }) : null,
-      s.points.map((p) => h('circle', { cx: x(p.x), cy: y(p.y), r: 4.5, class: 'chart-dot' },
-        h('title', {}, `${s.label}: ${p.y} (${formatShortDate(p.x)})`))));
-  });
+  const lines = series
+    .filter((s) => !hidden.has(s.key) && s.points.length)
+    .map((s) => {
+      const pts = s.points.map((p) => `${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
+      return h(
+        'g',
+        { class: 'chart-series', style: { color: s.color } },
+        s.points.length > 1 ? h('polyline', { points: pts, class: 'chart-line' }) : null,
+        s.points.map((p) =>
+          h(
+            'circle',
+            { cx: x(p.x), cy: y(p.y), r: 4.5, class: 'chart-dot' },
+            h('title', {}, `${s.label}: ${p.y} (${formatShortDate(p.x)})`),
+          ),
+        ),
+      );
+    });
 
-  return h('svg', {
-    class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': `Skill ratings over ${dates.length} assessments`,
-    preserveAspectRatio: 'xMidYMid meet',
-  }, grid, xLabels, lines);
+  return h(
+    'svg',
+    {
+      class: 'chart',
+      viewBox: `0 0 ${W} ${H}`,
+      role: 'img',
+      'aria-label': `Skill ratings over ${dates.length} assessments`,
+      preserveAspectRatio: 'xMidYMid meet',
+    },
+    grid,
+    xLabels,
+    lines,
+  );
 }

@@ -42,10 +42,15 @@ function fromB64(str) {
 }
 
 async function deriveKey(passphrase, salt, iterations) {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, [
+    'deriveKey',
+  ]);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'],
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
   );
 }
 
@@ -78,7 +83,11 @@ export async function encryptBackup(payload, passphrase, { iterations = PBKDF2_I
 /** Base64 → bytes, or null if it isn't valid base64. */
 function tryB64(str) {
   if (typeof str !== 'string') return null;
-  try { return fromB64(str); } catch { return null; }
+  try {
+    return fromB64(str);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -148,8 +157,14 @@ export function validateBackup(data) {
 
   for (const c of store.COLLECTIONS) {
     const list = data[c];
-    if (list === undefined) { counts[c] = 0; continue; }
-    if (!Array.isArray(list)) { errors.push(`"${c}" should be a list.`); continue; }
+    if (list === undefined) {
+      counts[c] = 0;
+      continue;
+    }
+    if (!Array.isArray(list)) {
+      errors.push(`"${c}" should be a list.`);
+      continue;
+    }
     const bad = list.findIndex((r) => !r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id);
     if (bad !== -1) errors.push(`"${c}" item ${bad + 1} is missing an id.`);
     counts[c] = list.length;
@@ -165,7 +180,9 @@ export function validateBackup(data) {
 
 /** Strip backup-only fields so the rest can go to store.replaceAll(). */
 export function backupToState(data) {
-  const { app, exportedAt, ...rest } = data;
+  const rest = { ...data };
+  delete rest.app;
+  delete rest.exportedAt;
   return rest;
 }
 
@@ -213,9 +230,12 @@ export async function prepareBackup({ passphrase = null, iterations } = {}) {
 }
 
 export async function exportBackup({
-  nav = globalThis.navigator, doc = globalThis.document, preferShare = prefersShareSheet(), prepared = null,
+  nav = globalThis.navigator,
+  doc = globalThis.document,
+  preferShare = prefersShareSheet(),
+  prepared = null,
 } = {}) {
-  const { json, filename, exportedAt } = prepared || await prepareBackup();
+  const { json, filename, exportedAt } = prepared || (await prepareBackup());
   let method = null;
 
   const file = typeof File === 'function' ? new File([json], filename, { type: 'application/json' }) : null;

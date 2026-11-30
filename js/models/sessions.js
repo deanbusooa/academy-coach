@@ -44,7 +44,8 @@ export function nextAttendance(current) {
 
 export function setAttendance(session, playerId, status) {
   const attendance = { ...session.attendance };
-  if (status) attendance[playerId] = status; else delete attendance[playerId];
+  if (status) attendance[playerId] = status;
+  else delete attendance[playerId];
   return { ...session, attendance };
 }
 
@@ -72,7 +73,8 @@ export function attendanceSummary(session, roster) {
   const out = { present: 0, late: 0, absent: 0, unmarked: 0, total: roster.length };
   for (const p of roster) {
     const s = session.attendance?.[p.id];
-    if (s && out[s] !== undefined) out[s]++; else out.unmarked++;
+    if (s && out[s] !== undefined) out[s]++;
+    else out.unmarked++;
   }
   return out;
 }
@@ -100,13 +102,21 @@ export function removeDrillAt(session, index) {
 
 export function sortSessions(sessions, dir = 'asc') {
   const m = dir === 'asc' ? 1 : -1;
-  return sessions.slice().sort((a, b) => m * (compareISO(a.date, b.date) || (a.time || '').localeCompare(b.time || '')));
+  return sessions
+    .slice()
+    .sort((a, b) => m * (compareISO(a.date, b.date) || (a.time || '').localeCompare(b.time || '')));
 }
 
 export function splitUpcomingPast(sessions, today) {
   return {
-    upcoming: sortSessions(sessions.filter((s) => s.date >= today), 'asc'),
-    past: sortSessions(sessions.filter((s) => s.date < today), 'desc'),
+    upcoming: sortSessions(
+      sessions.filter((s) => s.date >= today),
+      'asc',
+    ),
+    past: sortSessions(
+      sessions.filter((s) => s.date < today),
+      'desc',
+    ),
   };
 }
 

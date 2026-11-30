@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, assert } from './harness.js';
+import { test, assert, eq } from './harness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -24,8 +24,12 @@ test('sw.js ASSETS matches the app files on disk', () => {
   assert(!dupes.length, `duplicate ASSETS entries: ${dupes.join(', ')}`);
 
   // Everything the app loads: the shell plus every file under js/, css/, assets/.
-  const expected = ['./', './index.html', './manifest.webmanifest',
-    ...['js', 'css', 'assets'].flatMap(walk).map((f) => `./${f}`)];
+  const expected = [
+    './',
+    './index.html',
+    './manifest.webmanifest',
+    ...['js', 'css', 'assets'].flatMap(walk).map((f) => `./${f}`),
+  ];
 
   const missing = expected.filter((f) => !listed.includes(f));
   const stale = listed.filter((f) => f !== './' && !fs.existsSync(path.join(ROOT, f)));
@@ -38,18 +42,21 @@ test('sw.js ASSETS matches the app files on disk', () => {
 test('source: no .slice(0, 10) on timestamps — use localDateOf() (regression)', () => {
   const offenders = [];
   for (const file of walk('js').filter((f) => f.endsWith('.js'))) {
-    fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').forEach((line, i) => {
-      if (/(createdAt|updatedAt|lastExportAt|exportedAt)\b[^;\n]*\.slice\(0,\s*10\)/.test(line)) offenders.push(`${file}:${i + 1}`);
-    });
+    fs.readFileSync(path.join(ROOT, file), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (/(createdAt|updatedAt|lastExportAt|exportedAt)\b[^;\n]*\.slice\(0,\s*10\)/.test(line))
+          offenders.push(`${file}:${i + 1}`);
+      });
   }
   assert(!offenders.length, `UTC date slicing found at ${offenders.join(', ')}`);
 });
 
-test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it cannot (R4)', async () => {
+test('stamp-version: CI stamps the commit into CACHE_VERSION, and fails loudly if it cannot (R4)', async () => {
   const { execFileSync } = await import('node:child_process');
   const os = await import('node:os');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-sw-'));
-  const script = path.join(ROOT, 'scripts/stamp-sw.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-version-'));
+  const script = path.join(ROOT, 'scripts/stamp-version.mjs');
   const target = path.join(dir, 'sw.js');
   try {
     // The repo copy carries the dev placeholder; CI replaces it.
@@ -64,8 +71,65 @@ test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it 
     // No version line to replace: the deploy must stop rather than ship an unstamped worker.
     fs.writeFileSync(target, '// no version here');
     let failed = false;
-    try { execFileSync(process.execPath, [script, target, 'abc'], { stdio: 'pipe' }); } catch { failed = true; }
+    try {
+      execFileSync(process.execPath, [script, target, 'abc'], { stdio: 'pipe' });
+    } catch {
+      failed = true;
+    }
     assert(failed, 'exits non-zero when the line is missing');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('check-live: passes when the live site serves this build, fails when it does not (post-deploy)', async () => {
+  const http = await import('node:http');
+  const { execFile } = await import('node:child_process');
+  let served = 'old000000000';
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(`// sw\nconst CACHE_VERSION = '${served}';\n`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const run = (sha) =>
+    new Promise((resolve) => {
+      execFile(
+        process.execPath,
+        [path.join(ROOT, 'scripts/check-live.mjs'), url, sha],
+        { env: { ...process.env, CHECK_TRIES: '3', CHECK_INTERVAL_MS: '20' } },
+        (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout + stderr }),
+      );
+    });
+  try {
+    const stale = await run('abcdef123456789');
+    assert(stale.code !== 0, 'fails while the live site still serves another build');
+    assert(/abcdef123456/.test(stale.out) && /old000000000/.test(stale.out), 'says which version it wanted and saw');
+
+    served = 'abcdef123456';
+    const ok = await run('abcdef123456789');
+    eq(ok.code, 0, ok.out);
+  } finally {
+    server.close();
+  }
+});
+
+test('stamp-version: stamps js/version.js with the same version as sw.js (Settings → About)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-version-'));
+  const target = path.join(dir, 'version.js');
+  try {
+    const original = fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8');
+    assert(
+      original.includes("export const APP_VERSION = 'dev';"),
+      "repo js/version.js should have APP_VERSION = 'dev'",
+    );
+    fs.writeFileSync(target, original);
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts/stamp-version.mjs'), target, '0123456789abcdef0123'], {
+      stdio: 'pipe',
+    });
+    assert(fs.readFileSync(target, 'utf8').includes("export const APP_VERSION = '0123456789ab';"));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

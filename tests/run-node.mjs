@@ -7,7 +7,10 @@ const results = await run();
 let failed = 0;
 for (const r of results) {
   if (r.ok) console.log(`  ✓ ${r.name}`);
-  else { failed++; console.log(`  ✗ ${r.name}\n      ${r.error}`); }
+  else {
+    failed++;
+    console.log(`  ✗ ${r.name}\n      ${r.error}`);
+  }
 }
 console.log(`\n${results.length - failed}/${results.length} passed`);
 process.exit(failed ? 1 : 0);

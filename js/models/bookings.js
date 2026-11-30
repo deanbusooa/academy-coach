@@ -3,8 +3,17 @@
 import { isISODate, isTime, timeToMinutes, minutesToTime, addDays, compareISO } from '../utils/date.js';
 
 export const FOCUS_AREAS = [
-  'Dribbling', 'Passing', 'First touch', 'Shooting', 'Finishing', 'Defending',
-  'Goalkeeping', 'Weak foot', 'Speed & agility', 'Fitness', 'Game understanding',
+  'Dribbling',
+  'Passing',
+  'First touch',
+  'Shooting',
+  'Finishing',
+  'Defending',
+  'Goalkeeping',
+  'Weak foot',
+  'Speed & agility',
+  'Fitness',
+  'Game understanding',
 ];
 
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
@@ -118,11 +127,16 @@ export function groupByDay(bookings, days) {
 
 /** Money/count totals. Cancelled bookings never count (refunds are tracked separately). */
 export function totals(bookings) {
-  let total = 0; let paid = 0; let paidCount = 0;
+  let total = 0;
+  let paid = 0;
+  let paidCount = 0;
   bookings = active(bookings);
   for (const b of bookings) {
     total += b.price || 0;
-    if (b.paid) { paid += b.price || 0; paidCount++; }
+    if (b.paid) {
+      paid += b.price || 0;
+      paidCount++;
+    }
   }
   return {
     count: bookings.length,
@@ -138,11 +152,16 @@ export function totals(bookings) {
 export function findClashes(bookings, b) {
   const start = timeToMinutes(b.startTime);
   const end = start + (b.durationMin || 0);
-  return active(bookings).filter((o) => o.id !== b.id && o.date === b.date && (() => {
-    const s = timeToMinutes(o.startTime);
-    const e = s + (o.durationMin || 0);
-    return s < end && start < e;
-  })());
+  return active(bookings).filter(
+    (o) =>
+      o.id !== b.id &&
+      o.date === b.date &&
+      (() => {
+        const s = timeToMinutes(o.startTime);
+        const e = s + (o.durationMin || 0);
+        return s < end && start < e;
+      })(),
+  );
 }
 
 /**

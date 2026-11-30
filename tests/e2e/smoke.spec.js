@@ -94,21 +94,31 @@ test('coach workflow: roster → session → register → 1-1 → rating → bac
 
   await page.getByRole('button', { name: 'Delete all data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.locator('.toast', { hasText: 'All data deleted' })).toBeVisible(); // done before navigating
   await page.goto('/#/players');
   await expect(page.getByText('No players yet')).toBeVisible();
 
   await page.goto('/#/settings');
   await page.locator('#import-file').setInputFiles(file);
   await page.getByRole('dialog').getByRole('button', { name: 'Replace data' }).click();
+  await expect(page.locator('.toast', { hasText: 'Backup restored' })).toBeVisible(); // done before navigating
   await page.goto('/#/players');
   await expect(page.locator('.list .title')).toHaveCount(9);
   const after = await savedState(page);
   // Import normalises records (e.g. adds defaults), so compare what matters.
   const pick = (list, keys) => list.map((r) => Object.fromEntries(keys.map((k) => [k, r[k]])));
-  expect(pick(after.players, ['id', 'name', 'ageGroup', 'parentPhone'])).toEqual(pick(before.players, ['id', 'name', 'ageGroup', 'parentPhone']));
-  expect(pick(after.ratings, ['id', 'playerId', 'date', 'scores'])).toEqual(pick(before.ratings, ['id', 'playerId', 'date', 'scores']));
-  expect(pick(after.bookings, ['id', 'playerId', 'date', 'startTime', 'paid'])).toEqual(pick(before.bookings, ['id', 'playerId', 'date', 'startTime', 'paid']));
-  expect(pick(after.sessions, ['id', 'drillIds', 'attendance'])).toEqual(pick(before.sessions, ['id', 'drillIds', 'attendance']));
+  expect(pick(after.players, ['id', 'name', 'ageGroup', 'parentPhone'])).toEqual(
+    pick(before.players, ['id', 'name', 'ageGroup', 'parentPhone']),
+  );
+  expect(pick(after.ratings, ['id', 'playerId', 'date', 'scores'])).toEqual(
+    pick(before.ratings, ['id', 'playerId', 'date', 'scores']),
+  );
+  expect(pick(after.bookings, ['id', 'playerId', 'date', 'startTime', 'paid'])).toEqual(
+    pick(before.bookings, ['id', 'playerId', 'date', 'startTime', 'paid']),
+  );
+  expect(pick(after.sessions, ['id', 'drillIds', 'attendance'])).toEqual(
+    pick(before.sessions, ['id', 'drillIds', 'attendance']),
+  );
 
   // --- Data survives a reload.
   await page.reload();

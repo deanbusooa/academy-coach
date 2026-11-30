@@ -107,7 +107,10 @@ test('rating form: Back keeps the picked scores as a draft', async ({ page }) =>
   await back(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await draftToast(page).getByRole('button', { name: 'Resume' }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Passing 4' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Passing 4' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('closing a sheet with Cancel leaves no extra Back step', async ({ page }) => {

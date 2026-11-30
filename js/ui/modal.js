@@ -69,8 +69,11 @@ function closeAbove(depth) {
 
 /** Where to put focus back: the opener, or its re-rendered twin (same data-focus-key). */
 function returnFocus(opener, key) {
-  const target = opener?.isConnected ? opener
-    : (key ? document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`) : null);
+  const target = opener?.isConnected
+    ? opener
+    : key
+      ? document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`)
+      : null;
   target?.focus?.({ preventScroll: true });
 }
 
@@ -91,7 +94,9 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
   const titleId = `modal-title-${++nextId}`;
 
   const closeBtn = h('button', { class: 'btn btn-ghost btn-icon', type: 'button', 'aria-label': 'Close' }, icon('x'));
-  const dialog = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+  const dialog = h(
+    'div',
+    { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
     h('div', { class: 'modal-head' }, h('h3', { id: titleId }, title), closeBtn),
     h('div', { class: 'modal-body' }, body),
     footer ? h('div', { class: 'modal-foot' }, footer) : null,
@@ -118,7 +123,12 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
       // Still on our own entry (no navigation since we opened): step back over it.
       // If the page navigated meanwhile (e.g. Save → player page), leave history alone.
       let finished = false;
-      const finish = () => { if (!finished) { finished = true; onClose?.(); } };
+      const finish = () => {
+        if (!finished) {
+          finished = true;
+          onClose?.();
+        }
+      };
       if (!fromHistory && history.state?.acModal === depth) {
         ownPops++;
         afterOwnPop.push(finish);
@@ -149,7 +159,9 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
   let asking = false;
 
   closeBtn.addEventListener('click', () => api.requestClose());
-  backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) api.requestClose(); });
+  backdrop.addEventListener('mousedown', (e) => {
+    if (e.target === backdrop) api.requestClose();
+  });
 
   document.body.append(backdrop);
   document.body.style.overflow = 'hidden';
@@ -172,7 +184,13 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
  * Promise-based confirmation dialog; resolves true when confirmed.
  * Pass cancelLabel: null for a single-button notice.
  */
-export function confirmDialog({ title = 'Are you sure?', message = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false } = {}) {
+export function confirmDialog({
+  title = 'Are you sure?',
+  message = '',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  danger = false,
+} = {}) {
   return new Promise((resolve) => {
     let result = false;
     const cancel = cancelLabel ? h('button', { class: 'btn', type: 'button' }, cancelLabel) : null;
@@ -184,7 +202,10 @@ export function confirmDialog({ title = 'Are you sure?', message = '', confirmLa
       onClose: () => resolve(result),
     });
     cancel?.addEventListener('click', () => m.close());
-    ok.addEventListener('click', () => { result = true; m.close(); });
+    ok.addEventListener('click', () => {
+      result = true;
+      m.close();
+    });
     // Focus the safe choice (Cancel / Keep editing), so Enter or a stray tap
     // never confirms something destructive. One-button notices focus OK.
     requestAnimationFrame(() => (cancel ?? ok).focus());

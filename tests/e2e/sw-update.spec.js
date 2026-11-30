@@ -8,8 +8,12 @@ import { startAppServer, ROOT } from './app-server.mjs';
 test.use({ serviceWorkers: 'allow' });
 
 // The text files in the app shell (what a mix of builds would break).
-const ASSETS = [...fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')
-  .match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)]
+const ASSETS = [
+  ...fs
+    .readFileSync(path.join(ROOT, 'sw.js'), 'utf8')
+    .match(/const ASSETS = \[([\s\S]*?)\];/)[1]
+    .matchAll(/'([^']+)'/g),
+]
   .map((m) => m[1])
   .filter((a) => /\.(js|css|html)$/.test(a));
 
@@ -31,7 +35,11 @@ test('install build 1, deploy build 2: never a mix, then all of build 2', async 
   const deploy = { version: 'build1', marker: 'build-1' };
   const { server, url } = await startAppServer({
     transform: (rel, text) => {
-      if (rel === '/sw.js') return text.replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = '${deploy.version}';`);
+      if (rel === '/sw.js')
+        return text.replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = '${deploy.version}';`);
+      // Stamp version.js like the deploy does, then fall through so it gets the build marker too.
+      if (rel === '/js/version.js')
+        text = text.replace(/export const APP_VERSION = '[^']*';/, `export const APP_VERSION = '${deploy.version}';`);
       if (/\.(js|css)$/.test(rel)) return `${text}\n/* ${deploy.marker} */\n`;
       if (rel.endsWith('.html')) return text.replace('</html>', `<!-- ${deploy.marker} -->\n</html>`);
       return text;
@@ -55,11 +63,17 @@ test('install build 1, deploy build 2: never a mix, then all of build 2', async 
     // --- A real deploy: new version. After the update, everything is build 2.
     deploy.version = 'build2';
     await page.reload(); // still served by build 1; the browser finds the new sw.js
-    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('academy-coach-'))),
-      { timeout: 20_000 }).toEqual(['academy-coach-build2']);
+    await expect
+      .poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('academy-coach-'))), {
+        timeout: 20_000,
+      })
+      .toEqual(['academy-coach-build2']);
     await page.reload();
     expect(new Set(Object.values(await buildsServed(page)))).toEqual(new Set(['build-2']));
     await expect(page.getByRole('heading', { level: 2, name: 'Players' })).toBeVisible(); // the app runs
+    // Settings → About shows the build that is running.
+    await page.goto(`${url}#/settings`);
+    await expect(page.locator('.about')).toContainText('Version build2');
   } finally {
     server.close();
   }

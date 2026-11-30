@@ -2,7 +2,20 @@
 // as HTML. Never use innerHTML with user-supplied values.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const SVG_TAGS = new Set(['svg', 'g', 'path', 'circle', 'line', 'polyline', 'polygon', 'rect', 'text', 'title', 'defs', 'clipPath']);
+const SVG_TAGS = new Set([
+  'svg',
+  'g',
+  'path',
+  'circle',
+  'line',
+  'polyline',
+  'polygon',
+  'rect',
+  'text',
+  'title',
+  'defs',
+  'clipPath',
+]);
 
 /**
  * h('button', { class: 'btn', onclick: fn, 'aria-label': 'Save' }, 'Save')
@@ -22,14 +35,16 @@ export function h(tag, props = {}, ...children) {
     if (val === undefined || val === null || val === false) continue;
     if (key === 'class' || key === 'className') {
       const cls = Array.isArray(val) ? val.filter(Boolean).join(' ') : val;
-      if (isSvg) el.setAttribute('class', cls); else el.className = cls;
+      if (isSvg) el.setAttribute('class', cls);
+      else el.className = cls;
     } else if (key.startsWith('on') && typeof val === 'function') {
       el.addEventListener(key.slice(2).toLowerCase(), val);
     } else if (key === 'dataset') {
       Object.assign(el.dataset, val);
     } else if (key === 'style' && typeof val === 'object') {
       for (const [prop, v] of Object.entries(val)) {
-        if (prop.startsWith('--')) el.style.setProperty(prop, v); else el.style[prop] = v;
+        if (prop.startsWith('--')) el.style.setProperty(prop, v);
+        else el.style[prop] = v;
       }
     } else if (!isSvg && ['value', 'checked', 'selected', 'disabled', 'hidden', 'multiple'].includes(key)) {
       el[key] = val;

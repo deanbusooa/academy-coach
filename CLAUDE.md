@@ -10,7 +10,9 @@ Plain HTML/CSS/vanilla JS (ES modules). **No frameworks, no dependencies, no bui
 - Unit tests: `npm test` (Node, no deps) or open `/tests/index.html` in the browser. Tests use in-memory storage.
   `tests/node-only.js` holds checks that read the source tree (e.g. `sw.js` ASSETS vs files on disk) and only runs under `npm test`.
 - Browser tests (Playwright, the only devDependency): `npm run test:e2e`. Specs live in `tests/e2e/*.spec.js` and run on `phone` (Pixel 7, Chromium), `desktop` (Chromium) and `iphone` (iPhone 14, WebKit) projects. Run `npm run test:e2e:install` once (Chromium + WebKit; without it every Chromium test fails at launch); `PW_CHANNEL=chrome` swaps in your installed Chrome for the Chromium projects. The tests serve the app on port 4173 (`tests/e2e/serve.mjs`); `PW_PORT` overrides it. A busy port makes the run fail before any test, with `failedTests: []` in `test-results/.last-run.json`. The service worker is blocked by default; the offline test opts in with `test.use({ serviceWorkers: 'allow' })`.
-- CI (`.github/workflows/ci.yml`) runs both suites on every push/PR.
+- Lint: `npm run lint` (ESLint + `prettier --check`), `npm run lint:fix` to fix. Markdown isn't formatted.
+- CI (`.github/workflows/ci.yml`): lint → unit → browser tests on every push/PR (job **test**). On `main` the **deploy** job builds `_site`, stamps the version, deploys to Pages, then `scripts/check-live.mjs` fails the run unless the live site serves that build.
+- **Workflow:** `main` is protected: the **test** check must pass and changes land only through a PR (admins included, no direct pushes). Work on a branch per batch, `gh pr create`, merge only when CI is green. Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs for npm and Actions.
 - Settings → "Load demo data" seeds a sample squad. Only offered (and only allowed) when every collection is empty (`store.isEmpty()`).
 
 ## Architecture
@@ -32,6 +34,7 @@ index.html ─▶ js/app.js ─▶ router.js ─▶ views/*.js ─▶ models/*.j
 | `js/ui/` | `form.js` (config-driven forms + `openFormModal`; `leftAction` for the footer's left button, `warn(record)` for confirm-to-save warnings such as booking clashes), `modal.js` (bottom sheet / dialog + `confirmDialog`, `cancelLabel: null` for one-button notices), `toast.js` (optional `icon`, optional `action` button), `drafts.js` (in-memory form drafts kept when Back closes a form), `chart.js` (SVG line chart), `icons.js`. |
 | `js/views/` | One module per screen. `shared.js` holds common bits (page head, chips, search, FAB, empty state). |
 | `js/utils/` | `dom.js` (`h()`, `add()`, `setTitle`), `date.js`, `format.js`. |
+| `js/version.js` | `APP_VERSION` ('dev' locally, the commit SHA when deployed), shown in Settings → About. |
 | `css/` | `base.css` (tokens + layout), `components.css` (reusable), `views.css` (screen-specific). |
 | `sw.js` | Precaches the app shell at install. Deployed: serves the shell only from that versioned cache (atomic updates; version = commit SHA, stamped by CI). `'dev'`: network-first with cache fallback. |
 
@@ -93,7 +96,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 
 - **Add a screen:** create `js/views/foo.js` exporting `render`, add `{ path, view, section }` to `routes` in `app.js` (and to `NAV` if it needs a tab), add the file to `ASSETS` in `sw.js`.
 - **Add a stored field:** default it in the model's `normalizeX`; validate in `validateX`; add it to the form config in the view. If old data needs transforming, bump `SCHEMA_VERSION` in `store.js`, add a step in `migrate()`, and add a test.
-- **Add/rename any static file:** add it to `ASSETS` in `sw.js` (`tests/node-only.js` fails otherwise). **Never edit `CACHE_VERSION`**: it stays `'dev'` in the repo and the deploy job stamps the commit SHA (`scripts/stamp-sw.mjs`). Deployed builds serve the shell only from the cache `addAll` filled at install (all-or-nothing), so updates are atomic: a new build arrives only with a new version, all files at once. In `'dev'` the shell is network-first (local edits show up; cache is the offline fallback).
+- **Add/rename any static file:** add it to `ASSETS` in `sw.js` (`tests/node-only.js` fails otherwise). **Never edit `CACHE_VERSION` or `APP_VERSION`**: both stay `'dev'` in the repo and the deploy job stamps the commit SHA into `sw.js` and `js/version.js` (`scripts/stamp-version.mjs`); Settings → About shows it. Deployed builds serve the shell only from the cache `addAll` filled at install (all-or-nothing), so updates are atomic: a new build arrives only with a new version, all files at once. In `'dev'` the shell is network-first (local edits show up; cache is the offline fallback).
 - **Add a skill:** append to `SKILLS` in `models/ratings.js` (key, label, colour token) and add a `--c-skill-N` token in both themes.
 
 ## Testing checklist (manual, phone-sized viewport)

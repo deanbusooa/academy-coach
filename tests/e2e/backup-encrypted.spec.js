@@ -5,7 +5,9 @@ import { loadDemo, savedState, trackErrors } from './helpers.js';
 
 const PASS = 'correct horse 1';
 
-test('encrypted export → import with passphrase (wrong then right) → older-backup warning → undo import', async ({ page }, testInfo) => {
+test('encrypted export → import with passphrase (wrong then right) → older-backup warning → undo import', async ({
+  page,
+}, testInfo) => {
   test.slow(); // real PBKDF2 (600k iterations) twice, plus a long flow
   const errs = trackErrors(page);
   await loadDemo(page);
@@ -61,6 +63,7 @@ test('encrypted export → import with passphrase (wrong then right) → older-b
   await expect(confirm).toContainText('kept as an undo copy');
   await confirm.getByRole('button', { name: 'Replace data' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.toast', { hasText: 'Backup restored' })).toBeVisible(); // import finished
   expect((await savedState(page)).players.map((p) => p.name)).not.toContain('After Backup');
 
   // --- Undo the import

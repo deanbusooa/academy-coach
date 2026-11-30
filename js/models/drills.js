@@ -5,7 +5,13 @@ const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
 /** Turn multi-line textarea text (or an array) into a clean list. */
 export function toList(value) {
   const arr = Array.isArray(value) ? value : String(value || '').split(/\r?\n/);
-  return arr.map((s) => String(s).replace(/^[-•*\s]+/, '').trim()).filter(Boolean);
+  return arr
+    .map((s) =>
+      String(s)
+        .replace(/^[-•*\s]+/, '')
+        .trim(),
+    )
+    .filter(Boolean);
 }
 
 export function listToLines(list) {
@@ -47,18 +53,21 @@ export function filterDrills(drills, { query = '', ageGroup = '' } = {}) {
   return sortDrills(drills).filter((d) => {
     if (!suitsAgeGroup(d, ageGroup)) return false;
     if (!q) return true;
-    return d.name.toLowerCase().includes(q)
-      || d.equipment.some((e) => e.toLowerCase().includes(q))
-      || d.coachingPoints.some((c) => c.toLowerCase().includes(q));
+    return (
+      d.name.toLowerCase().includes(q) ||
+      d.equipment.some((e) => e.toLowerCase().includes(q)) ||
+      d.coachingPoints.some((c) => c.toLowerCase().includes(q))
+    );
   });
 }
 
 /** Unique equipment list across drills, e.g. for a session kit list. */
 export function equipmentFor(drills) {
   const seen = new Map();
-  for (const d of drills) for (const e of d.equipment || []) {
-    const k = e.toLowerCase();
-    if (!seen.has(k)) seen.set(k, e);
-  }
+  for (const d of drills)
+    for (const e of d.equipment || []) {
+      const k = e.toLowerCase();
+      if (!seen.has(k)) seen.set(k, e);
+    }
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }

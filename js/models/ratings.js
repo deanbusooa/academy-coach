@@ -64,7 +64,12 @@ const savedAt = (r) => r.updatedAt || r.createdAt || '';
 
 /** The player's rating on `date`, ignoring `exceptId` (the one being edited). */
 export function ratingOn(ratings, playerId, date, exceptId = null) {
-  return ratingsForPlayer(ratings.filter((r) => r.id !== exceptId), playerId).find((r) => r.date === date) ?? null;
+  return (
+    ratingsForPlayer(
+      ratings.filter((r) => r.id !== exceptId),
+      playerId,
+    ).find((r) => r.date === date) ?? null
+  );
 }
 
 export function average(scores) {
@@ -78,9 +83,7 @@ export function trendSeries(playerRatings) {
   const sorted = playerRatings.slice().sort((a, b) => compareISO(a.date, b.date));
   return SKILLS.map((s) => ({
     ...s,
-    points: sorted
-      .filter((r) => typeof r.scores?.[s.key] === 'number')
-      .map((r) => ({ x: r.date, y: r.scores[s.key] })),
+    points: sorted.filter((r) => typeof r.scores?.[s.key] === 'number').map((r) => ({ x: r.date, y: r.scores[s.key] })),
   }));
 }
 
@@ -88,9 +91,10 @@ export function trendSeries(playerRatings) {
 export function latestScores(playerRatings) {
   const out = {};
   const sorted = playerRatings.slice().sort((a, b) => compareISO(a.date, b.date));
-  for (const r of sorted) for (const k of SKILL_KEYS) {
-    if (typeof r.scores?.[k] === 'number') out[k] = r.scores[k];
-  }
+  for (const r of sorted)
+    for (const k of SKILL_KEYS) {
+      if (typeof r.scores?.[k] === 'number') out[k] = r.scores[k];
+    }
   return out;
 }
 
