@@ -48,7 +48,7 @@ Every push to `main` that passes the tests is published to GitHub Pages by `.git
 
 One-time setup: in the GitHub repo, go to **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. The app is then at `https://<user>.github.io/academy-coach/`. GitHub Pages on a private repository needs a paid GitHub plan.
 
-Updates reach installed phones all at once. The deploy stamps the commit into `CACHE_VERSION` in `sw.js` (`scripts/stamp-sw.mjs`), so there's no version to bump by hand; leave it as `'dev'` in the repo. If you add or rename an app file, add it to `ASSETS` in `sw.js` (a test checks this).
+Updates reach installed phones all at once. The deploy stamps the commit into `CACHE_VERSION` in `sw.js` and `APP_VERSION` in `js/version.js` (`scripts/stamp-version.mjs`), so there's no version to bump by hand; leave both as `'dev'` in the repo. **Settings → About** shows which version a phone is running. If you add or rename an app file, add it to `ASSETS` in `sw.js` (a test checks this).
 
 ## Your data
 

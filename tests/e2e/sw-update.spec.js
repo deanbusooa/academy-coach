@@ -37,6 +37,9 @@ test('install build 1, deploy build 2: never a mix, then all of build 2', async 
     transform: (rel, text) => {
       if (rel === '/sw.js')
         return text.replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = '${deploy.version}';`);
+      // Stamp version.js like the deploy does, then fall through so it gets the build marker too.
+      if (rel === '/js/version.js')
+        text = text.replace(/export const APP_VERSION = '[^']*';/, `export const APP_VERSION = '${deploy.version}';`);
       if (/\.(js|css)$/.test(rel)) return `${text}\n/* ${deploy.marker} */\n`;
       if (rel.endsWith('.html')) return text.replace('</html>', `<!-- ${deploy.marker} -->\n</html>`);
       return text;
@@ -68,6 +71,9 @@ test('install build 1, deploy build 2: never a mix, then all of build 2', async 
     await page.reload();
     expect(new Set(Object.values(await buildsServed(page)))).toEqual(new Set(['build-2']));
     await expect(page.getByRole('heading', { level: 2, name: 'Players' })).toBeVisible(); // the app runs
+    // Settings → About shows the build that is running.
+    await page.goto(`${url}#/settings`);
+    await expect(page.locator('.about')).toContainText('Version build2');
   } finally {
     server.close();
   }

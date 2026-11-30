@@ -52,11 +52,11 @@ test('source: no .slice(0, 10) on timestamps — use localDateOf() (regression)'
   assert(!offenders.length, `UTC date slicing found at ${offenders.join(', ')}`);
 });
 
-test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it cannot (R4)', async () => {
+test('stamp-version: CI stamps the commit into CACHE_VERSION, and fails loudly if it cannot (R4)', async () => {
   const { execFileSync } = await import('node:child_process');
   const os = await import('node:os');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-sw-'));
-  const script = path.join(ROOT, 'scripts/stamp-sw.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-version-'));
+  const script = path.join(ROOT, 'scripts/stamp-version.mjs');
   const target = path.join(dir, 'sw.js');
   try {
     // The repo copy carries the dev placeholder; CI replaces it.
@@ -111,5 +111,26 @@ test('check-live: passes when the live site serves this build, fails when it doe
     eq(ok.code, 0, ok.out);
   } finally {
     server.close();
+  }
+});
+
+test('stamp-version: stamps js/version.js with the same version as sw.js (Settings → About)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stamp-version-'));
+  const target = path.join(dir, 'version.js');
+  try {
+    const original = fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8');
+    assert(
+      original.includes("export const APP_VERSION = 'dev';"),
+      "repo js/version.js should have APP_VERSION = 'dev'",
+    );
+    fs.writeFileSync(target, original);
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts/stamp-version.mjs'), target, '0123456789abcdef0123'], {
+      stdio: 'pipe',
+    });
+    assert(fs.readFileSync(target, 'utf8').includes("export const APP_VERSION = '0123456789ab';"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -24,6 +24,7 @@ import {
 } from '../backup.js';
 import { loadDemoData } from '../demo.js';
 import { pageHead, rerenderView } from './shared.js';
+import { APP_VERSION } from '../version.js';
 
 export function render(container) {
   setTitle('Settings');
@@ -38,6 +39,7 @@ export function render(container) {
     preferencesCard(settings),
     yourDataCard(),
     demoCard(),
+    aboutCard(),
     dangerCard(),
     h(
       'p',
@@ -741,6 +743,24 @@ async function deleteOldArchived(months) {
     icon: result.skipped.length ? 'warning' : null,
     duration: result.skipped.length ? 6000 : 2600,
   });
+}
+
+// ---------- about ----------
+
+/** Which build is running: stamped by the deploy with the commit, 'dev' locally. */
+function aboutCard() {
+  const isDev = APP_VERSION === 'dev';
+  return h(
+    'section',
+    { class: 'card about' },
+    h('h3', {}, 'About'),
+    h('p', { dataset: { version: APP_VERSION } }, isDev ? 'Development build' : `Version ${APP_VERSION}`),
+    h(
+      'p',
+      { class: 'muted hint-line' },
+      'Updates arrive automatically: the new version is used the next time you open the app.',
+    ),
+  );
 }
 
 function dangerCard() {

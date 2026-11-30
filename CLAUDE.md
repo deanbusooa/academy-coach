@@ -32,6 +32,7 @@ index.html ─▶ js/app.js ─▶ router.js ─▶ views/*.js ─▶ models/*.j
 | `js/ui/` | `form.js` (config-driven forms + `openFormModal`; `leftAction` for the footer's left button, `warn(record)` for confirm-to-save warnings such as booking clashes), `modal.js` (bottom sheet / dialog + `confirmDialog`, `cancelLabel: null` for one-button notices), `toast.js` (optional `icon`, optional `action` button), `drafts.js` (in-memory form drafts kept when Back closes a form), `chart.js` (SVG line chart), `icons.js`. |
 | `js/views/` | One module per screen. `shared.js` holds common bits (page head, chips, search, FAB, empty state). |
 | `js/utils/` | `dom.js` (`h()`, `add()`, `setTitle`), `date.js`, `format.js`. |
+| `js/version.js` | `APP_VERSION` ('dev' locally, the commit SHA when deployed), shown in Settings → About. |
 | `css/` | `base.css` (tokens + layout), `components.css` (reusable), `views.css` (screen-specific). |
 | `sw.js` | Precaches the app shell at install. Deployed: serves the shell only from that versioned cache (atomic updates; version = commit SHA, stamped by CI). `'dev'`: network-first with cache fallback. |
 
@@ -93,7 +94,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 
 - **Add a screen:** create `js/views/foo.js` exporting `render`, add `{ path, view, section }` to `routes` in `app.js` (and to `NAV` if it needs a tab), add the file to `ASSETS` in `sw.js`.
 - **Add a stored field:** default it in the model's `normalizeX`; validate in `validateX`; add it to the form config in the view. If old data needs transforming, bump `SCHEMA_VERSION` in `store.js`, add a step in `migrate()`, and add a test.
-- **Add/rename any static file:** add it to `ASSETS` in `sw.js` (`tests/node-only.js` fails otherwise). **Never edit `CACHE_VERSION`**: it stays `'dev'` in the repo and the deploy job stamps the commit SHA (`scripts/stamp-sw.mjs`). Deployed builds serve the shell only from the cache `addAll` filled at install (all-or-nothing), so updates are atomic: a new build arrives only with a new version, all files at once. In `'dev'` the shell is network-first (local edits show up; cache is the offline fallback).
+- **Add/rename any static file:** add it to `ASSETS` in `sw.js` (`tests/node-only.js` fails otherwise). **Never edit `CACHE_VERSION` or `APP_VERSION`**: both stay `'dev'` in the repo and the deploy job stamps the commit SHA into `sw.js` and `js/version.js` (`scripts/stamp-version.mjs`); Settings → About shows it. Deployed builds serve the shell only from the cache `addAll` filled at install (all-or-nothing), so updates are atomic: a new build arrives only with a new version, all files at once. In `'dev'` the shell is network-first (local edits show up; cache is the offline fallback).
 - **Add a skill:** append to `SKILLS` in `models/ratings.js` (key, label, colour token) and add a `--c-skill-N` token in both themes.
 
 ## Testing checklist (manual, phone-sized viewport)

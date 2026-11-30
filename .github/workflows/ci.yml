@@ -78,8 +78,10 @@ jobs:
 
       # Every deploy gets its own service-worker cache (CACHE_VERSION = commit SHA),
       # so installed phones switch to the new build all at once. No manual bump.
-      - name: Stamp service worker version
-        run: node scripts/stamp-sw.mjs _site/sw.js "$GITHUB_SHA"
+      - name: Stamp the build version (sw.js + js/version.js)
+        run: |
+          node scripts/stamp-version.mjs _site/sw.js "$GITHUB_SHA"
+          node scripts/stamp-version.mjs _site/js/version.js "$GITHUB_SHA"
 
       - uses: actions/configure-pages@v6
 

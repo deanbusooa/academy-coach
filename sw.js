@@ -3,7 +3,7 @@
 // mix of two builds (old app.js with new store.js after a dropped connection).
 // A new build arrives only when CACHE_VERSION changes, all files at once.
 //
-// Don't edit CACHE_VERSION by hand: the deploy (scripts/stamp-sw.mjs in CI)
+// Don't edit CACHE_VERSION by hand: the deploy (scripts/stamp-version.mjs in CI)
 // replaces 'dev' with the commit SHA. In 'dev' (local runs) app files are
 // network-first so edits show up straight away; the cache is only a fallback.
 // Adding or renaming an app file still means adding it to ASSETS.
@@ -30,6 +30,7 @@ const ASSETS = [
   './js/utils/dom.js',
   './js/utils/date.js',
   './js/utils/format.js',
+  './js/version.js',
   './js/models/players.js',
   './js/models/drills.js',
   './js/models/sessions.js',

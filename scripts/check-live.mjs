@@ -1,7 +1,7 @@
 // Post-deploy check: does the live site serve THIS build?
 // Usage (CI): node scripts/check-live.mjs <page-url> <commit-sha>
 // Fetches <page-url>sw.js (bypassing caches) until its CACHE_VERSION equals
-// the first 12 characters of the SHA (what scripts/stamp-sw.mjs wrote).
+// the first 12 characters of the SHA (what scripts/stamp-version.mjs wrote).
 // GitHub Pages can take a little while to serve a new deploy, so it retries:
 // CHECK_TRIES (default 20) times, CHECK_INTERVAL_MS (default 15000) apart.
 // Exits non-zero if the live site never serves the expected version.
