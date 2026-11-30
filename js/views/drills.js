@@ -136,6 +136,7 @@ export function openDrillForm(drill = null, { onSaved } = {}) {
     title: isEdit ? 'Edit drill' : 'Add drill',
     draftKey: `drill:${drill?.id ?? 'new'}`,
     current: drill ? () => store.get('drills', drill.id) : undefined,
+    recordLabel: 'drill',
     values: drill
       ? { ...drill, equipment: listToLines(drill.equipment), coachingPoints: listToLines(drill.coachingPoints) }
       : { durationMin: 15 },
