@@ -32,6 +32,7 @@ npm run test:e2e:install     # once: downloads the test browsers (Chromium + Web
 npm test                     # unit tests in Node (no browser needed)
 npm run test:e2e             # browser tests: phone and desktop layouts
 npm run test:all             # both
+npm run test:quick           # lint + unit + desktop browser tests (fast check while working)
 ```
 
 The browser tests run on Chromium (Android phone and desktop layouts) and WebKit (the Safari engine, iPhone layout). To use your installed Chrome for the Chromium runs instead of the downloaded one, run `PW_CHANNEL=chrome npm run test:e2e`.
