@@ -98,7 +98,6 @@ export function latestScores(playerRatings) {
   return out;
 }
 
-/** Change per skill between the first and the latest score. */
 /** What the anchor scores mean, shown under the 1–5 scale so coaches rate consistently. */
 export const RUBRIC = [
   { score: 1, text: 'Rarely manages it, even unopposed' },
@@ -116,6 +115,7 @@ export function changeSinceLast(playerRatings) {
   return out;
 }
 
+/** Change per skill between the first and the latest score. */
 export function changeSinceFirst(playerRatings) {
   const series = trendSeries(playerRatings);
   const out = {};

@@ -79,7 +79,6 @@ export async function encryptBackup(payload, passphrase, { iterations = PBKDF2_I
   };
 }
 
-/** Decrypt an encrypted backup wrapper. Throws a friendly error on a wrong passphrase or damaged file. */
 /** Base64 → bytes, or null if it isn't valid base64. */
 function tryB64(str) {
   if (typeof str !== 'string') return null;
@@ -107,6 +106,7 @@ function readEncryptedParams(w) {
   return { salt, iv, data, iterations };
 }
 
+/** Decrypt an encrypted backup wrapper. Throws a friendly error on a wrong passphrase or damaged file. */
 export async function decryptBackup(wrapper, passphrase) {
   const params = readEncryptedParams(wrapper);
   if (!params) throw new Error("This encrypted backup is in a format this version of the app can't read.");
@@ -205,15 +205,6 @@ function triggerDownload(json, filename, doc) {
 }
 
 /**
- * Hand the backup file to the user.
- * On touch devices that can share files, opens the OS share sheet ("Save to
- * Files", Drive, email…), because iOS home-screen apps ignore <a download>.
- * Everywhere else, or if sharing fails, downloads the file.
- * Must be called straight from a click (share needs the user gesture).
- * Dependencies are injectable for tests.
- * @returns {Promise<'shared'|'downloaded'|'cancelled'>} 'cancelled' does not count as a backup.
- */
-/**
  * Build the backup file contents now, optionally encrypted. Done before the
  * click that saves it, because encryption takes a moment and iOS only allows
  * the share sheet straight after a tap.
@@ -229,6 +220,15 @@ export async function prepareBackup({ passphrase = null, iterations } = {}) {
   };
 }
 
+/**
+ * Hand the backup file to the user (built by prepareBackup, or now).
+ * On touch devices that can share files, opens the OS share sheet ("Save to
+ * Files", Drive, email…), because iOS home-screen apps ignore <a download>.
+ * Everywhere else, or if sharing fails, downloads the file.
+ * Must be called straight from a click (share needs the user gesture).
+ * Dependencies are injectable for tests.
+ * @returns {Promise<'shared'|'downloaded'|'cancelled'>} 'cancelled' does not count as a backup.
+ */
 export async function exportBackup({
   nav = globalThis.navigator,
   doc = globalThis.document,

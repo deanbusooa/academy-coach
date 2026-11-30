@@ -1,7 +1,7 @@
 import { keepFocus } from './utils/dom.js';
 
 // Minimal hash router.
-// Routes look like { path: '/players/:id', view, title, nav }.
+// Routes look like { path: '/players/:id', view, section } (section = which nav tab is active).
 // URLs look like #/players/abc?tab=x — params and query are passed to render().
 
 function compile(path) {

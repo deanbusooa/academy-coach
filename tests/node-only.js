@@ -134,3 +134,14 @@ test('stamp-version: stamps js/version.js with the same version as sw.js (Settin
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('source: no doc comment stacked on another one (each sits on what it describes) (R17)', () => {
+  const stacked = [];
+  for (const rel of [...walk('js'), 'sw.js'].filter((f) => f.endsWith('.js'))) {
+    const lines = fs.readFileSync(path.join(ROOT, rel), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (i && /\*\/\s*$/.test(lines[i - 1]) && /^\s*\/\*\*/.test(line)) stacked.push(`${rel}:${i + 1}`);
+    });
+  }
+  eq(stacked, []);
+});

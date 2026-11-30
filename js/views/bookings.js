@@ -196,7 +196,7 @@ export function render(container, _params, query) {
     );
   }
 
-  // Paid sessions cancelled by archiving a player: money to hand back.
+  // Paid 1-1s that were cancelled (by archiving the player, or from the edit form): money to hand back.
   const refunds = refundsDue(all);
   if (refunds.length) {
     const due = refundsDueTotal(all);

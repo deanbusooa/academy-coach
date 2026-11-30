@@ -78,6 +78,7 @@ function returnFocus(opener, key) {
 }
 
 /**
+ * Open a dialog: a bottom sheet on phones, a centred dialog on wider screens.
  * @param {{ title: string, body: Node|Node[], footer?: Node, onClose?: () => void,
  *           isDirty?: () => boolean, onBackDismiss?: () => void }} opts
  *   isDirty: for forms. When it returns true, dismissing (backdrop tap, Escape,
