@@ -86,3 +86,8 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      # Fail the run if the live site doesn't end up serving this build
+      # (retries for ~5 min while Pages propagates).
+      - name: Check the live site serves this build
+        run: node scripts/check-live.mjs "${{ steps.deployment.outputs.page_url }}" "$GITHUB_SHA"

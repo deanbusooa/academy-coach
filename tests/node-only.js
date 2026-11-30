@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test, assert } from './harness.js';
+import { test, assert, eq } from './harness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -68,5 +68,33 @@ test('stamp-sw: CI stamps the commit into CACHE_VERSION, and fails loudly if it 
     assert(failed, 'exits non-zero when the line is missing');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('check-live: passes when the live site serves this build, fails when it does not (post-deploy)', async () => {
+  const http = await import('node:http');
+  const { execFile } = await import('node:child_process');
+  let served = 'old000000000';
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/javascript' });
+    res.end(`// sw\nconst CACHE_VERSION = '${served}';\n`);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const run = (sha) => new Promise((resolve) => {
+    execFile(process.execPath, [path.join(ROOT, 'scripts/check-live.mjs'), url, sha],
+      { env: { ...process.env, CHECK_TRIES: '3', CHECK_INTERVAL_MS: '20' } },
+      (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout + stderr }));
+  });
+  try {
+    const stale = await run('abcdef123456789');
+    assert(stale.code !== 0, 'fails while the live site still serves another build');
+    assert(/abcdef123456/.test(stale.out) && /old000000000/.test(stale.out), 'says which version it wanted and saw');
+
+    served = 'abcdef123456';
+    const ok = await run('abcdef123456789');
+    eq(ok.code, 0, ok.out);
+  } finally {
+    server.close();
   }
 });
