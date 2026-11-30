@@ -19,7 +19,7 @@ document.addEventListener('keydown', (e) => {
 function syncInert() {
   const top = open[open.length - 1]?.backdrop ?? null;
   for (const el of document.body.children) {
-    if (el.tagName === 'SCRIPT' || el.id === 'toast-root') continue;
+    if (el.tagName === 'SCRIPT' || el.id === 'toast-root' || el.id === 'blocked-banner') continue;
     el.inert = Boolean(top) && el !== top;
   }
 }

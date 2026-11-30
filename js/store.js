@@ -42,6 +42,7 @@ let listeners = new Set();
 let batchDepth = 0;
 let dirty = false;
 let lastLoadWarning = null;
+let blocked = false;
 
 // ---------- lifecycle ----------
 
@@ -56,6 +57,7 @@ export function init(opts = {}) {
   batchDepth = 0;
   dirty = false;
   lastLoadWarning = null;
+  blocked = false;
   state = defaultState();
 
   if (!storage) return state;
@@ -93,6 +95,13 @@ function onStorageEvent(e) {
   if (e.key !== null && e.key !== STORAGE_KEY) return;
   if (e.storageArea && storage && e.storageArea !== storage) return;
   const raw = e.key === null ? storage?.getItem(STORAGE_KEY) : e.newValue;
+  if (isFromNewerApp(raw)) {
+    // Another tab runs a newer version (e.g. mid-update) and saved data this
+    // version can't read. Saving from here would overwrite it, so stop (R21).
+    blocked = true;
+    reportBlocked();
+    return;
+  }
   let next;
   try {
     next = raw == null ? defaultState() : normalizeState(migrate(JSON.parse(raw)));
@@ -102,6 +111,29 @@ function onStorageEvent(e) {
   }
   state = next;
   notify();
+}
+
+function isFromNewerApp(raw) {
+  try { return Number(JSON.parse(raw)?.schemaVersion) > SCHEMA_VERSION; } catch { return false; }
+}
+
+// ---------- read-only after a newer tab (R21) ----------
+
+export const BLOCKED_MESSAGE = 'Updated in another tab — reload to continue';
+let blockedHandler = null;
+
+/** Called (again on every refused write) once this tab must stop saving. app.js shows a banner. */
+export function onBlocked(fn) {
+  blockedHandler = fn || null;
+}
+
+/** True once another tab saved data from a newer app version; cleared by reloading (init). */
+export function isBlocked() {
+  return blocked;
+}
+
+function reportBlocked() {
+  try { blockedHandler?.(BLOCKED_MESSAGE); } catch (e) { console.error('[store] blocked handler failed', e); }
 }
 
 export function getLoadWarning() {
@@ -209,6 +241,7 @@ function notify() {
 /** @returns {boolean} true if saved (or no storage) */
 function persist() {
   if (!storage) return true;
+  if (blocked) { reportBlocked(); return false; } // refused: state rolls back, nothing written
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
@@ -381,6 +414,7 @@ function expireUndoCopy(now) {
 /** @returns {boolean} false if it couldn't be saved (e.g. storage full); reported via onSaveError. */
 export function saveUndoCopy(now = new Date()) {
   if (!storage) return true;
+  if (blocked) { reportBlocked(); return false; }
   try {
     storage.setItem(UNDO_KEY, JSON.stringify({ savedAt: now.toISOString(), state }));
     return true;

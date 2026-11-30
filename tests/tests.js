@@ -639,6 +639,37 @@ test('store: picks up writes from another tab (regression: multi-tab data loss)'
   store.init({ storage: memoryStorage(), events: null }); // detach
 });
 
+test('store: data from a newer app version in another tab stops saving here (R21)', () => {
+  const storage = memoryStorage();
+  const events = new EventTarget();
+  store.init({ storage, events });
+  const mine = store.upsert('players', { name: 'Mine', ageGroup: 'U9' });
+  const blocked = [];
+  store.onBlocked((msg) => blocked.push(msg));
+  const saveErrors = [];
+  store.onSaveError((e) => saveErrors.push(e.message));
+  try {
+    const newer = JSON.stringify({ schemaVersion: store.SCHEMA_VERSION + 1, players: [{ id: 'x', name: 'From newer app', future: true }] });
+    storage.setItem(store.STORAGE_KEY, newer); // what the other tab saved
+    events.dispatchEvent(Object.assign(new Event('storage'), { key: store.STORAGE_KEY, newValue: newer }));
+
+    assert(store.isBlocked());
+    eq(blocked, ['Updated in another tab — reload to continue']);
+    eq(store.get('players', mine.id).name, 'Mine', 'state not replaced with data it cannot read');
+    eq(store.upsert('players', { ...mine, name: 'Changed' }), null, 'write refused');
+    eq(store.remove('players', mine.id), false);
+    eq(store.saveUndoCopy(), false, 'no undo copy written either');
+    eq(storage.getItem(store.STORAGE_KEY), newer, "the newer tab's data is never overwritten");
+    eq(saveErrors, [], 'not reported as "storage full"');
+    assert(blocked.length >= 2, 'each refused write re-shows the notice');
+  } finally {
+    store.onBlocked(null);
+    store.onSaveError(null);
+  }
+  store.init({ storage: memoryStorage(), events: null });
+  assert(!store.isBlocked(), 'a reload (init) clears it');
+});
+
 test('store: batch rolls back if its function throws', () => {
   store.init({ storage: memoryStorage() });
   store.upsert('drills', { name: 'keep' });

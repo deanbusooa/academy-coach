@@ -50,9 +50,22 @@ function highlightNav(nav, section) {
   }
 }
 
+/**
+ * Another tab saved data from a newer app version, so this tab has stopped
+ * saving (R21). A bar across the top until reload; modal.js keeps it usable
+ * (not inert) while a form is open, and it doesn't cover form buttons.
+ */
+function showBlockedBanner(message) {
+  if (document.getElementById('blocked-banner')) return;
+  document.body.append(h('div', { id: 'blocked-banner', class: 'blocked-banner', role: 'alert' },
+    h('span', {}, message),
+    h('button', { type: 'button', class: 'toast-action', onclick: () => location.reload() }, 'Reload')));
+}
+
 function main() {
   // Single place where failed saves reach the user. Writes roll back and return null/false.
   store.onSaveError((err) => toast(err.message, { type: 'error', duration: 6000 }));
+  store.onBlocked(showBlockedBanner);
   store.init();
   const nav = buildNav();
   const router = startRouter({

@@ -132,6 +132,10 @@ export function buildForm(fields, values = {}) {
  *   unsaved changes they're kept in memory and restored next time it opens.
  * reopen: how "Resume" opens the form again (default: the same options); pass
  *   the view's own opener when it adds behaviour after openFormModal returns.
+ * current: () => the record as stored NOW (for edit forms). Saving writes only
+ *   the fields edited in this form onto it, so a change made meanwhile (e.g.
+ *   archived in another tab) isn't undone by the form's older copy (R23).
+ *   Drafts keep only edited fields too, and are laid onto the current record.
  * warn(record) (optional) → null | { message, details?: string[], confirmLabel }:
  *   a problem that doesn't block saving but must be confirmed (e.g. a clash).
  *   The first submit shows it in the form and turns the save button into
@@ -141,13 +145,19 @@ export function openFormModal(options) {
   const {
     title, fields, values = {}, normalize = (x) => x, validate = () => ({}),
     onSave, onDelete, leftAction, saveLabel = 'Save', savedMessage = 'Saved', before, after, warn, draftKey,
-    reopen = () => openFormModal(options),
+    reopen = () => openFormModal(options), current,
   } = options;
-  // A draft kept when Back closed this form earlier (R25) is filled back in.
-  // "Unsaved changes" are still measured against the real values, so it counts as dirty.
+  // Start from the record as stored now (not a copy the view rendered earlier).
+  const base = current?.() ?? values;
+  const baseline = buildForm(fields, base).read();
+  // A draft kept when Back closed this form earlier (R25) holds only the
+  // fields that were edited; lay them onto the current record. It counts as
+  // unsaved changes because they differ from the stored values.
   const draft = getDraft(draftKey);
-  const baseline = JSON.stringify(buildForm(fields, values).read());
-  const { form, read, showErrors } = buildForm(fields, draft ? { ...values, ...draft } : values);
+  const { form, read, showErrors } = buildForm(fields, draft ? { ...base, ...draft.edits } : base);
+  /** Only the fields changed in this form (by name), compared with what was stored at open. */
+  const edits = () => Object.fromEntries(Object.entries(read())
+    .filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(baseline[k])));
   const submitId = `submit-${Date.now()}`;
   form.id = submitId;
 
@@ -183,7 +193,8 @@ export function openFormModal(options) {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const record = normalize({ ...values, ...read() });
+    // Edited fields onto the record as stored right now (R23).
+    const record = normalize({ ...(current?.() ?? base), ...edits() });
     if (showErrors(validate(record))) return;
     const w = warn?.(record);
     if (w && !warningConfirmed) {
@@ -209,7 +220,7 @@ export function openFormModal(options) {
   });
 
   // Unsaved changes = anything different from the values the sheet opened with.
-  const isDirty = () => JSON.stringify(read()) !== baseline;
+  const isDirty = () => Object.keys(edits()).length > 0;
   let keptDraft = false;
   const m = openModal({
     title, body: [before, form, after].filter(Boolean), footer: actions,
@@ -218,7 +229,7 @@ export function openFormModal(options) {
     onBackDismiss: () => {
       if (!draftKey || !isDirty()) return;
       keptDraft = true;
-      setDraft(draftKey, read());
+      setDraft(draftKey, { edits: edits() });
       toast('Draft kept', { action: { label: 'Resume', onClick: reopen } });
     },
     // Any other close (Save, Discard, closing an unchanged form) ends the draft.

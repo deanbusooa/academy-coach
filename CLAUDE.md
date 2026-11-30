@@ -68,7 +68,8 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 - Typing in a search box must not write to the store. Re-render only the list part (see `views/players.js`).
 - Modals live outside `#view`, so they survive re-renders. Read fresh data with `store.get()` inside handlers rather than closing over stale records.
 - **Keyboard focus survives re-renders** only for elements with `data-focus-key` (unique per page, stable across renders, e.g. `att-<playerId>`). The router wraps every render in `keepFocus()`. For in-view re-renders use `rerenderView(container, render)` from `views/shared.js`, or `keepFocus(el, fn)` for a partial one. Give any new control that triggers a re-render a focus key.
-- **Other tabs:** the store listens for `storage` events and reloads + notifies, so another tab's write re-renders this one. Don't cache store data across renders.
+- **Other tabs:** the store listens for `storage` events and reloads + notifies, so another tab's write re-renders this one. Don't cache store data across renders. If another tab saves data from a **newer** schema, this tab can't read it: the store goes read-only (`isBlocked()`, every write refused without touching storage) and `app.js` shows "Updated in another tab — reload to continue" with a Reload button (review R21).
+- **Edit forms** pass `current: () => store.get(…)` to `openFormModal`. Saving writes only the fields edited in the form onto the record as stored *now*, so a change made meanwhile (archived in another tab, a field edited elsewhere) isn't undone by the form's older copy. Drafts hold only edited fields for the same reason (review R23).
 - Writes return `null`/`false` if saving failed (state rolled back, toast shown by the `store.onSaveError` handler in `app.js`). Check the result before navigating or showing a success toast. `openFormModal`'s `onSave` returns `false` to keep the sheet open.
 
 ## Conventions

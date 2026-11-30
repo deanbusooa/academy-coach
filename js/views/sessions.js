@@ -92,6 +92,7 @@ export function openSessionForm(session = null) {
   openFormModal({
     title: isEdit ? 'Edit session' : 'Plan session',
     draftKey: `session:${session?.id ?? 'new'}`,
+    current: session ? () => store.get('sessions', session.id) : undefined,
     values: session || { date: todayISO(), time: '17:00', ageGroup: ui.ageGroup || '' },
     fields: [
       [

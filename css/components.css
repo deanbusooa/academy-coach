@@ -397,6 +397,13 @@
 
 .toast.has-icon,
 .toast.has-action { display: flex; align-items: center; gap: var(--s-2); }
+.blocked-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 300;
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--s-4) var(--s-2);
+  background: var(--c-navy); color: #fff; font-weight: 600;
+  border-bottom: 4px solid var(--c-bad);
+}
 .toast-action {
   margin-left: auto; min-height: 36px; padding: 0 var(--s-3);
   border: 1px solid var(--c-accent); border-radius: var(--r-sm);

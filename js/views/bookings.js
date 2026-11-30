@@ -154,6 +154,7 @@ export function openBookingForm(input = {}) {
   const m = openFormModal({
     title: isEdit ? 'Edit 1-1 booking' : 'New 1-1 booking',
     draftKey: `booking:${input.id ?? 'new'}`,
+    current: isEdit ? () => store.get('bookings', input.id) : undefined,
     reopen: () => openBookingForm(input),
     values,
     fields: [
