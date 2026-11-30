@@ -175,3 +175,11 @@ test('css: components and views use colour tokens only, no literal colours (R19)
   }
   eq(found, []);
 });
+
+test('e2e: never test whatever else is on the port; README names all three projects (R20)', async () => {
+  const { default: config } = await import('../playwright.config.js');
+  eq(config.webServer.reuseExistingServer, false); // a busy port must fail the run, not be tested
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const line = readme.split('\n').find((l) => l.startsWith('npm run test:e2e '));
+  assert(/iPhone/.test(line) && /phone/.test(line) && /desktop/.test(line), `README e2e line: ${line}`);
+});
