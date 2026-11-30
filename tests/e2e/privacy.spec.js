@@ -17,6 +17,33 @@ test('"Your data" panel explains what is stored, where, and how to delete it', a
   await expect(panel).toContainText('permanently delete a player');
 });
 
+test('Your data lists every stored free-text field (R16)', async ({ page }) => {
+  await loadDemo(page);
+  await page.goto('/#/settings');
+  const panel = page.locator('.your-data');
+  for (const field of [
+    'parent name, phone and email', 'notes',                       // players
+    'theme', 'location',                                          // sessions
+    'equipment', 'coaching points', 'setup notes',                // drills
+    'focus area', 'responsible adult', 'drop-off / collection',   // bookings
+    'age group names',                                            // settings
+  ]) await expect(panel).toContainText(field);
+});
+
+test('set-aside (unreadable) data is shown in Your data and can be deleted (R6)', async ({ page }) => {
+  await loadDemo(page);
+  await page.evaluate((key) => localStorage.setItem(`${key}.corrupt-${Date.now()}`, '{"players":[{"name":"Old copy"}'), STORAGE_KEY);
+  await page.goto('/#/settings');
+  await page.reload();
+  const panel = page.locator('.your-data');
+  await expect(panel).toContainText('Set-aside data');
+  await panel.getByRole('button', { name: 'Delete set-aside data' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Delete set-aside data' })).toHaveCount(0);
+  const left = await page.evaluate((key) => Object.keys(localStorage).filter((k) => k.startsWith(`${key}.corrupt-`)), STORAGE_KEY);
+  expect(left).toEqual([]);
+});
+
 test('retention confirm lists every name to be deleted, and who is kept for a refund', async ({ page }) => {
   await loadDemo(page);
   const doomed = ['Ava Okafor', 'Ella Reid', 'Kai Mensah', 'Leo Martins', 'Mia Novak', 'Noah Kim'];

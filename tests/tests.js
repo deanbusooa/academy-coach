@@ -856,6 +856,46 @@ test('retention plan: exactly who is deleted, and who is kept for a refund', () 
   eq(deleteArchivedOlderThan(12, now), { ok: true, deleted: ['Amy Old', 'Zed Old'], skipped: ['Owen Owed'] });
 });
 
+test('privacy: set-aside (unreadable) data expires after 30 days and is listed (R6)', () => {
+  const now = new Date('2026-11-30T12:00:00Z');
+  const day = 86_400_000;
+  const key = (msAgo) => `${store.STORAGE_KEY}.corrupt-${now.getTime() - msAgo}`;
+  const k29 = key(29 * day);
+  const k31 = key(31 * day);
+  const storage = memoryStorage({
+    [k29]: '{"players":[{"name":"Kept for now"}]',
+    [k31]: '{"players":[{"name":"Too old"}]',
+    [`${store.STORAGE_KEY}.corrupt-notanumber`]: '{bad',
+    unrelated: 'keep me',
+  });
+  store.init({ storage, now });
+  assert(storage.getItem(k29), '29 days: kept');
+  eq(storage.getItem(k31), null, '31 days: dropped');
+  eq(storage.getItem(`${store.STORAGE_KEY}.corrupt-notanumber`), null, 'no readable date: dropped');
+  eq(storage.getItem('unrelated'), 'keep me');
+  eq(store.getSetAsideInfo(), [{ key: k29, savedAt: new Date(now.getTime() - 29 * day).toISOString() }]);
+
+  let notified = 0;
+  store.subscribe(() => notified++);
+  store.deleteSetAside();
+  eq(store.getSetAsideInfo(), []);
+  eq(storage.getItem(k29), null);
+  assert(notified >= 1, 'Settings re-renders');
+});
+
+test('privacy: permanently deleting a player clears set-aside data (R6)', () => {
+  const storage = memoryStorage({ [`${store.STORAGE_KEY}.corrupt-${Date.now()}`]: '{"old":"copy"' });
+  store.init({ storage });
+  const owed = store.upsert('players', { name: 'Owed', ageGroup: 'U9', archived: true });
+  store.upsert('bookings', bookings.cancelBooking({ playerId: owed.id, date: '2026-12-01', startTime: '10:00', price: 30, paid: true }));
+  eq(deletePlayer(owed.id), false);
+  eq(store.getSetAsideInfo().length, 1, 'kept when nothing was deleted');
+
+  const gone = store.upsert('players', { name: 'Gone', ageGroup: 'U9' });
+  assert(deletePlayer(gone.id));
+  eq(store.getSetAsideInfo(), [], 'cleared by the delete');
+});
+
 test('privacy: undo-import copy expires after 7 days (dropped on load)', () => {
   const now = new Date('2026-11-30T12:00:00Z');
   const copy = (savedAt) => JSON.stringify({ savedAt, state: { schemaVersion: 1, players: [{ id: 'x', name: 'X' }] } });

@@ -14,7 +14,7 @@ import { archivedBefore, monthsAgo } from './models/players.js';
  */
 export function deletePlayer(playerId) {
   if (refundsDueForPlayer(store.getAll('bookings'), playerId).length) return false;
-  return store.batch(() => {
+  const ok = store.batch(() => {
     // The undo-import copy would still hold this player's data (and an undo
     // would bring them back), so a permanent delete clears it too.
     store.discardUndoCopy();
@@ -29,6 +29,9 @@ export function deletePlayer(playerId) {
       }
     }
   });
+  // Set-aside (unreadable) copies may hold this player too: clear them once the delete has saved.
+  if (ok) store.deleteSetAside();
+  return ok;
 }
 
 /** What deleting a player would remove — for the confirm dialog. */

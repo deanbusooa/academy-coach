@@ -372,6 +372,7 @@ function yourDataCard() {
   const archived = players.filter((p) => p.archived).length;
   const n = (c) => store.getAll(c).length;
   const old = retentionPlan(retentionUi.months).toDelete; // excludes players with refunds due
+  const setAside = store.getSetAsideInfo();
 
   const select = h('select', { class: 'select', id: 'retention-months', dataset: { focusKey: 'retention' } },
     RETENTION_MONTHS.map((m) => h('option', { value: String(m), selected: m === retentionUi.months }, `${m} months`)));
@@ -387,19 +388,26 @@ function yourDataCard() {
     h('h4', {}, 'What is stored'),
     h('ul', { class: 'points' },
       h('li', {}, `Players (${players.length}, ${archived} archived): name, age group, position, joined date, parent name, phone and email, notes.`),
-      h('li', {}, `Group sessions (${n('sessions')}) with attendance, and drills (${n('drills')}).`),
-      h('li', {}, `1-1 bookings (${n('bookings')}): times, price, payment and refund status, responsible adult, drop-off / collection notes.`),
-      h('li', {}, `Skill ratings (${n('ratings')}) with notes.`)),
+      h('li', {}, `Group sessions (${n('sessions')}): date and time, age group, theme, location, notes, drill plan and attendance.`),
+      h('li', {}, `Drills (${n('drills')}): name, length, equipment, coaching points, suitable age groups, setup notes.`),
+      h('li', {}, `1-1 bookings (${n('bookings')}): date and time, focus area, location, notes, price, payment and refund status, responsible adult, drop-off / collection.`),
+      h('li', {}, `Skill ratings (${n('ratings')}): scores and notes.`),
+      h('li', {}, 'Settings: age group names, currency and 1-1 defaults.')),
     h('h4', {}, 'Where'),
     h('ul', { class: 'points' },
       h('li', {}, 'Only in this browser, on this device. There is no account or server, and no analytics or tracking.'),
       h('li', {}, 'The app itself is downloaded from GitHub Pages, which may log visits like any website. Your data never leaves the device unless you export it.'),
       h('li', {}, 'Backups are files you create. A plain backup can be read by anyone who has it; an encrypted one needs its passphrase.'),
-      h('li', {}, 'After an import, an undo copy of your previous data stays on this device for up to 7 days. It is removed sooner if you undo or discard it, or permanently delete a player.')),
+      h('li', {}, 'After an import, an undo copy of your previous data stays on this device for up to 7 days. It is removed sooner if you undo or discard it, or permanently delete a player.'),
+      h('li', {}, 'If saved data ever can\'t be read, a copy is set aside instead of being overwritten. It stays for up to 30 days, and is removed sooner if you delete it here or permanently delete a player.')),
+    setAside.length ? h('div', { class: 'undo-import set-aside' },
+      h('p', {}, `Set-aside data: ${plural(setAside.length, 'copy', 'copies')} that couldn't be read (from ${formatDate(localDateOf(setAside[0].savedAt))}).`),
+      h('button', { class: 'btn', type: 'button', onclick: deleteSetAsideData }, icon('trash'), 'Delete set-aside data'))
+      : null,
     h('h4', {}, 'How to delete'),
     h('ul', { class: 'points' },
       h('li', {}, 'One player: archive them, then use "Delete permanently" on their page.'),
-      h('li', {}, 'Everything: "Delete all data" below. That also removes the undo copy.'),
+      h('li', {}, 'Everything: "Delete all data" below. That also removes the undo copy and any set-aside data.'),
       h('li', {}, "Or clear this site's data in your browser settings, or remove the home-screen app.")),
     h('h4', {}, 'Archived players'),
     h('div', { class: 'row retention' },
@@ -409,6 +417,16 @@ function yourDataCard() {
         class: 'btn', type: 'button', disabled: !old.length,
         onclick: () => deleteOldArchived(retentionUi.months),
       }, icon('trash'), old.length ? `Delete ${plural(old.length, 'archived player')}` : 'None to delete')));
+}
+
+async function deleteSetAsideData() {
+  const ok = await confirmDialog({
+    title: 'Delete set-aside data?',
+    message: "This removes the copy of data the app couldn't read. It can't be undone. Your current data isn't affected.",
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (ok) { store.deleteSetAside(); toast('Set-aside data deleted'); }
 }
 
 async function deleteOldArchived(months) {

@@ -60,6 +60,7 @@ export function init(opts = {}) {
 
   if (!storage) return state;
   expireUndoCopy(opts.now ?? new Date());
+  expireSetAside(opts.now ?? new Date());
   const raw = storage.getItem(STORAGE_KEY);
   if (!raw) return state;
 
@@ -409,6 +410,44 @@ export function restoreUndoCopy() {
 export function discardUndoCopy() {
   if (!storage?.getItem(UNDO_KEY)) return;
   storage.removeItem(UNDO_KEY);
+  if (batchDepth > 0) dirty = true; else notify();
+}
+
+// ---------- set-aside (unreadable) data ----------
+// When saved data can't be read on load, a full copy is kept under
+// STORAGE_KEY.corrupt-<timestamp> instead of being overwritten. It holds the
+// same personal data, so it is listed in Settings → Your data, expires after
+// SET_ASIDE_MAX_AGE_DAYS, and is cleared when a player is permanently deleted.
+
+export const SET_ASIDE_PREFIX = `${STORAGE_KEY}.corrupt-`;
+export const SET_ASIDE_MAX_AGE_DAYS = 30;
+
+function setAsideKeys() {
+  return storageKeys().filter((k) => k.startsWith(SET_ASIDE_PREFIX));
+}
+
+/** Drop set-aside copies older than SET_ASIDE_MAX_AGE_DAYS (or with no readable date). Runs on load. */
+function expireSetAside(now) {
+  for (const key of setAsideKeys()) {
+    const savedAt = Number(key.slice(SET_ASIDE_PREFIX.length));
+    if (!(now - savedAt <= SET_ASIDE_MAX_AGE_DAYS * 86_400_000)) storage.removeItem(key);
+  }
+}
+
+/** @returns {{ key: string, savedAt: string }[]} oldest first */
+export function getSetAsideInfo() {
+  return setAsideKeys()
+    .map((key) => ({ key, ms: Number(key.slice(SET_ASIDE_PREFIX.length)) }))
+    .filter((x) => Number.isFinite(x.ms))
+    .sort((a, b) => a.ms - b.ms)
+    .map(({ key, ms }) => ({ key, savedAt: new Date(ms).toISOString() }));
+}
+
+/** Delete every set-aside copy. Inside a batch, the re-render waits for the batch. */
+export function deleteSetAside() {
+  const keys = setAsideKeys();
+  if (!keys.length) return;
+  for (const key of keys) storage.removeItem(key);
   if (batchDepth > 0) dirty = true; else notify();
 }
 
