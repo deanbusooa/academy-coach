@@ -74,13 +74,30 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-${{ matrix.browser }}
 
+      # The installs below fetch OS packages with apt, which can hang on a stuck
+      # mirror (run #29: 15 min, until the job's limit). Each attempt gets 140s,
+      # then one retry; the step's 5 min is the outer limit.
       - name: Install Playwright browser (${{ matrix.browser }})
         if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 5
+        run: |
+          for attempt in 1 2; do
+            timeout --kill-after=10s 140s npx playwright install --with-deps ${{ matrix.browser }} && exit 0
+            echo "::warning::Browser install attempt $attempt failed or timed out"
+            sleep 10
+          done
+          exit 1
 
       - name: Install browser system libraries (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps ${{ matrix.browser }}
+        timeout-minutes: 5
+        run: |
+          for attempt in 1 2; do
+            timeout --kill-after=10s 140s npx playwright install-deps ${{ matrix.browser }} && exit 0
+            echo "::warning::System library install attempt $attempt failed or timed out"
+            sleep 10
+          done
+          exit 1
 
       - name: End-to-end tests (${{ matrix.project }})
         run: npx playwright test --project=${{ matrix.project }}
