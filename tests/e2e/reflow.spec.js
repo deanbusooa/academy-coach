@@ -2,7 +2,7 @@
 // scrolls vertically only. The one exception is a deliberate swipe strip,
 // marked with [data-swipe-strip]: it may scroll sideways inside itself, but must
 // never widen the page or the sheet.
-import { test, expect } from '@playwright/test';
+import { test, expect, FIXED_NOW } from './fixtures.js';
 import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
 
 const WIDTHS = [320, 375];
@@ -242,7 +242,7 @@ test.describe('reflow: forms and sheets', () => {
       await page.locator('#import-file').setInputFiles({
         name: 'academy-coach-backup.json',
         mimeType: 'application/json',
-        buffer: Buffer.from(JSON.stringify({ ...state, app: 'academy-coach', exportedAt: new Date().toISOString() })),
+        buffer: Buffer.from(JSON.stringify({ ...state, app: 'academy-coach', exportedAt: FIXED_NOW.toISOString() })),
       });
     },
     'confirm: archive with paid 1-1': async (page) => {

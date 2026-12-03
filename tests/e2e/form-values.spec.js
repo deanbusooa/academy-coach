@@ -3,7 +3,7 @@
 // arrays) must show, compare, draft and save in the form's shape. Regression:
 // since R23 the form started from the stored arrays, so the textarea showed
 // "BibsPop-up goalsBalls" and saving could store that as one item.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 
 const EQUIPMENT = ['Bibs', 'Pop-up goals', 'Balls'];

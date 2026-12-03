@@ -1,5 +1,5 @@
 // R21 + R23: two tabs open at once must not overwrite each other's changes.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 
 /** Change the saved data from a second tab (the first picks it up live). */

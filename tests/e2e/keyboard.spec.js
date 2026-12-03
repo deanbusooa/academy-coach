@@ -1,5 +1,5 @@
 // Regression: keyboard-only use of the register and modals.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { trackErrors, loadDemo } from './helpers.js';
 
 // The two Tab-driven tests run on desktop Chromium only. The dialog stacking

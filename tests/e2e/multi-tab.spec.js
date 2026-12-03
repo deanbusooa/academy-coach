@@ -1,5 +1,5 @@
 // Regression: two open tabs must not overwrite each other's data.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { trackErrors, savedState } from './helpers.js';
 
 async function addPlayer(page, name) {

@@ -1,7 +1,7 @@
 // R2: an age-group filter whose group disappears must not leave a list stuck empty.
 // The group is emptied from a second tab (synced via the storage event); a delete or
 // archive in the same tab leaves the same stale filter behind.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, STORAGE_KEY } from './helpers.js';
 
 /** In another tab, change the saved data (the first tab picks it up live). */

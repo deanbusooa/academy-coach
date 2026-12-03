@@ -1,7 +1,7 @@
 // Layout problems found on a real iPhone (portrait and landscape recordings).
 // Native controls can't be fully reproduced here, so these tests pin the CSS
 // that fixes them; a real-iPhone check is still needed for native controls.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState } from './helpers.js';
 
 const PORTRAIT = { width: 320, height: 700 };

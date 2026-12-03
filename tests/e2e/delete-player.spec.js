@@ -1,5 +1,5 @@
 // Permanent delete is blocked while the player has refunds due.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, isoDaysFromToday, trackErrors, STORAGE_KEY } from './helpers.js';
 
 test('cannot permanently delete a player with refunds due until they are marked refunded', async ({ page }) => {

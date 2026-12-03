@@ -1,5 +1,5 @@
 // R8: leaving a form with unsaved changes asks "Discard changes?"; an untouched form just closes.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { savedState, trackErrors } from './helpers.js';
 
 /** Tap the dimmed area outside the sheet/dialog (top-left corner is always backdrop). */

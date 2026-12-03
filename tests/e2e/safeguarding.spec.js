@@ -1,5 +1,5 @@
 // 1-1 bookings carry safeguarding details: responsible adult and drop-off/collection.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, isoDaysFromToday, trackErrors } from './helpers.js';
 
 test('booking form: responsible adult defaults to the parent, follows the player, and saves with handover notes', async ({

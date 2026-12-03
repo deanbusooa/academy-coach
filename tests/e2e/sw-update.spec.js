@@ -2,7 +2,7 @@
 // versioned cache filled at install, so a phone never runs a mix of two builds.
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { startAppServer, ROOT } from './app-server.mjs';
 
 test.use({ serviceWorkers: 'allow' });

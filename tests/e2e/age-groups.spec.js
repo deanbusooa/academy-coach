@@ -1,5 +1,5 @@
 // Regression: removing an age group explains which players (active/archived) block it.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test('age group with only an archived player explains why it cannot be removed', async ({ page }) => {
   // One U7 player, then archive them.
