@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { loadDemo, savedState } from './helpers.js';
 
 const PORTRAIT = { width: 320, height: 700 };
+const PORTRAIT_375 = { width: 375, height: 700 };
 const LANDSCAPE = { width: 844, height: 390 }; // iPhone 14 on its side
 
 // ---------- 1. Date/time inputs never widen a form ----------
@@ -31,9 +32,9 @@ const DATE_FORMS = {
 
 test.describe('1. date/time inputs', () => {
   for (const [name, open] of Object.entries(DATE_FORMS)) {
-    test(`${name}: date/time inputs are plain blocks as wide as their field`, async ({ page }) => {
+    test(`${name}: date/time inputs fill their cell; side-by-side fields never overlap`, async ({ page }) => {
       await loadDemo(page);
-      for (const size of [PORTRAIT, LANDSCAPE]) {
+      for (const size of [PORTRAIT, PORTRAIT_375, LANDSCAPE]) {
         await page.setViewportSize(size);
         await page.reload();
         await open(page);
@@ -43,6 +44,8 @@ test.describe('1. date/time inputs', () => {
           els.map((el) => {
             const cs = getComputedStyle(el);
             const field = el.closest('.field') || el.parentElement;
+            const fs = getComputedStyle(field);
+            const content = field.clientWidth - parseFloat(fs.paddingLeft) - parseFloat(fs.paddingRight);
             return {
               type: el.type,
               appearance: cs.appearance,
@@ -51,7 +54,7 @@ test.describe('1. date/time inputs', () => {
               minWidth: cs.minWidth,
               boxSizing: cs.boxSizing,
               width: Math.round(el.getBoundingClientRect().width),
-              fieldWidth: Math.round(field.getBoundingClientRect().width),
+              fieldWidth: Math.round(content), // the cell's content width
             };
           }),
         );
@@ -63,8 +66,51 @@ test.describe('1. date/time inputs', () => {
           expect.soft(i.display, where).toBe('block');
           expect.soft(i.minWidth, where).toBe('0px');
           expect.soft(i.boxSizing, where).toBe('border-box');
-          expect.soft(i.width, `${where}: input width = field width`).toBe(i.fieldWidth);
+          expect.soft(i.width, `${where}: input width = its cell's content width`).toBe(i.fieldWidth);
         }
+        // Rows laid out side by side (e.g. Date | Start | Minutes in landscape):
+        // neighbouring fields don't overlap and keep the row's column gap.
+        const rows = await sheet.locator('.form-row').evaluateAll((els) =>
+          els
+            .map((row) => {
+              const cols = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length;
+              const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+              const problems = [];
+              // Both the field boxes and the controls inside them: on iOS the
+              // field stays in its cell while the date/time control spills out.
+              for (const kind of ['field', 'control']) {
+                const boxes = [...row.children]
+                  .map((c) => ({
+                    label: c.textContent.trim().slice(0, 12),
+                    r: (kind === 'control'
+                      ? c.querySelector('input, select, textarea') || c
+                      : c
+                    ).getBoundingClientRect(),
+                  }))
+                  .sort((a, b) => a.r.left - b.r.left);
+                for (let k = 1; k < boxes.length; k++) {
+                  const [a, b] = [boxes[k - 1], boxes[k]];
+                  if (Math.abs(a.r.top - b.r.top) > 1 && kind === 'field') continue; // wrapped onto another line
+                  if (a.r.bottom <= b.r.top || b.r.bottom <= a.r.top) continue; // not on the same line
+                  const space = b.r.left - a.r.right;
+                  if (space < -0.5)
+                    problems.push(`${kind} "${a.label}" overlaps "${b.label}" by ${Math.round(-space)}px`);
+                  else if (space < gap - 0.5)
+                    problems.push(`${kind} "${a.label}" | "${b.label}" gap ${Math.round(space)}px < ${gap}px`);
+                }
+              }
+              return { cols, problems };
+            })
+            .filter((r) => r.cols > 1),
+        );
+        if (name === 'New 1-1 booking' && size === LANDSCAPE)
+          expect(rows.length, 'the 1-1 form has side-by-side rows in landscape').toBeGreaterThan(0);
+        expect
+          .soft(
+            rows.flatMap((r) => r.problems),
+            `${name} at ${size.width}px: rows`,
+          )
+          .toEqual([]);
         const body = sheet.locator('.modal-body');
         expect
           .soft(await body.evaluate((el) => el.scrollWidth <= el.clientWidth), `${name} at ${size.width}px: no pan`)
