@@ -218,10 +218,33 @@ function renderPlayer(container, playerId) {
     const series = trendSeries(ratings);
     const chartWrap = h('div', { class: 'chart-wrap' });
     const legend = h('div', { class: 'legend', role: 'group', 'aria-label': 'Show or hide skills' });
+    // Match the viewBox to the chart's on-screen width so axis labels render near
+    // real size on phones. Before it's in the page, estimate from the window.
+    const chartWidth = () => Math.round(Math.min(640, Math.max(300, chartWrap.clientWidth || window.innerWidth - 64)));
+    let drawnWidth = 0;
+    const drawChart = () => {
+      drawnWidth = chartWidth();
+      chartWrap.replaceChildren(lineChart(series, { yMin: 1, yMax: MAX_SCORE, hidden: ui.hidden, width: drawnWidth }));
+    };
+    // Rotating the phone or resizing the window: redraw the chart (only the
+    // chart, so focus on a legend toggle stays put).
+    if (typeof ResizeObserver === 'function') {
+      let queued = false;
+      const observer = new ResizeObserver(() => {
+        if (!chartWrap.isConnected) return observer.disconnect(); // view re-rendered
+        // Redraw on the next frame, not inside the callback: changing the chart's
+        // size there makes WebKit report "ResizeObserver loop completed…".
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          if (chartWrap.isConnected && chartWidth() !== drawnWidth) drawChart();
+        });
+      });
+      observer.observe(chartWrap);
+    }
     const draw = () => {
-      // Match the viewBox to the screen so axis labels render near real size on phones.
-      const width = Math.min(640, Math.max(300, window.innerWidth - 64));
-      chartWrap.replaceChildren(lineChart(series, { yMin: 1, yMax: MAX_SCORE, hidden: ui.hidden, width }));
+      drawChart();
       keepFocus(legend, () =>
         legend.replaceChildren(
           ...series.map((s) =>

@@ -46,3 +46,24 @@ test("the rating form's Notes box has an accessible label (R15)", async ({ page 
   await dialog.getByLabel('Notes').fill('Labelled');
   await expect(dialog.getByRole('textbox', { name: 'Notes' })).toHaveValue('Labelled');
 });
+
+test('the progress chart redraws for the new width on rotate / resize', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); // phone, portrait
+  await loadDemo(page);
+  const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
+  await page.goto(`/#/progress/${leo.id}`);
+  const chart = page.locator('.chart-wrap svg');
+  const viewBoxWidth = async () => Number((await chart.getAttribute('viewBox')).split(/\s+/)[2]);
+  const portrait = await viewBoxWidth();
+  expect(portrait).toBeLessThan(400);
+
+  // Keyboard focus on a legend toggle survives the redraw.
+  await page.locator('.legend-item').first().focus();
+  await page.setViewportSize({ width: 844, height: 390 }); // rotated to landscape
+  await expect.poll(viewBoxWidth).toBeGreaterThan(portrait + 100);
+  await expect(page.locator('.legend-item').first()).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 }); // and back
+  // Back to about the portrait width (the first draw estimates it from the window).
+  await expect.poll(async () => Math.abs((await viewBoxWidth()) - portrait)).toBeLessThan(8);
+});
