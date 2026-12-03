@@ -156,3 +156,21 @@ test('delete archived players older than N months', async ({ page }) => {
   expect(await page.evaluate((k) => localStorage.getItem(`${k}.undo-import`), STORAGE_KEY)).toBeNull();
   errs.expectNone();
 });
+
+test('"Discard undo copy" removes the undo-import copy from the device (R22)', async ({ page }) => {
+  await loadDemo(page);
+  await page.evaluate((key) => {
+    const s = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(`${key}.undo-import`, JSON.stringify({ savedAt: new Date().toISOString(), state: s }));
+  }, STORAGE_KEY);
+  await page.goto('/#/settings');
+  await page.reload();
+  const card = page.locator('.undo-import').first();
+  await expect(card.getByRole('button', { name: 'Undo last import' })).toBeVisible();
+
+  await card.getByRole('button', { name: 'Discard undo copy' }).click();
+  await expect(page.locator('.toast', { hasText: 'Undo copy discarded' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo last import' })).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(`${k}.undo-import`), STORAGE_KEY)).toBeNull();
+  expect((await savedState(page)).players.length).toBe(8); // current data untouched
+});

@@ -33,6 +33,7 @@ import {
   playerDependents,
   deleteArchivedOlderThan,
   retentionPlan,
+  sessionsUsingDrill,
 } from '../js/actions.js';
 import { loadDemoData } from '../js/demo.js';
 import { parseHash, matchRoute, href } from '../js/router.js';
@@ -1651,4 +1652,36 @@ test('players: ageGroupNameError allows a case-only rename, refuses duplicates (
   eq(players.ageGroupNameError('U9', groups), 'That age group exists'); // adding: u9 exists
   eq(players.ageGroupNameError('U13', groups), null);
   eq(players.ageGroupNameError('', groups), 'Enter a name');
+});
+
+test('date: relativeDay says Today / Tomorrow / Yesterday, else the date (R22)', () => {
+  eq(date.relativeDay('2026-12-03', '2026-12-03'), 'Today');
+  eq(date.relativeDay('2026-12-04', '2026-12-03'), 'Tomorrow');
+  eq(date.relativeDay('2026-12-02', '2026-12-03'), 'Yesterday');
+  eq(date.relativeDay('2027-01-01', '2026-12-31'), 'Tomorrow'); // across a year
+  eq(date.relativeDay('2026-12-10', '2026-12-03'), date.formatDate('2026-12-10'));
+  eq(date.relativeDay('2026-11-26', '2026-12-03'), date.formatDate('2026-11-26'));
+});
+
+test('date: formatWeekRange shows the month once in a month, both across months and years (R22)', () => {
+  // Locale-independent: compare with formatDate's own output.
+  const d = (iso) => date.formatDate(iso, { day: 'numeric' });
+  const dm = (iso) => date.formatDate(iso, { day: 'numeric', month: 'short' });
+  const full = (iso) => date.formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+  eq(date.formatWeekRange('2026-12-07'), `${d('2026-12-07')} – ${full('2026-12-13')}`);
+  eq(date.formatWeekRange('2026-11-30'), `${dm('2026-11-30')} – ${full('2026-12-06')}`);
+  eq(date.formatWeekRange('2026-12-28'), `${dm('2026-12-28')} – ${full('2027-01-03')}`);
+  assert(date.formatWeekRange('2026-12-28').includes('2027'), 'end year shown');
+});
+
+test('actions: sessionsUsingDrill counts the session plans a drill is in (R22)', () => {
+  store.init({ storage: memoryStorage() });
+  const a = store.upsert('drills', { name: 'a' });
+  const b = store.upsert('drills', { name: 'b' });
+  store.upsert('sessions', { date: '2026-12-01', ageGroup: 'U9', drillIds: [a.id, b.id], attendance: {} });
+  store.upsert('sessions', { date: '2026-12-08', ageGroup: 'U9', drillIds: [a.id], attendance: {} });
+  store.upsert('sessions', { date: '2026-12-15', ageGroup: 'U9', drillIds: [], attendance: {} });
+  eq(sessionsUsingDrill(a.id), 2);
+  eq(sessionsUsingDrill(b.id), 1);
+  eq(sessionsUsingDrill('missing'), 0);
 });
