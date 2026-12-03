@@ -1,6 +1,6 @@
 // R3: the browser/Android Back button closes an open sheet instead of changing page.
 import { test, expect } from '@playwright/test';
-import { savedState, trackErrors } from './helpers.js';
+import { savedState, trackErrors, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
 
 const back = (page) => page.evaluate(() => history.back());
 
@@ -142,9 +142,30 @@ test('with a confirm open over a form, Back closes only the confirm', async ({ p
   await page.goto('/#/settings');
   await page.getByRole('button', { name: 'Load demo data' }).click();
   const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
+  // A 1-1 tomorrow, so archiving asks to confirm whatever day the test runs
+  // (the demo's own 1-1s are fixed weekdays and may already be past).
+  const tomorrow = await isoDaysFromToday(page, 1);
+  await page.evaluate(
+    ({ key, id, date }) => {
+      const st = JSON.parse(localStorage.getItem(key));
+      st.bookings.push({
+        id: 'tomorrow',
+        playerId: id,
+        date,
+        startTime: '16:00',
+        durationMin: 60,
+        price: 30,
+        paid: false,
+        status: 'booked',
+      });
+      localStorage.setItem(key, JSON.stringify(st));
+    },
+    { key: STORAGE_KEY, id: leo.id, date: tomorrow },
+  );
   await page.goto(`/#/players/${leo.id}`);
+  await page.reload();
   await page.getByRole('button', { name: 'Edit' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click(); // Leo has an upcoming 1-1 → confirm
+  await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).click(); // upcoming 1-1 → confirm
   await expect(page.locator('.modal-backdrop')).toHaveCount(2);
 
   await back(page);
