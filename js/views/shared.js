@@ -17,12 +17,23 @@ export function emptyState({ iconName = 'ball', text, action }) {
   return h('div', { class: 'empty' }, icon(iconName), h('p', {}, text), action || null);
 }
 
+/**
+ * The floating + button, plus an empty spacer that reserves room at the end of
+ * the page so the last row (and its badge) can scroll clear of the +. Append it
+ * last. A spacer rather than `.view:has(> .fab)`: :has() needs iOS 15.4+ and
+ * didn't apply in CI's WebKit.
+ */
 export function fab(label, onclick) {
-  return h(
-    'button',
-    { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } },
-    icon('plus'),
+  const parts = document.createDocumentFragment();
+  parts.append(
+    h('div', { class: 'fab-spacer', 'aria-hidden': 'true' }),
+    h(
+      'button',
+      { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } },
+      icon('plus'),
+    ),
   );
+  return parts;
 }
 
 export function avatar(name) {

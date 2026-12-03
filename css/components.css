@@ -89,15 +89,13 @@
   width: 28px;
   height: 28px;
 }
-/* A page with a + button ends far enough down that its last row (and that
-   row's badge) can scroll clear of the +, the tabs and the home indicator. */
-.view:has(> .fab) {
-  padding-bottom: calc(var(--nav-h) + var(--s-4) + var(--fab-size) + var(--s-4) + var(--safe-bottom));
+/* Room at the end of a page with a + button (see fab() in views/shared.js):
+   with the page's own bottom padding, the last row scrolls clear of the +,
+   the tabs and the home indicator. */
+.fab-spacer {
+  height: calc(var(--fab-size) + var(--s-4));
 }
 @media (min-width: 768px) {
-  .view:has(> .fab) {
-    padding-bottom: calc(var(--s-5) + var(--fab-size) + var(--s-4) + var(--safe-bottom));
-  }
   .fab {
     bottom: calc(var(--s-5) + var(--safe-bottom));
     right: max(var(--s-5), var(--safe-right));

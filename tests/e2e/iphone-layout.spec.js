@@ -297,6 +297,15 @@ test.describe('3. the + button never covers content', () => {
             if (r.bottom > floor + 0.5)
               out.push(`below nav/home bar: ${el.className} (${Math.round(r.bottom)} > ${Math.round(floor)})`);
           }
+          if (out.length) {
+            // Enough to tell a layout cause from a scrolling one in CI logs.
+            const view = document.querySelector('#view');
+            const spacer = document.querySelector('.fab-spacer');
+            out.push(
+              `(view padding-bottom ${getComputedStyle(view).paddingBottom}, spacer ${spacer ? spacer.offsetHeight : 'missing'}px, ` +
+                `scrollY ${Math.round(scrollY)} of ${document.documentElement.scrollHeight - innerHeight}, fab top ${Math.round(fab.top)})`,
+            );
+          }
           return out;
         }, ins.bottom);
         expect.soft(covered, `${path} at ${size.width}x${size.height}`).toEqual([]);
