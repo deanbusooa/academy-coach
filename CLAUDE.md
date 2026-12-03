@@ -95,6 +95,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
   - Rows with several icon buttons: `.list-item.has-actions` with the buttons in one `.row-actions`, so they move to a second line together when the title needs the room.
   - Paired fields (date + time) sit side by side only from 560px (`.form-row.cols-2`/`.cols-3`); below that they stack.
   - Don't fit by squeezing: a truncated title keeps a readable width, and the brand never breaks.
+  - Top bar: below **360px** the brand shows only the logo mark (its link keeps the "Academy Coach home" label); from 360px the wordmark appears. The page title shrinks with an ellipsis (`min-width: 0`), so a different font (CI's Linux fonts, other phones) can't push it out. `reflow.spec.js` checks this with an extra-wide letter-spacing.
 - **The only sideways scroller is a deliberate swipe strip**, marked `data-swipe-strip` (the filter chips from `filterChips()`). It scrolls inside itself, never widens the page, and shows it: thin scrollbar and an edge fade; a long chip wraps inside it.
 - `tests/e2e/reflow.spec.js` seeds long names, emails and words, opens every page and sheet at 320 and 375px on all three projects, and fails on any sideways scroll, unmarked scroller or squeezed title. Add new screens and sheets to it.
 

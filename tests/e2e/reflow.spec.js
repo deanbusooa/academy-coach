@@ -282,3 +282,29 @@ test.describe('reflow: forms and sheets', () => {
     });
   }
 });
+
+test.describe('reflow: top bar', () => {
+  test('below 360px the brand is the logo mark only; the page title keeps its room', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/#/bookings');
+    const brand = page.getByRole('link', { name: 'Academy Coach home' });
+    await expect(brand).toBeVisible();
+    await expect(brand.locator('span')).toBeHidden();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(brand.locator('span')).toBeVisible();
+  });
+
+  test('survives a wider font than ours (CI and other devices differ)', async ({ page }) => {
+    await page.goto('/#/bookings');
+    // A constructed stylesheet (CSSOM): the CSP rightly blocks an injected <style>.
+    await page.evaluate(() => {
+      const wide = new CSSStyleSheet();
+      wide.replaceSync('* { letter-spacing: 0.2em !important; }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, wide];
+    });
+    for (const width of [320, 360, 375]) {
+      await page.setViewportSize({ width, height: 740 });
+      expect.soft(await reflowProblems(page), `wide font at ${width}px`).toEqual([]);
+    }
+  });
+});
