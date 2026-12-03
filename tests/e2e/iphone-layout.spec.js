@@ -214,3 +214,47 @@ test.describe('2. safe areas', () => {
       .toEqual([]);
   });
 });
+
+// ---------- 3. Nothing under the + button ----------
+
+test.describe('3. the + button never covers content', () => {
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+  for (const path of ['/players', '/sessions', '/bookings', '/drills']) {
+    test(`${path}: at the bottom of the page, no row or badge is under the +`, async ({ page }) => {
+      await loadDemo(page);
+      for (const [size, ins] of [
+        [
+          { width: 390, height: 664 },
+          { top: 47, right: 0, bottom: 34, left: 0 },
+        ],
+        [LANDSCAPE, { top: 0, right: 47, bottom: 21, left: 47 }],
+      ]) {
+        await page.setViewportSize(size);
+        await fakeInsets(page, ins);
+        await page.goto(`/#${path}`);
+        await page.reload();
+        await expect(page.locator('.fab')).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const covered = await page.evaluate((bottomInset) => {
+          const fab = document.querySelector('.fab').getBoundingClientRect();
+          const navEl = document.querySelector('.nav');
+          const nav = getComputedStyle(navEl).position === 'fixed' ? navEl.getBoundingClientRect() : null;
+          const floor = Math.min(nav ? nav.top : Infinity, window.innerHeight - bottomInset);
+          const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          const out = [];
+          for (const el of document.querySelectorAll(
+            '#view .list-item, #view .badge, #view .booking, #view details.drill, #view .card',
+          )) {
+            const r = el.getBoundingClientRect();
+            if (!r.height || r.bottom <= 0) continue;
+            if (hit(r, fab)) out.push(`under +: ${el.className} "${el.textContent.trim().slice(0, 20)}"`);
+            if (r.bottom > floor + 0.5)
+              out.push(`below nav/home bar: ${el.className} (${Math.round(r.bottom)} > ${Math.round(floor)})`);
+          }
+          return out;
+        }, ins.bottom);
+        expect.soft(covered, `${path} at ${size.width}x${size.height}`).toEqual([]);
+      }
+    });
+  }
+});
