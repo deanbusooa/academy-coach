@@ -137,9 +137,9 @@ export function openDrillForm(drill = null, { onSaved } = {}) {
     draftKey: `drill:${drill?.id ?? 'new'}`,
     current: drill ? () => store.get('drills', drill.id) : undefined,
     recordLabel: 'drill',
-    values: drill
-      ? { ...drill, equipment: listToLines(drill.equipment), coachingPoints: listToLines(drill.coachingPoints) }
-      : { durationMin: 15 },
+    values: drill || { durationMin: 15 },
+    // Equipment and coaching points are stored as arrays, edited one per line.
+    toFormValues: (d) => ({ ...d, equipment: listToLines(d.equipment), coachingPoints: listToLines(d.coachingPoints) }),
     fields: [
       [
         { name: 'name', label: 'Drill name', required: true, placeholder: 'e.g. Rondo 4v1' },
