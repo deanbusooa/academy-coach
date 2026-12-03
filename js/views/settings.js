@@ -410,7 +410,7 @@ function ageGroupsCard(settings) {
           {},
           h(
             'div',
-            { class: 'list-item', style: { cursor: 'default' } },
+            { class: 'list-item has-actions', style: { cursor: 'default' } },
             h(
               'div',
               { class: 'grow' },
@@ -418,38 +418,42 @@ function ageGroupsCard(settings) {
               h('div', { class: 'sub' }, ageGroupUsageLabel(usage)),
             ),
             h(
-              'button',
-              {
-                class: 'btn btn-ghost btn-icon btn-sm',
-                type: 'button',
-                'aria-label': `Move ${g} up`,
-                disabled: i === 0,
-                dataset: { focusKey: `group-up-${g}` },
-                onclick: () => moveGroup(settings.ageGroups, i, -1),
-              },
-              icon('arrow-up'),
-            ),
-            h(
-              'button',
-              {
-                class: 'btn btn-ghost btn-icon btn-sm',
-                type: 'button',
-                'aria-label': `Rename ${g}`,
-                onclick: () => renameGroup(g, settings.ageGroups),
-              },
-              icon('edit'),
-            ),
-            // Stays enabled when in use: a disabled button can't explain itself on touch screens.
-            h(
-              'button',
-              {
-                class: 'btn btn-ghost btn-icon btn-sm',
-                type: 'button',
-                'aria-label': `Remove ${g}`,
-                disabled: settings.ageGroups.length === 1,
-                onclick: () => removeGroup(g, settings.ageGroups, usage),
-              },
-              icon('trash'),
+              'div',
+              { class: 'row-actions' }, // moves to its own line as one group when the name needs room
+              h(
+                'button',
+                {
+                  class: 'btn btn-ghost btn-icon btn-sm',
+                  type: 'button',
+                  'aria-label': `Move ${g} up`,
+                  disabled: i === 0,
+                  dataset: { focusKey: `group-up-${g}` },
+                  onclick: () => moveGroup(settings.ageGroups, i, -1),
+                },
+                icon('arrow-up'),
+              ),
+              h(
+                'button',
+                {
+                  class: 'btn btn-ghost btn-icon btn-sm',
+                  type: 'button',
+                  'aria-label': `Rename ${g}`,
+                  onclick: () => renameGroup(g, settings.ageGroups),
+                },
+                icon('edit'),
+              ),
+              // Stays enabled when in use: a disabled button can't explain itself on touch screens.
+              h(
+                'button',
+                {
+                  class: 'btn btn-ghost btn-icon btn-sm',
+                  type: 'button',
+                  'aria-label': `Remove ${g}`,
+                  disabled: settings.ageGroups.length === 1,
+                  onclick: () => removeGroup(g, settings.ageGroups, usage),
+                },
+                icon('trash'),
+              ),
             ),
           ),
         );

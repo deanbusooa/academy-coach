@@ -36,7 +36,7 @@ function control(f, value) {
       const selected = new Set(value || []);
       const wrap = h(
         'div',
-        { class: 'chips', style: { flexWrap: 'wrap' }, dataset: { chips: f.name }, role: 'group' },
+        { class: 'chips', dataset: { chips: f.name }, role: 'group' },
         asOptions(f.options).map((o) => {
           const b = h(
             'button',

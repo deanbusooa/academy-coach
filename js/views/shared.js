@@ -29,12 +29,16 @@ export function avatar(name) {
   return h('span', { class: 'avatar', 'aria-hidden': 'true' }, initials(name));
 }
 
-/** Filter chips: options = [{ value, label }]; first chip is "All". */
+/**
+ * Filter chips: options = [{ value, label }]; first chip is "All". A deliberate
+ * sideways swipe strip ([data-swipe-strip]) so a long list of groups doesn't
+ * push the page down; it scrolls inside itself, never the page.
+ */
 export function filterChips({ options, value, onChange, allLabel = 'All', label = 'Filter' }) {
   const all = [{ value: '', label: allLabel }, ...options];
   return h(
     'div',
-    { class: 'chips', role: 'group', 'aria-label': label },
+    { class: 'chips', role: 'group', 'aria-label': label, dataset: { swipeStrip: '' } },
     all.map((o) =>
       h(
         'button',
