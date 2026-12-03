@@ -163,5 +163,5 @@ test('a one-button notice focuses its only button', async ({ page }, testInfo) =
     .locator('.list-item', { has: page.locator('.title', { hasText: /^U7$/ }) })
     .getByRole('button', { name: 'Remove U7' })
     .click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'OK' })).toBeFocused();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Back to age groups' })).toBeFocused();
 });

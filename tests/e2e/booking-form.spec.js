@@ -21,7 +21,7 @@ test('paid booking: form offers "Cancel (refund due)", not Delete', async ({ pag
   const date = await isoDaysFromToday(page, 3);
   const card = await newBooking(page, { date, start: '06:15', paid: true });
 
-  await card.getByRole('button', { name: /Edit booking/ }).click();
+  await card.getByRole('button', { name: /^Edit 1-1/ }).click();
   const form = page.getByRole('dialog');
   await expect(form.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   await form.getByRole('button', { name: 'Cancel (refund due)' }).click();
@@ -41,7 +41,7 @@ test('unpaid booking: form offers Delete', async ({ page }) => {
   await loadDemo(page);
   const date = await isoDaysFromToday(page, 3);
   const card = await newBooking(page, { date, start: '06:45', paid: false });
-  await card.getByRole('button', { name: /Edit booking/ }).click();
+  await card.getByRole('button', { name: /^Edit 1-1/ }).click();
   const form = page.getByRole('dialog');
   await expect(form.getByRole('button', { name: 'Cancel (refund due)' })).toHaveCount(0);
   await form.getByRole('button', { name: 'Delete' }).click();
@@ -56,10 +56,10 @@ test('past paid booking: no cancel, only "Delete (entered by mistake)" with a no
   const date = await isoDaysFromToday(page, -2);
   const card = await newBooking(page, { date, start: '06:20', paid: true });
 
-  await card.getByRole('button', { name: /Edit booking/ }).click();
+  await card.getByRole('button', { name: /^Edit 1-1/ }).click();
   const form = page.getByRole('dialog');
   await expect(form.getByRole('button', { name: 'Cancel (refund due)' })).toHaveCount(0);
-  await expect(form.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Delete 1-1', exact: true })).toHaveCount(0);
   const del = form.getByRole('button', { name: 'Delete (entered by mistake)' });
   await expect(del).toBeVisible();
 

@@ -118,7 +118,7 @@ test('every other edit form opened and closed unchanged is not dirty', async ({ 
       'Edit session',
       async () => {
         await page.goto(`/#/sessions/${s.sessions[0].id}`);
-        await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        await page.getByRole('button', { name: /^Edit (player|session) / }).click();
       },
     ],
     [

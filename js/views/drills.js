@@ -129,7 +129,12 @@ export function drillCard(d, { extra = null, showEdit = true, index = null } = {
       showEdit
         ? h(
             'button',
-            { class: 'btn btn-sm', type: 'button', onclick: () => openDrillForm(d) },
+            {
+              class: 'btn btn-sm',
+              type: 'button',
+              'aria-label': `Edit drill ${d.name}`,
+              onclick: () => openDrillForm(d),
+            },
             icon('edit'),
             'Edit drill',
           )

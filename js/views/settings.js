@@ -189,7 +189,7 @@ function openEncryptedExport() {
     style: { color: 'var(--c-bad)', fontWeight: 600 },
   }); // only for a failure to encrypt; field errors sit under their field
   const status = h('p', { class: 'muted', role: 'status' });
-  const encryptBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('lock'), 'Encrypt');
+  const encryptBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('lock'), 'Encrypt backup');
   const saveBtn = h(
     'button',
     { class: 'btn btn-primary', type: 'button', hidden: true },
@@ -277,7 +277,7 @@ function decryptWithPrompt(wrapper) {
       'button',
       { class: 'btn btn-primary', type: 'submit', form: 'unlock-form' },
       icon('lock'),
-      'Unlock',
+      'Unlock backup',
     );
     const exported = wrapper.exportedAt ? ` (exported ${formatDateTime(wrapper.exportedAt)})` : '';
     const form = h(
@@ -464,7 +464,7 @@ function ageGroupsCard(settings) {
         'form',
         { class: 'row', onsubmit: addGroup, novalidate: true },
         h('div', { style: { flex: 1 } }, input),
-        h('button', { class: 'btn btn-primary', type: 'submit' }, icon('plus'), 'Add'),
+        h('button', { class: 'btn btn-primary', type: 'submit', 'aria-label': 'Add age group' }, icon('plus'), 'Add'),
       ),
       addError,
     ),
@@ -477,7 +477,7 @@ async function removeGroup(group, groups, usage) {
     await confirmDialog({
       title: `Can't remove ${group} yet`,
       message: blocker,
-      confirmLabel: 'OK',
+      confirmLabel: 'Back to age groups',
       cancelLabel: null,
     });
     return;
@@ -503,6 +503,7 @@ function renameGroup(oldName, groups) {
       return error ? { name: error } : {};
     },
     onSave: ({ name }) => (name === oldName ? true : renameAgeGroup(oldName, name)),
+    saveLabel: 'Rename age group',
     savedMessage: 'Age group renamed',
   });
 }
@@ -719,7 +720,7 @@ async function deleteSetAsideData() {
     title: 'Delete set-aside data?',
     message:
       "This removes the copy of data the app couldn't read. It can't be undone. Your current data isn't affected.",
-    confirmLabel: 'Delete',
+    confirmLabel: 'Delete set-aside data',
     danger: true,
   });
   if (ok) {

@@ -22,7 +22,7 @@ test('age group with only an archived player explains why it cannot be removed',
   await expect(dialog.getByRole('heading')).toHaveText("Can't remove U7 yet");
   await expect(dialog).toContainText('U7 still has 1 archived player.');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'OK' }).click();
+  await dialog.getByRole('button', { name: 'Back to age groups' }).click();
   await expect(row).toBeVisible(); // not removed
 
   // An unused group is removed straight away.
@@ -38,7 +38,7 @@ test('an age group can be renamed to change only its capitalisation (R9)', async
   await page.getByRole('button', { name: 'Rename girls u12' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rename girls u12' });
   await dialog.getByLabel('New name').fill('Girls U12');
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await dialog.getByRole('button', { name: 'Rename age group' }).click();
   await expect(dialog).toHaveCount(0); // saved, no "That age group exists"
   await expect(page.locator('.list-item .title', { hasText: /^Girls U12$/ })).toBeVisible();
 
@@ -46,6 +46,6 @@ test('an age group can be renamed to change only its capitalisation (R9)', async
   await page.getByRole('button', { name: 'Rename Girls U12' }).click();
   const again = page.getByRole('dialog', { name: 'Rename Girls U12' });
   await again.getByLabel('New name').fill('u9');
-  await again.getByRole('button', { name: 'Save' }).click();
+  await again.getByRole('button', { name: 'Rename age group' }).click();
   await expect(again).toContainText('That age group exists');
 });

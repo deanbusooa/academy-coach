@@ -196,7 +196,7 @@ test.describe('reflow: forms and sheets', () => {
     },
     'edit session': async (page) => {
       await go(page, '/sessions/long-session')();
-      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      await page.getByRole('button', { name: /^Edit (player|session) / }).click();
     },
     'add drills picker': async (page) => {
       await go(page, '/sessions/long-session')();

@@ -63,7 +63,12 @@ export function render(container, { id }) {
       ),
       h(
         'button',
-        { class: 'btn btn-sm', dataset: { focusKey: 'edit' }, onclick: () => openPlayerForm(player) },
+        {
+          class: 'btn btn-sm',
+          dataset: { focusKey: 'edit' },
+          'aria-label': `Edit player ${player.name}`, // short visible text, full name (R31)
+          onclick: () => openPlayerForm(player),
+        },
         icon('edit'),
         'Edit',
       ),

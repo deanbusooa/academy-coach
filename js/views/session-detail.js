@@ -62,7 +62,12 @@ export function render(container, { id }) {
       ),
       h(
         'button',
-        { class: 'btn btn-sm', dataset: { focusKey: 'edit' }, onclick: () => openSessionForm(session) },
+        {
+          class: 'btn btn-sm',
+          dataset: { focusKey: 'edit' },
+          'aria-label': `Edit session ${session.title || `${session.ageGroup} training`}`,
+          onclick: () => openSessionForm(session),
+        },
         icon('edit'),
         'Edit',
       ),
@@ -277,7 +282,7 @@ function openDrillPicker(sessionId) {
   const session = store.get('sessions', sessionId);
   const state = { query: '', allAges: false, selected: new Set() };
   const listEl = h('div', { class: 'picker-list' });
-  const addBtn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Add');
+  const addBtn = h('button', { class: 'btn btn-primary', type: 'button' }, 'Add drills');
 
   const refresh = () => {
     const all = store.getAll('drills');
@@ -316,7 +321,7 @@ function openDrillPicker(sessionId) {
     );
   };
   const updateBtn = () => {
-    addBtn.textContent = state.selected.size ? `Add ${plural(state.selected.size, 'drill')}` : 'Add';
+    addBtn.textContent = state.selected.size ? `Add ${plural(state.selected.size, 'drill')}` : 'Add drills';
     addBtn.disabled = !state.selected.size;
   };
 
@@ -365,7 +370,7 @@ function openDrillPicker(sessionId) {
             }),
         },
         icon('plus'),
-        'New drill',
+        'Create drill',
       ),
       h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Cancel'),
       addBtn,

@@ -234,7 +234,7 @@ export function openFormModal(options) {
     onSave,
     onDelete,
     leftAction,
-    saveLabel = 'Save',
+    saveLabel, // default: "Save <recordLabel>" (buttons say what they do, R31)
     savedMessage = 'Saved',
     before,
     after,
@@ -245,6 +245,7 @@ export function openFormModal(options) {
     toFormValues = (record) => record,
     recordLabel = 'record',
   } = options;
+  const saveText = saveLabel || (recordLabel === 'record' ? 'Save' : `Save ${recordLabel}`);
   // current() returning nothing = the record was deleted since the form was
   // offered: never save it back (that would recreate it), and drop any draft.
   const deleted = () => Boolean(current) && !current();
@@ -270,7 +271,16 @@ export function openFormModal(options) {
 
   // Optional footer action on the left. `onDelete` is shorthand for a red Delete button.
   // leftAction: { label, icon, danger, run } — run() may return false to keep the sheet open.
-  const left = leftAction || (onDelete ? { label: 'Delete', icon: 'trash', danger: true, run: onDelete } : null);
+  const left =
+    leftAction ||
+    (onDelete
+      ? {
+          label: recordLabel === 'record' ? 'Delete' : `Delete ${recordLabel}`,
+          icon: 'trash',
+          danger: true,
+          run: onDelete,
+        }
+      : null);
 
   const actions = h(
     'div',
@@ -296,7 +306,7 @@ export function openFormModal(options) {
       'button',
       { type: 'submit', class: 'btn btn-primary', form: submitId, dataset: { role: 'save' } },
       icon('check'),
-      saveLabel,
+      saveText,
     ),
   );
 
@@ -309,7 +319,7 @@ export function openFormModal(options) {
     if (warning.hidden) return;
     warning.hidden = true;
     warningConfirmed = false;
-    saveBtn.replaceChildren(icon('check'), saveLabel);
+    saveBtn.replaceChildren(icon('check'), saveText);
   };
   form.addEventListener('input', clearWarning);
   form.addEventListener('change', clearWarning);

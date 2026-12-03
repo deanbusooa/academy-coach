@@ -38,7 +38,7 @@ test('booking form: responsible adult defaults to the parent, follows the player
   // Shown again when editing.
   await page
     .locator('.booking', { hasText: '05:30' })
-    .getByRole('button', { name: /Edit booking/ })
+    .getByRole('button', { name: /^Edit 1-1/ })
     .click();
   await expect(page.getByRole('dialog').getByLabel('Drop-off / collection')).toHaveValue(
     'Grandad drops off and collects at the car park',

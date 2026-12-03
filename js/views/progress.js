@@ -440,7 +440,7 @@ export function openRatingForm(playerId, rating = null) {
         'button',
         { class: 'btn btn-ghost left', type: 'button', style: { color: 'var(--c-bad)' } },
         icon('trash'),
-        'Delete',
+        'Delete rating',
       )
     : null;
 
@@ -523,7 +523,7 @@ export function openRatingForm(playerId, rating = null) {
     const ok = await confirmDialog({
       title: 'Delete this rating?',
       message: formatDate(rating.date),
-      confirmLabel: 'Delete',
+      confirmLabel: 'Delete rating',
       danger: true,
     });
     if (!ok) return;

@@ -281,7 +281,8 @@ function bookingCard(b, player, settings) {
         class: 'booking-main',
         type: 'button',
         onclick: () => openBookingForm(b),
-        'aria-label': `Edit booking for ${player?.name || 'player'}`,
+        // Contains the visible text (WCAG 2.5.3), so voice control can use what's shown.
+        'aria-label': `Edit 1-1: ${b.startTime}–${endTime(b)}, ${player?.name || 'Unknown player'}, ${[b.focusArea || 'General', b.location].filter(Boolean).join(' · ')}`,
       },
       h('span', { class: 'booking-time' }, `${b.startTime}–${endTime(b)}`),
       h('span', { class: 'booking-player' }, player?.name || 'Unknown player'),
@@ -294,7 +295,9 @@ function bookingCard(b, player, settings) {
         type: 'button',
         'aria-pressed': String(b.paid),
         dataset: { focusKey: `paid-${b.id}` },
-        'aria-label': b.paid ? 'Mark as unpaid' : 'Mark as paid',
+        'aria-label': b.paid
+          ? 'Paid – mark as unpaid'
+          : `Unpaid · ${formatMoney(b.price, settings.currency)} – mark as paid`,
         onclick: () => togglePaid(b),
       },
       b.paid ? icon('check') : null,
@@ -480,11 +483,11 @@ It will be removed completely and no refund is recorded. The ${formatMoney(input
         },
       }
     : {
-        label: 'Delete',
+        label: 'Delete 1-1',
         icon: 'trash',
         danger: true,
         run: async () => {
-          const ok = await confirmDialog({ title: 'Delete this booking?', confirmLabel: 'Delete', danger: true });
+          const ok = await confirmDialog({ title: 'Delete this booking?', confirmLabel: 'Delete 1-1', danger: true });
           if (!ok) return false;
           if (!store.remove('bookings', input.id)) return false;
           toast('Booking deleted');

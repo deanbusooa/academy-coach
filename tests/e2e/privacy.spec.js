@@ -48,7 +48,7 @@ test('set-aside (unreadable) data is shown in Your data and can be deleted (R6)'
   const panel = page.locator('.your-data');
   await expect(panel).toContainText('Set-aside data');
   await panel.getByRole('button', { name: 'Delete set-aside data' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete set-aside data', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Delete set-aside data' })).toHaveCount(0);
   const left = await page.evaluate(
     (key) => Object.keys(localStorage).filter((k) => k.startsWith(`${key}.corrupt-`)),
