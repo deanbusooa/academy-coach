@@ -190,3 +190,73 @@ test('e2e: every spec runs at the fixed clock (imports test/expect from ./fixtur
     .filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes("from '@playwright/test'"));
   eq(direct, []);
 });
+
+// ---------- Colour contrast (WCAG AA), both themes ----------
+
+/** The colour tokens of each theme, read from css/base.css. */
+function themeTokens() {
+  const css = fs.readFileSync(path.join(ROOT, 'css/base.css'), 'utf8');
+  const block = (src) =>
+    Object.fromEntries([...src.matchAll(/(--c-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const light = block(css.match(/:root\s*\{([\s\S]*?)\n\}/)[1]);
+  const darkSrc = css.match(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n {2}\}/)[1];
+  return { light, dark: { ...light, ...block(darkSrc) } };
+}
+
+function hexToRgb(value) {
+  const m = /^#([0-9a-f]{6})$/i.exec(value);
+  if (!m) throw new Error(`not a #rrggbb colour: ${value}`);
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function contrast(a, b) {
+  const lum = (rgb) =>
+    rgb
+      .map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      })
+      .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// [foreground, background, minimum]: every pair the components use.
+const TEXT = 4.5; // normal text
+const UI = 3; // large text, control borders, meaningful icons and chart lines
+const PAIRS = [
+  ...['--c-text', '--c-muted'].flatMap((fg) => ['--c-bg', '--c-surface', '--c-surface-2'].map((bg) => [fg, bg, TEXT])),
+  // Status words and figures: on the page, on cards and on their own tint (badges).
+  ...['ok', 'warn', 'bad'].flatMap((s) =>
+    ['--c-bg', '--c-surface', '--c-surface-2', `--c-${s}-tint`].map((bg) => [`--c-${s}`, bg, TEXT]),
+  ),
+  // Text on filled buttons and markers.
+  ['--c-on-pitch', '--c-pitch', TEXT], // .btn-pitch, avatars, drill numbers, chosen scores
+  ['--c-accent-ink', '--c-accent', TEXT], // .btn-primary, the +
+  ['--c-on-fill', '--c-navy', TEXT], // top bar, toasts, chosen chips (light)
+  ['--c-on-bad', '--c-bad', TEXT], // .btn-danger
+  ['--c-pitch-ink', '--c-pitch-tint', TEXT], // default badge
+  ['--c-pitch-ink', '--c-surface', TEXT], // links and green text
+  ['--c-pitch-ink', '--c-bg', TEXT],
+  // Control boundaries.
+  ['--c-field-border', '--c-surface', UI],
+  ['--c-field-border', '--c-bg', UI],
+  // Chart lines and legend dots.
+  ...[1, 2, 3, 4, 5, 6].map((n) => [`--c-skill-${n}`, '--c-surface', UI]),
+];
+
+test('contrast: every theme token pair meets WCAG AA, light and dark (R27, R28)', () => {
+  const failures = [];
+  for (const [theme, tokens] of Object.entries(themeTokens())) {
+    for (const [fg, bg, min] of PAIRS) {
+      if (!tokens[fg] || !tokens[bg]) {
+        failures.push(`${theme}: missing ${tokens[fg] ? bg : fg}`);
+        continue;
+      }
+      const r = contrast(hexToRgb(tokens[fg]), hexToRgb(tokens[bg]));
+      if (r < min) failures.push(`${theme}: ${fg} on ${bg} ${r.toFixed(2)} < ${min}`);
+    }
+  }
+  eq(failures, []);
+});

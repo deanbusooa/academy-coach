@@ -241,7 +241,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
   font-weight: 700;
   font-size: var(--fs-sm);
 }
@@ -661,7 +661,7 @@
 .score-btn[aria-pressed='true'] {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
 }
 @media (min-width: 560px) {
   .score-row {

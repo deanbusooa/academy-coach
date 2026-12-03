@@ -28,9 +28,9 @@
   --c-muted: #5a6b63;
 
   /* Status */
-  --c-ok: #128a48;
+  --c-ok: #107a40; /* status colours are AA as text on bg, surfaces and their tint */
   --c-ok-tint: #dff4e7;
-  --c-warn: #b86e00;
+  --c-warn: #9c5d00;
   --c-warn-tint: #fff1d6;
   --c-bad: #c62828;
   --c-bad-tint: #fde4e4;
@@ -44,8 +44,11 @@
   --c-skill-6: #00897b;
 
   /* On filled backgrounds (pitch, navy, bad), the dimmed layer behind sheets */
-  --c-on-fill: #ffffff;
-  --c-on-bright: #04140b; /* text on the bright dark-mode pitch */
+  --c-on-fill: #ffffff; /* text on navy */
+  --c-on-pitch: #ffffff; /* text on a --c-pitch fill (buttons, avatars, chosen chips/scores) */
+  --c-on-bad: #ffffff; /* text on a --c-bad fill (.btn-danger) */
+  --c-pitch-ink: #0a5a2e; /* green text: links, default badges */
+  --c-field-border: #74917f; /* input/select/textarea outline: 3:1 on surfaces */
   --c-scrim: rgb(5 15 25 / 55%);
 
   /* Spacing */
@@ -94,6 +97,14 @@
     --c-ok-tint: #10351f;
     --c-warn-tint: #3a2a08;
     --c-bad-tint: #3d1414;
+    /* Dark mode has its own status colours (AA on the dark surfaces and tints). */
+    --c-ok: #17ae5b;
+    --c-warn: #d78000;
+    --c-bad: #e26f6f;
+    --c-on-pitch: #04140b; /* the dark-mode green is bright: dark text on it */
+    --c-on-bad: #1a0606;
+    --c-pitch-ink: #2fb36a;
+    --c-field-border: #3f70a2;
     --c-skill-1: #2fb36a;
     --c-skill-2: #5a9cf0;
     --c-skill-3: #ff7f45;
@@ -151,7 +162,7 @@ p {
   margin: 0 0 var(--s-3);
 }
 a {
-  color: var(--c-pitch);
+  color: var(--c-pitch-ink);
 }
 img,
 svg {

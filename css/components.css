@@ -44,12 +44,12 @@
 .btn-pitch {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
 }
 .btn-danger {
   background: var(--c-bad);
   border-color: var(--c-bad);
-  color: var(--c-on-fill);
+  color: var(--c-on-bad);
 }
 .btn-ghost {
   background: transparent;
@@ -245,7 +245,7 @@
   display: grid;
   place-items: center;
   background: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
   font-weight: 700;
   font-family: var(--font-head);
   font-size: 1.1rem;
@@ -292,12 +292,7 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: var(--c-pitch-tint);
-  color: var(--c-pitch-dark);
-}
-@media (prefers-color-scheme: dark) {
-  .badge {
-    color: var(--c-pitch);
-  }
+  color: var(--c-pitch-ink);
 }
 .badge-ok {
   background: var(--c-ok-tint);
@@ -368,7 +363,7 @@
   .chip[aria-pressed='true'] {
     background: var(--c-pitch);
     border-color: var(--c-pitch);
-    color: var(--c-on-bright);
+    color: var(--c-on-pitch);
   }
 }
 
@@ -423,7 +418,7 @@
   min-width: 0; /* date/time inputs have a wide built-in minimum on iOS */
   min-height: var(--tap);
   padding: var(--s-2) var(--s-3);
-  border: 1.5px solid var(--c-border);
+  border: 1.5px solid var(--c-field-border); /* 3:1: a field must be visible as a field */
   border-radius: var(--r-sm);
   background: var(--c-surface);
   font-size: 16px; /* prevents iOS zoom */
