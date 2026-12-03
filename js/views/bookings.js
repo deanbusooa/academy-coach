@@ -129,6 +129,7 @@ export function render(container, _params, query) {
             { class: 'day-head' },
             h('span', { class: 'day-name' }, formatDayName(d)),
             h('span', { class: 'day-date' }, formatDate(d, { day: 'numeric', month: 'short' })),
+            d === today ? h('span', { class: 'badge day-today' }, 'Today') : null, // not only the colour (R29)
             h(
               'button',
               {
@@ -297,7 +298,8 @@ function bookingCard(b, player, settings) {
         onclick: () => togglePaid(b),
       },
       b.paid ? icon('check') : null,
-      b.paid ? 'Paid' : formatMoney(b.price, settings.currency),
+      // "Unpaid" in words, not only the amber colour (R29).
+      b.paid ? 'Paid' : `Unpaid · ${formatMoney(b.price, settings.currency)}`,
     ),
   );
 }

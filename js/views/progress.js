@@ -6,7 +6,7 @@ import { href } from '../router.js';
 import { icon } from '../ui/icons.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
-import { lineChart } from '../ui/chart.js';
+import { lineChart, markerIcon } from '../ui/chart.js';
 import { round1, plural } from '../utils/format.js';
 import { todayISO, formatDate, formatShortDate } from '../utils/date.js';
 import { sortPlayers } from '../models/players.js';
@@ -262,7 +262,7 @@ function renderPlayer(container, playerId) {
                   draw();
                 },
               },
-              h('span', { class: 'legend-dot' }),
+              h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
               s.label,
             ),
           ),
@@ -416,7 +416,7 @@ export function openRatingForm(playerId, rating = null) {
       h(
         'span',
         { class: 'score-label' },
-        h('span', { class: 'legend-dot', style: { '--dot': s.color } }),
+        h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
         s.label,
         prev[s.key]
           ? h(

@@ -193,7 +193,7 @@ export function render(container, { id }) {
                     h(
                       'span',
                       { class: ['badge', b.paid ? 'badge-ok' : 'badge-warn'] },
-                      b.paid ? 'Paid' : formatMoney(b.price, settings.currency),
+                      b.paid ? 'Paid' : `Unpaid · ${formatMoney(b.price, settings.currency)}`,
                     ),
                   ),
                 ),

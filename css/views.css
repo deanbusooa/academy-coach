@@ -585,13 +585,18 @@
   opacity: 0.45;
   text-decoration: line-through;
 }
-.legend-dot {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--dot, var(--c-pitch));
+/* A skill's colour and marker shape (the chart line's shape), so skills can
+   be told apart without seeing colour (R29). */
+.legend-marker {
+  display: inline-flex;
   flex: none;
+}
+.marker-icon {
+  width: 14px;
+  height: 14px;
+}
+.marker-icon .chart-dot {
+  stroke-width: 0;
 }
 
 .score-grid {

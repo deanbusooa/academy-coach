@@ -5,6 +5,65 @@ import { daysBetween, formatShortDate } from '../utils/date.js';
 
 const PAD = { top: 14, right: 22, bottom: 34, left: 30 };
 
+/** Points of a marker shape of radius r centred on (cx, cy); null = a circle. */
+function markerPoints(shape, cx, cy, r) {
+  const pts = {
+    square: [
+      [-0.85, -0.85],
+      [0.85, -0.85],
+      [0.85, 0.85],
+      [-0.85, 0.85],
+    ],
+    triangle: [
+      [0, -1.1],
+      [1, 0.75],
+      [-1, 0.75],
+    ],
+    'triangle-down': [
+      [0, 1.1],
+      [1, -0.75],
+      [-1, -0.75],
+    ],
+    diamond: [
+      [0, -1.15],
+      [1.15, 0],
+      [0, 1.15],
+      [-1.15, 0],
+    ],
+    plus: [
+      [-0.35, -1.1],
+      [0.35, -1.1],
+      [0.35, -0.35],
+      [1.1, -0.35],
+      [1.1, 0.35],
+      [0.35, 0.35],
+      [0.35, 1.1],
+      [-0.35, 1.1],
+      [-0.35, 0.35],
+      [-1.1, 0.35],
+      [-1.1, -0.35],
+      [-0.35, -0.35],
+    ],
+  }[shape];
+  return pts ? pts.map(([dx, dy]) => `${(cx + dx * r).toFixed(1)},${(cy + dy * r).toFixed(1)}`).join(' ') : null;
+}
+
+/** One data-point marker in the series' shape (colour comes from the series). */
+function marker(shape, cx, cy, r, extra = {}, ...children) {
+  const points = markerPoints(shape, cx, cy, r);
+  const props = { class: 'chart-dot', dataset: { marker: shape || 'circle' }, ...extra };
+  return points ? h('polygon', { ...props, points }, ...children) : h('circle', { ...props, cx, cy, r }, ...children);
+}
+
+/** The marker shape as a small inline icon, for the legend and labels. */
+export function markerIcon(shape) {
+  return h(
+    'svg',
+    { class: 'marker-icon', viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' },
+    marker(shape, 8, 8, 5.5),
+  );
+}
+
 /**
  * @param {Array<{key,label,color,points:Array<{x:string,y:number}>}>} series
  * @param {{ yMin?: number, yMax?: number, hidden?: Set<string>, width?: number }} opts
@@ -55,11 +114,7 @@ export function lineChart(series, { yMin = 1, yMax = 5, hidden = new Set(), widt
         { class: 'chart-series', style: { color: s.color } },
         s.points.length > 1 ? h('polyline', { points: pts, class: 'chart-line' }) : null,
         s.points.map((p) =>
-          h(
-            'circle',
-            { cx: x(p.x), cy: y(p.y), r: 4.5, class: 'chart-dot' },
-            h('title', {}, `${s.label}: ${p.y} (${formatShortDate(p.x)})`),
-          ),
+          marker(s.marker, x(p.x), y(p.y), 4.5, {}, h('title', {}, `${s.label}: ${p.y} (${formatShortDate(p.x)})`)),
         ),
       );
     });
