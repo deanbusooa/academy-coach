@@ -89,6 +89,7 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 ## Conventions
 
 - **ES modules, named exports, kebab-case filenames.** Views export `render(container, params, query)`.
+- **Content-Security-Policy** (meta tag in `index.html`): only the app's own files load or run. No inline `<script>`, `on*=` attributes, `eval`/`new Function`, or `style="…"` attributes; set styles through `h()`'s `style` object (CSSOM is allowed). Anything from another origin (fonts, CDNs, APIs) needs the policy changed on purpose. `tests/e2e/csp.spec.js` walks every screen and fails on any violation; add new screens to it.
 - **No `innerHTML` with user data.** Build DOM with `h(tag, props, ...children)`. Strings become text nodes. (Exception: static SVG paths in `ui/icons.js`.)
 - Native `el.append(x)` / `replaceChildren(x)` turn `null` into the text "null" and arrays into "[object …]". Use `add(el, ...)` from `dom.js` when a child can be null, and spread arrays: `replaceChildren(...list)`.
 - **Dates:** store ISO `YYYY-MM-DD` strings and `HH:MM` times. Parse with `date.parseISO` (local), never `new Date('YYYY-MM-DD')` (UTC, so the day shifts). Weeks start Monday.
