@@ -1,5 +1,5 @@
 // Settings → About shows which build of the app is running.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test('About shows "Development build" when running from the repo', async ({ page }) => {
   await page.goto('/#/settings');

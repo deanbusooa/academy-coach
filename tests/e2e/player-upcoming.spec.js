@@ -1,10 +1,10 @@
 // R12: the player page's "Upcoming 1-1s" uses date AND start time, like the
 // rest of the app, so a 1-1 that finished this morning isn't "upcoming".
-import { test, expect } from '@playwright/test';
+import { test, expect, FIXED_NOW } from './fixtures.js';
 import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 
 test('a 1-1 earlier today is not listed as upcoming on the player page (R12)', async ({ page }) => {
-  const now = new Date();
+  const now = new Date(FIXED_NOW);
   now.setHours(15, 0, 0, 0); // 3 pm today, local time
   await page.clock.setFixedTime(now);
   await loadDemo(page);

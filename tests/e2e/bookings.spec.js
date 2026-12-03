@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, isoDaysFromToday, savedState, STORAGE_KEY } from './helpers.js';
 
 async function openNewBooking(page, { player, date, start }) {

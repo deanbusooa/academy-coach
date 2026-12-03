@@ -1,6 +1,6 @@
 // Encrypted backup round trip, older-backup warning, and undo import.
 import fs from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, trackErrors } from './helpers.js';
 
 const PASS = 'correct horse 1';

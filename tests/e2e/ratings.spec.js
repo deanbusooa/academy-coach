@@ -1,5 +1,5 @@
 // Ratings record only what was observed; previous scores are hints, not data.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, trackErrors } from './helpers.js';
 
 test('new rating starts "Not observed", shows last score as a hint, and saves only what was scored', async ({

@@ -2,7 +2,7 @@
 // 1-1 length and the 1-1 default in 15-minute steps up to 90, drill minutes
 // 1–120. A stored value that isn't in the list is offered as "<n> min
 // (current)" so editing never changes it silently.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
 import { formatDuration, plural } from '../../js/utils/format.js';
 

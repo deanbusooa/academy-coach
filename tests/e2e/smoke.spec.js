@@ -1,5 +1,5 @@
 // The manual testing checklist from CLAUDE.md, automated.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { trackErrors, loadDemo, savedState, isoDaysFromToday } from './helpers.js';
 
 test('coach workflow: roster → session → register → 1-1 → rating → backup round trip', async ({ page }, testInfo) => {

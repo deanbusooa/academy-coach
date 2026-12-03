@@ -1,6 +1,6 @@
 // A strict Content-Security-Policy: only the app's own files run or load.
 // The app must work with it on every screen, and inline script must be blocked.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, trackErrors } from './helpers.js';
 
 /** Every CSP violation the page reports, collected from the first script on. */

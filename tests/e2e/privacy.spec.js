@@ -1,5 +1,5 @@
 // Settings → Your data: what is stored and where, and deleting long-archived players.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, trackErrors, STORAGE_KEY } from './helpers.js';
 
 test('"Your data" panel explains what is stored, where, and how to delete it', async ({ page }) => {

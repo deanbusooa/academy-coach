@@ -183,3 +183,10 @@ test('e2e: never test whatever else is on the port; README names all three proje
   const line = readme.split('\n').find((l) => l.startsWith('npm run test:e2e '));
   assert(/iPhone/.test(line) && /phone/.test(line) && /desktop/.test(line), `README e2e line: ${line}`);
 });
+
+test('e2e: every spec runs at the fixed clock (imports test/expect from ./fixtures.js)', () => {
+  const direct = walk('tests/e2e')
+    .filter((f) => /\.m?js$/.test(f) && !f.endsWith('/fixtures.js'))
+    .filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes("from '@playwright/test'"));
+  eq(direct, []);
+});

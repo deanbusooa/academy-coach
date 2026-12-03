@@ -1,6 +1,6 @@
 // Archiving a player cancels (not deletes) their upcoming 1-1s after confirming;
 // paid ones become refunds to settle. Past bookings are untouched.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, isoDaysFromToday, trackErrors } from './helpers.js';
 
 test('archive cancels upcoming 1-1s, keeps them on record, and tracks refunds', async ({ page }) => {

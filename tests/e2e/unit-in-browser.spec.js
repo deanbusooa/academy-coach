@@ -1,5 +1,5 @@
 // The unit tests also run in a real browser (tests/index.html), not just Node.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test('unit tests pass in the browser runner', async ({ page }, testInfo) => {
   // Once per engine: Chromium (desktop) and WebKit (iphone). `phone` is Chromium again.

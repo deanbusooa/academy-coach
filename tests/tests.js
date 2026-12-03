@@ -1,6 +1,7 @@
 // Unit tests for pure logic: utils, models, store, backup validation.
 // Run in a browser via tests/index.html or with `node tests/run-node.mjs`.
 
+import { FIXED_NOW } from './fixed-clock.js'; // first: a fixed "now" before any app module runs
 import { test, assert, eq, eqFields, memoryStorage } from './harness.js';
 import * as date from '../js/utils/date.js';
 import { formatDuration, initials } from '../js/utils/format.js';
@@ -1684,4 +1685,11 @@ test('actions: sessionsUsingDrill counts the session plans a drill is in (R22)',
   eq(sessionsUsingDrill(a.id), 2);
   eq(sessionsUsingDrill(b.id), 1);
   eq(sessionsUsingDrill('missing'), 0);
+});
+
+test('clock: unit tests run at the fixed "now", not the real date', () => {
+  const p = (n) => String(n).padStart(2, '0');
+  const expected = `${FIXED_NOW.getFullYear()}-${p(FIXED_NOW.getMonth() + 1)}-${p(FIXED_NOW.getDate())}`;
+  eq(date.todayISO(), expected);
+  assert(Math.abs(Date.now() - FIXED_NOW.getTime()) < 60_000, 'Date.now() is the fixed time');
 });

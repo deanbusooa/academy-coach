@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect } from './fixtures.js';
 
 /** Collect uncaught page errors and console errors; assert none at the end of a test. */
 export function trackErrors(page) {

@@ -1,6 +1,6 @@
 // Regression: on phones, export goes through the share sheet (iOS home-screen
 // apps ignore <a download>); on desktop it stays a normal download.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState } from './helpers.js';
 
 // Stand-in for the OS share sheet: records what it was given.

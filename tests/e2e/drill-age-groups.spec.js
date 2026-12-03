@@ -1,6 +1,6 @@
 // R7: a drill tagged with an age group that was since removed from Settings
 // keeps that tag when edited (it used to widen silently to "all ages").
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 
 test('editing a drill keeps a tag for an age group no longer in Settings (R7)', async ({ page }) => {

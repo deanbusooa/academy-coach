@@ -1,5 +1,5 @@
 // Edit form: a paid 1-1 is cancelled (refund due), never deleted; an unpaid one can be deleted.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, isoDaysFromToday, savedState, trackErrors } from './helpers.js';
 
 async function newBooking(page, { date, start, paid }) {

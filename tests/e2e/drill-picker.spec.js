@@ -1,6 +1,6 @@
 // R14: a drill already in the plan can't be picked again (duplicate ids broke
 // the reorder buttons' focus keys).
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { loadDemo, savedState } from './helpers.js';
 
 test("the drill picker won't add a drill that is already in the plan (R14)", async ({ page }) => {

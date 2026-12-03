@@ -1,5 +1,5 @@
 // R3: the browser/Android Back button closes an open sheet instead of changing page.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 import { savedState, trackErrors, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
 
 const back = (page) => page.evaluate(() => history.back());
