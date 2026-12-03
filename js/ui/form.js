@@ -189,6 +189,12 @@ export function refuseDeletedRecord(recordLabel, draftKey) {
  *   the fields edited in this form onto it, so a change made meanwhile (e.g.
  *   archived in another tab) isn't undone by the form's older copy (R23).
  *   Drafts keep only edited fields too, and are laid onto the current record.
+ * toFormValues(record) → the record in the form's shape, for fields edited
+ *   differently from how they're stored (the drill form edits equipment as
+ *   one line per item; it's stored as an array). Applied to `values` and to
+ *   every current() read, so the form starts from, compares with, drafts onto
+ *   and saves over the same shape; normalize() turns it back. Without it the
+ *   stored array reached the textarea as run-together text.
  * recordLabel (e.g. 'player', '1-1 booking'): with current(), if the record
  *   was permanently deleted (e.g. in another tab) the save is refused with
  *   "This <recordLabel> was deleted on another tab — your changes weren't
@@ -217,6 +223,7 @@ export function openFormModal(options) {
     draftKey,
     reopen = () => openFormModal(options),
     current,
+    toFormValues = (record) => record,
     recordLabel = 'record',
   } = options;
   // current() returning nothing = the record was deleted since the form was
@@ -227,8 +234,9 @@ export function openFormModal(options) {
     refuseDeleted();
     return null;
   }
-  // Start from the record as stored now (not a copy the view rendered earlier).
-  const base = current?.() ?? values;
+  // Start from the record as stored now (not a copy the view rendered earlier),
+  // in the form's shape.
+  const base = toFormValues(current?.() ?? values);
   const baseline = buildForm(fields, base).read();
   // A draft kept when Back closed this form earlier (R25) holds only the
   // fields that were edited; lay them onto the current record. It counts as
@@ -295,7 +303,7 @@ export function openFormModal(options) {
       return;
     }
     // Edited fields onto the record as stored right now (R23).
-    const record = normalize({ ...(current?.() ?? base), ...edits() });
+    const record = normalize({ ...(current ? toFormValues(current()) : base), ...edits() });
     if (showErrors(validate(record))) return;
     const w = warn?.(record);
     if (w && !warningConfirmed) {
