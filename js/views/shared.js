@@ -94,6 +94,22 @@ export function playerOptions(players, keepId = null) {
   }));
 }
 
+/**
+ * Options for a minutes picker (a native <select>; iOS shows it as a wheel):
+ * each length as "12 min". A stored value that isn't in the list is added as
+ * "<n> min (current)" (or another `note`), in order, so opening and saving a
+ * form never changes it silently.
+ */
+export function minuteOptions(list, value, note = 'current') {
+  const options = list.map((m) => ({ value: m, label: `${m} min` }));
+  const n = Number(value);
+  if (Number.isFinite(n) && n > 0 && !list.includes(n)) {
+    options.push({ value: n, label: `${n} min (${note})` });
+    options.sort((a, b) => a.value - b.value);
+  }
+  return options;
+}
+
 /** The end of every permanent-delete confirm: what else goes, and that it's final (R11). */
 export const DELETE_ALSO_REMOVES = 'Any undo-import copy and set-aside data are removed too. This cannot be undone.';
 

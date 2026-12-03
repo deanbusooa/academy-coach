@@ -6,9 +6,18 @@ import { openFormModal, confirmDialog } from '../ui/form.js';
 import { toast } from '../ui/toast.js';
 import { icon } from '../ui/icons.js';
 import { formatDuration, plural } from '../utils/format.js';
-import { normalizeDrill, validateDrill, filterDrills, listToLines } from '../models/drills.js';
+import { normalizeDrill, validateDrill, filterDrills, listToLines, DRILL_MINUTES } from '../models/drills.js';
 import { deleteDrill, sessionsUsingDrill } from '../actions.js';
-import { pageHead, emptyState, fab, filterChips, searchBox, rerenderView, ageGroupOptions } from './shared.js';
+import {
+  pageHead,
+  emptyState,
+  fab,
+  filterChips,
+  searchBox,
+  rerenderView,
+  ageGroupOptions,
+  minuteOptions,
+} from './shared.js';
 
 const ui = { query: '', ageGroup: '' };
 
@@ -146,12 +155,14 @@ export function openDrillForm(drill = null, { onSaved } = {}) {
         {
           name: 'durationMin',
           label: 'Minutes',
-          type: 'number',
+          type: 'select', // native picker: a wheel on iOS
+          numeric: true,
+          placeholderOption: false,
           required: true,
-          min: 1,
-          max: 240,
-          step: 1,
-          inputmode: 'numeric',
+          options: minuteOptions(
+            DRILL_MINUTES,
+            drill ? (store.get('drills', drill.id)?.durationMin ?? drill.durationMin) : 15,
+          ),
         },
       ],
       {
