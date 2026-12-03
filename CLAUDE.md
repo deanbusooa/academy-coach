@@ -86,6 +86,19 @@ Any store write re-renders the **whole current view** (scroll position kept). So
 - **Edit forms** pass `current: () => store.get(…)` to `openFormModal`. Saving writes only the fields edited in the form onto the record as stored *now*, so a change made meanwhile (archived in another tab, a field edited elsewhere) isn't undone by the form's older copy. Drafts hold only edited fields for the same reason (review R23). If `current()` returns nothing, the record was permanently deleted meanwhile: the save is refused with "This <`recordLabel`> was deleted on another tab — your changes weren't saved", the form closes and its draft is dropped (opening or resuming it does the same). Pass `recordLabel` ('player', 'drill', 'session', '1-1 booking'). The rating form (`openRatingForm`, built without `openFormModal`) does the same via `refuseDeletedRecord` when its player or rating is gone.
 - Writes return `null`/`false` if saving failed (state rolled back, toast shown by the `store.onSaveError` handler in `app.js`). Check the result before navigating or showing a success toast. `openFormModal`'s `onSave` returns `false` to keep the sheet open.
 
+## UI conventions
+
+- **Pages and sheets scroll vertically only** (WCAG 1.4.10 Reflow): at 320 CSS px nothing may scroll sideways. Fix overflow where it starts, **never with `overflow-x: hidden`**:
+  - Long words, emails and URLs break: `body` sets `overflow-wrap: anywhere` (`.btn` and the nav opt out with `normal`; their labels are short).
+  - Flex/grid children holding text can shrink: `min-width: 0` (`.grow`, inputs). No fixed widths wider than 320px.
+  - Chip rows wrap (`.chips`). Badges wrap within `max-width: 100%`; in list rows a badge (or `.badge-stack`) takes at most 30%.
+  - Rows with several icon buttons: `.list-item.has-actions` with the buttons in one `.row-actions`, so they move to a second line together when the title needs the room.
+  - Paired fields (date + time) sit side by side only from 560px (`.form-row.cols-2`/`.cols-3`); below that they stack.
+  - Don't fit by squeezing: a truncated title keeps a readable width, and the brand never breaks.
+  - Top bar: below **360px** the brand shows only the logo mark (its link keeps the "Academy Coach home" label); from 360px the wordmark appears. The page title shrinks with an ellipsis (`min-width: 0`), so a different font (CI's Linux fonts, other phones) can't push it out. `reflow.spec.js` checks this with an extra-wide letter-spacing.
+- **The only sideways scroller is a deliberate swipe strip**, marked `data-swipe-strip` (the filter chips from `filterChips()`). It scrolls inside itself, never widens the page, and shows it: thin scrollbar and an edge fade; a long chip wraps inside it.
+- `tests/e2e/reflow.spec.js` seeds long names, emails and words, opens every page and sheet at 320 and 375px on all three projects, and fails on any sideways scroll, unmarked scroller or squeezed title. Add new screens and sheets to it.
+
 ## Conventions
 
 - **ES modules, named exports, kebab-case filenames.** Views export `render(container, params, query)`.

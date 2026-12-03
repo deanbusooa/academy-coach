@@ -116,6 +116,10 @@ body {
   color: var(--c-text);
   background: var(--c-bg);
   -webkit-tap-highlight-color: transparent;
+  /* Reflow (WCAG 1.4.10): long words, emails and URLs break instead of
+     widening the page. 'anywhere' (not 'break-word') also lets flex and grid
+     items shrink below the longest word. */
+  overflow-wrap: anywhere;
 }
 
 h1,
@@ -222,12 +226,16 @@ textarea {
   padding: 0 var(--s-4);
   padding-top: env(safe-area-inset-top);
   height: calc(var(--top-h) + env(safe-area-inset-top));
+  min-width: 0; /* never wider than the screen, whatever the font */
   background: var(--c-navy);
   color: #fff;
   border-bottom: 4px solid var(--c-pitch);
 }
 
 .brand {
+  flex: none; /* the page title shrinks (ellipsis), never the brand */
+  white-space: nowrap;
+  overflow-wrap: normal;
   display: flex;
   align-items: center;
   gap: var(--s-2);
@@ -248,7 +256,20 @@ textarea {
   color: var(--c-accent);
 }
 
+/* Below 360px the brand is the logo mark only (the link keeps its
+   "Academy Coach home" label), so the page title has room with any font. */
+.brand > span {
+  display: none;
+}
+@media (min-width: 360px) {
+  .brand > span {
+    display: inline;
+  }
+}
+
 .topbar-title {
+  flex: 0 1 auto;
+  min-width: 0; /* shrinks and truncates with an ellipsis instead of overflowing */
   margin: 0 0 0 auto;
   font-size: 1.1rem;
   text-transform: uppercase;
@@ -282,6 +303,7 @@ textarea {
 }
 
 .nav a {
+  overflow-wrap: normal;
   display: flex;
   flex-direction: column;
   align-items: center;

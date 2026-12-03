@@ -141,7 +141,7 @@ function sessionRow(s, { drills, players, today }) {
     ),
     h(
       'div',
-      { class: 'row', style: { flexDirection: 'column', alignItems: 'flex-end', gap: '4px' } },
+      { class: 'badge-stack' },
       h('span', { class: 'badge' }, s.ageGroup),
       marked ? h('span', { class: 'badge badge-ok' }, `${sum.present + sum.late}/${sum.total}`) : null,
     ),
