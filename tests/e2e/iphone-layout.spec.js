@@ -73,3 +73,144 @@ test.describe('1. date/time inputs', () => {
     });
   }
 });
+
+// ---------- 2. Safe areas (notch / Dynamic Island / home indicator) ----------
+
+/** Pretend to be an iPhone with these insets (the CSS reads them via --safe-*). */
+async function fakeInsets(page, insets) {
+  const apply = (ins) => {
+    for (const [side, px] of Object.entries(ins))
+      document.documentElement.style.setProperty(`--safe-${side}`, `${px}px`);
+  };
+  await page.addInitScript(apply, insets); // survives a reload (goto to the same URL reloads)
+  await page.evaluate(apply, insets);
+  // Let the browser restyle before anything is measured.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
+/**
+ * Elements whose box crosses into an inset. A plain selector is checked left
+ * and right only (it may be scrolled out of view vertically); prefix it with
+ * "fixed:" to check all four sides (things pinned to the screen).
+ */
+function intoInsets(page, selectors, ins) {
+  return page.evaluate(
+    ({ selectors: sel, ins: i }) => {
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      const bad = [];
+      for (const raw of sel) {
+        const fixed = raw.startsWith('fixed:');
+        const s = fixed ? raw.slice(6) : raw;
+        const els = [...document.querySelectorAll(s)].filter((el) => el.getClientRects().length);
+        if (!els.length) bad.push(`${s}: not found`);
+        for (const el of els) {
+          const r = el.getBoundingClientRect();
+          const out = [];
+          if (r.left < i.left - 0.5) out.push(`left ${Math.round(r.left)} < ${i.left}`);
+          if (r.right > vw - i.right + 0.5) out.push(`right ${Math.round(r.right)} > ${vw - i.right}`);
+          if (fixed && r.top < i.top - 0.5) out.push(`top ${Math.round(r.top)} < ${i.top}`);
+          if (fixed && r.bottom > vh - i.bottom + 0.5) out.push(`bottom ${Math.round(r.bottom)} > ${vh - i.bottom}`);
+          if (out.length) bad.push(`${s}: ${out.join(', ')}`);
+        }
+      }
+      if (bad.length) {
+        const root = getComputedStyle(document.documentElement);
+        bad.push(
+          `(insets seen: ${['top', 'right', 'bottom', 'left'].map((k) => root.getPropertyValue(`--safe-${k}`)).join(' ')}; ${location.hash})`,
+        );
+      }
+      return bad;
+    },
+    { selectors, ins },
+  );
+}
+
+test.describe('2. safe areas', () => {
+  // Measure where things come to rest, not mid slide-up (the app honours reduced motion).
+  test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+  test('viewport-fit=cover is set, so the insets apply', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.locator('meta[name="viewport"]').getAttribute('content')).toContain('viewport-fit=cover');
+  });
+
+  test('landscape: rail, top bar, content, + button, sheet and its buttons clear the notch', async ({ page }) => {
+    const ins = { top: 0, right: 47, bottom: 21, left: 47 }; // iPhone 14, landscape
+    await page.setViewportSize(LANDSCAPE);
+    await loadDemo(page);
+    await page.goto('/#/players');
+    await fakeInsets(page, ins);
+    await expect.soft
+      .poll(
+        () =>
+          intoInsets(
+            page,
+            ['fixed:.nav a', 'fixed:.brand', 'fixed:.topbar-title', '.page-head', '.list-item', 'fixed:.fab'],
+            ins,
+          ),
+        { message: 'page', timeout: 3000 },
+      )
+      .toEqual([]);
+
+    await page.getByRole('button', { name: 'Add player', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.soft
+      .poll(() => intoInsets(page, ['fixed:.modal', '.modal .input', 'fixed:.modal .form-actions .btn'], ins), {
+        message: 'sheet',
+        timeout: 3000,
+      })
+      .toEqual([]);
+  });
+
+  test('portrait: bottom tabs above the home indicator, top bar below the island, sheet buttons clear', async ({
+    page,
+  }) => {
+    const ins = { top: 47, right: 0, bottom: 34, left: 0 };
+    await page.setViewportSize({ width: 390, height: 664 });
+    await loadDemo(page);
+    await page.goto('/#/players');
+    await fakeInsets(page, ins);
+    await expect.soft
+      .poll(() => intoInsets(page, ['fixed:.nav a', 'fixed:.brand', 'fixed:.fab'], ins), {
+        message: 'page',
+        timeout: 3000,
+      })
+      .toEqual([]);
+    await page.getByRole('button', { name: 'Add player', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.soft
+      .poll(() => intoInsets(page, ['fixed:.modal .form-actions .btn'], ins), { message: 'sheet', timeout: 3000 })
+      .toEqual([]);
+  });
+
+  test('landscape: toasts and the blocked banner clear the notch', async ({ page, context }) => {
+    const ins = { top: 0, right: 47, bottom: 21, left: 47 };
+    await page.setViewportSize(LANDSCAPE);
+    await loadDemo(page);
+    await page.goto('/#/players');
+    await fakeInsets(page, ins);
+    // A toast: "Draft kept" after Back closes a changed form.
+    await page.getByRole('button', { name: 'Add player', exact: true }).click();
+    await page.getByRole('dialog').getByLabel('Full name').fill('Toast Test');
+    await page.evaluate(() => history.back());
+    await expect(page.locator('.toast').first()).toBeVisible();
+    await expect.soft
+      .poll(() => intoInsets(page, ['fixed:.toast'], ins), { message: 'toast', timeout: 3000 })
+      .toEqual([]);
+
+    // The banner: data saved by a newer app version in another tab.
+    const other = await context.newPage();
+    await other.goto('/#/drills');
+    await other.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('academyCoach.v1'));
+      s.schemaVersion = 99;
+      localStorage.setItem('academyCoach.v1', JSON.stringify(s));
+    });
+    await other.close();
+    await expect(page.locator('.blocked-banner')).toBeVisible();
+    await expect.soft
+      .poll(() => intoInsets(page, ['fixed:.blocked-banner > *'], ins), { message: 'banner content', timeout: 3000 })
+      .toEqual([]);
+  });
+});
