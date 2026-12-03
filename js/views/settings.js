@@ -3,7 +3,7 @@
 import * as store from '../store.js';
 import { h, add, setTitle } from '../utils/dom.js';
 import { icon } from '../ui/icons.js';
-import { buildForm, openFormModal } from '../ui/form.js';
+import { buildForm, openFormModal, setFieldError } from '../ui/form.js';
 import { confirmDialog, openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { CURRENCIES, plural } from '../utils/format.js';
@@ -167,9 +167,12 @@ function countsSummary(counts) {
   ].join(', ');
 }
 
+/** A passphrase input with its own error line underneath (R30). */
 function passwordField(label, id, autocomplete) {
   const input = h('input', { class: 'input', type: 'password', id, autocomplete, minlength: MIN_PASSPHRASE });
-  return { input, field: h('div', { class: 'field' }, h('label', { for: id }, label), input) };
+  const error = h('span', { class: 'error', hidden: true, role: 'alert' });
+  const showError = (message) => setFieldError(input, error, message);
+  return { input, showError, field: h('div', { class: 'field' }, h('label', { for: id }, label), input, error) };
 }
 
 /**
@@ -184,7 +187,7 @@ function openEncryptedExport() {
     role: 'alert',
     hidden: true,
     style: { color: 'var(--c-bad)', fontWeight: 600 },
-  });
+  }); // only for a failure to encrypt; field errors sit under their field
   const status = h('p', { class: 'muted', role: 'status' });
   const encryptBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('lock'), 'Encrypt');
   const saveBtn = h(
@@ -229,12 +232,12 @@ function openEncryptedExport() {
 
   encryptBtn.addEventListener('click', async () => {
     const p = pass.input.value;
-    let msg = '';
-    if (p.length < MIN_PASSPHRASE) msg = `Use at least ${MIN_PASSPHRASE} characters.`;
-    else if (p !== again.input.value) msg = 'The passphrases do not match.';
-    if (msg) {
-      error.textContent = msg;
-      error.hidden = false;
+    const tooShort = p.length < MIN_PASSPHRASE ? `Use at least ${MIN_PASSPHRASE} characters.` : '';
+    const mismatch = !tooShort && p !== again.input.value ? 'The passphrases do not match.' : '';
+    pass.showError(tooShort);
+    again.showError(mismatch);
+    if (tooShort || mismatch) {
+      (tooShort ? pass : again).input.focus();
       return;
     }
     error.hidden = true;
@@ -270,12 +273,6 @@ function decryptWithPrompt(wrapper) {
   return new Promise((resolve) => {
     let result = null;
     const pass = passwordField('Passphrase', 'import-pass', 'current-password');
-    const error = h('p', {
-      class: 'error',
-      role: 'alert',
-      hidden: true,
-      style: { color: 'var(--c-bad)', fontWeight: 600 },
-    });
     const unlock = h(
       'button',
       { class: 'btn btn-primary', type: 'submit', form: 'unlock-form' },
@@ -288,7 +285,6 @@ function decryptWithPrompt(wrapper) {
       { id: 'unlock-form', class: 'form' },
       h('p', {}, `This backup is encrypted${exported}. Enter its passphrase.`),
       pass.field,
-      error,
     );
     const m = openModal({
       title: 'Encrypted backup',
@@ -308,8 +304,7 @@ function decryptWithPrompt(wrapper) {
         result = await decryptBackup(wrapper, pass.input.value);
         m.close();
       } catch (err) {
-        error.textContent = err.message;
-        error.hidden = false;
+        pass.showError(err.message);
         pass.input.select();
       } finally {
         unlock.disabled = false;
@@ -385,13 +380,15 @@ function ageGroupsCard(settings) {
     'aria-label': 'New age group',
     maxlength: 24,
   });
+  const addError = h('span', { class: 'error', hidden: true, role: 'alert' });
+  input.addEventListener('input', () => setFieldError(input, addError, ''));
   const addGroup = (e) => {
     e.preventDefault();
     const name = input.value.trim();
-    if (!name) return;
-    const error = ageGroupNameError(name, settings.ageGroups);
+    const error = ageGroupNameError(name, settings.ageGroups); // by the field, not a toast (R30)
+    setFieldError(input, addError, error);
     if (error) {
-      toast(error, { type: 'error' });
+      input.focus();
       return;
     }
     if (store.updateSettings({ ageGroups: [...settings.ageGroups, name] })) toast(`Added ${name}`);
@@ -461,10 +458,15 @@ function ageGroupsCard(settings) {
       }),
     ),
     h(
-      'form',
-      { class: 'row', style: { marginTop: 'var(--s-3)' }, onsubmit: addGroup },
-      h('div', { style: { flex: 1 } }, input),
-      h('button', { class: 'btn btn-primary', type: 'submit' }, icon('plus'), 'Add'),
+      'div',
+      { class: 'field add-group', style: { marginTop: 'var(--s-3)' } },
+      h(
+        'form',
+        { class: 'row', onsubmit: addGroup, novalidate: true },
+        h('div', { style: { flex: 1 } }, input),
+        h('button', { class: 'btn btn-primary', type: 'submit' }, icon('plus'), 'Add'),
+      ),
+      addError,
     ),
   );
 }

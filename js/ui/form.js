@@ -105,6 +105,25 @@ function fieldEl(f, values) {
   );
 }
 
+let errorSeq = 0;
+/**
+ * Show (or, with no message, clear) the error for one field, next to it (R30):
+ * the message element gets an id, and the control aria-invalid="true" plus
+ * aria-describedby pointing at the message, so screen readers announce it.
+ */
+export function setFieldError(control, messageEl, message) {
+  if (!messageEl.id) messageEl.id = `field-error-${++errorSeq}`;
+  messageEl.textContent = message || '';
+  messageEl.hidden = !message;
+  const ids = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== messageEl.id);
+  if (message) {
+    control.setAttribute('aria-invalid', 'true');
+    ids.push(messageEl.id);
+  } else control.removeAttribute('aria-invalid');
+  if (ids.length) control.setAttribute('aria-describedby', ids.join(' '));
+  else control.removeAttribute('aria-describedby');
+}
+
 /** @returns {{ form: HTMLFormElement, read: () => object, showErrors: (errors) => boolean }} */
 export function buildForm(fields, values = {}) {
   const form = h(
@@ -147,10 +166,9 @@ export function buildForm(fields, values = {}) {
     let firstBad = null;
     for (const fieldWrap of form.querySelectorAll('[data-field]')) {
       const msg = errors[fieldWrap.dataset.field];
-      const errEl = fieldWrap.querySelector('.error');
+      const control = fieldWrap.querySelector('input, select, textarea, [data-chips]');
       fieldWrap.classList.toggle('invalid', Boolean(msg));
-      errEl.hidden = !msg;
-      errEl.textContent = msg || '';
+      setFieldError(control, fieldWrap.querySelector('.error'), msg);
       if (msg && !firstBad) firstBad = fieldWrap;
     }
     if (firstBad) {

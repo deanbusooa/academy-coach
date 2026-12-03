@@ -19,7 +19,7 @@ test('encrypted export → import with passphrase (wrong then right) → older-b
   await dialog.getByLabel('Passphrase', { exact: true }).fill(PASS);
   await dialog.getByLabel('Repeat passphrase').fill('something else');
   await dialog.getByRole('button', { name: 'Encrypt' }).click();
-  await expect(dialog.locator('.error')).toHaveText('The passphrases do not match.');
+  await expect(dialog.locator('.error:not([hidden])')).toHaveText('The passphrases do not match.');
   await dialog.getByLabel('Repeat passphrase').fill(PASS);
   await dialog.getByRole('button', { name: 'Encrypt' }).click();
   await expect(dialog).toContainText('Encrypted. Now save the file.');
@@ -50,7 +50,7 @@ test('encrypted export → import with passphrase (wrong then right) → older-b
   await expect(dialog).toContainText('This backup is encrypted');
   await dialog.getByLabel('Passphrase').fill('not the passphrase');
   await dialog.getByRole('button', { name: 'Unlock' }).click();
-  await expect(dialog.locator('.error')).toHaveText('Wrong passphrase, or the file is damaged.');
+  await expect(dialog.locator('.error:not([hidden])')).toHaveText('Wrong passphrase, or the file is damaged.');
   await dialog.getByLabel('Passphrase').fill(PASS);
   await dialog.getByRole('button', { name: 'Unlock' }).click();
 
