@@ -116,6 +116,10 @@ body {
   color: var(--c-text);
   background: var(--c-bg);
   -webkit-tap-highlight-color: transparent;
+  /* Reflow (WCAG 1.4.10): long words, emails and URLs break instead of
+     widening the page. 'anywhere' (not 'break-word') also lets flex and grid
+     items shrink below the longest word. */
+  overflow-wrap: anywhere;
 }
 
 h1,
@@ -228,6 +232,9 @@ textarea {
 }
 
 .brand {
+  flex: none; /* the page title shrinks (ellipsis), never the brand */
+  white-space: nowrap;
+  overflow-wrap: normal;
   display: flex;
   align-items: center;
   gap: var(--s-2);
@@ -282,6 +289,7 @@ textarea {
 }
 
 .nav a {
+  overflow-wrap: normal;
   display: flex;
   flex-direction: column;
   align-items: center;
