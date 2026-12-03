@@ -258,3 +258,71 @@ test.describe('3. the + button never covers content', () => {
     });
   }
 });
+
+// ---------- 4. Labels never break mid-word ----------
+
+/** Words in matching elements that the browser split across two lines. */
+function brokenWords(page, selector) {
+  return page.evaluate((sel) => {
+    const out = [];
+    for (const el of document.querySelectorAll(sel)) {
+      if (!el.getClientRects().length) continue;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const m of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, m.index);
+          range.setEnd(node, m.index + m[0].length);
+          const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+          if (lines.size > 1) out.push(`${sel}: "${m[0]}" split over ${lines.size} lines`);
+        }
+      }
+    }
+    return out;
+  }, selector);
+}
+
+test.describe('4. labels never break mid-word', () => {
+  test('player page stat labels, at every phone width, with a wider font too', async ({ page }) => {
+    await loadDemo(page);
+    const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
+    for (const wide of [false, true])
+      for (const size of [
+        { width: 320, height: 700 },
+        { width: 375, height: 700 },
+        { width: 390, height: 844 },
+        { width: 430, height: 932 },
+        LANDSCAPE,
+      ]) {
+        await page.setViewportSize(size);
+        await page.goto(`/#/players/${leo.id}`);
+        await expect(page.locator('.stat .label').first()).toBeVisible();
+        // The iPhone's system font is wider than the test browsers' fonts:
+        // widen ours (CSSOM; the CSP blocks an injected <style>).
+        if (wide)
+          await page.evaluate(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync('.stat .label { letter-spacing: 0.14em !important; }');
+            document.adoptedStyleSheets = [sheet];
+          });
+        expect.soft(await brokenWords(page, '.stat .label'), `${size.width}px${wide ? ', wide font' : ''}`).toEqual([]);
+      }
+  });
+
+  test('form labels and section labels', async ({ page }) => {
+    await loadDemo(page);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto('/#/bookings');
+      await page.reload();
+      await page.getByRole('button', { name: 'Add booking', exact: true }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect.soft(await brokenWords(page, '.modal .field > .label, .modal label'), `1-1 form ${width}px`).toEqual([]);
+      await page.goto('/#/settings');
+      await page.reload();
+      expect
+        .soft(await brokenWords(page, '.section-label, .field > .label, .kv dt'), `settings ${width}px`)
+        .toEqual([]);
+    }
+  });
+});

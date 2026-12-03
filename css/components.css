@@ -693,7 +693,8 @@ input[type='time']::-webkit-date-and-time-value {
 /* ---------- Stats ---------- */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  /* Two per row on phones: wide enough that labels like ATTENDANCE fit whole. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--s-3);
   margin-bottom: var(--s-4);
 }
@@ -709,6 +710,16 @@ input[type='time']::-webkit-date-and-time-value {
   font-size: 1.7rem;
   font-weight: 700;
   line-height: 1.1;
+}
+/* UI labels wrap between words only, never mid-word ("ATTENDANC E" on an
+   iPhone). The body's overflow-wrap: anywhere is for user data. */
+.stat .label,
+.field > .label,
+.section-label,
+.kv dt {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 .stat .label {
   font-size: 0.75rem;
