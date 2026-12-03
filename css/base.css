@@ -4,6 +4,12 @@
    ========================================================================== */
 
 :root {
+  /* Safe areas (notch, Dynamic Island, home indicator; viewport-fit=cover).
+     All four, portrait and landscape. Use these, never env() directly. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   /* Brand */
   --c-pitch: #0f7b3f;
   --c-pitch-dark: #0a5a2e;
@@ -67,6 +73,7 @@
   --fs-xl: 1.6rem;
 
   --tap: 44px;
+  --fab-size: 58px;
   --nav-h: 64px;
   --top-h: 56px;
 
@@ -223,9 +230,9 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: 0 var(--s-4);
-  padding-top: env(safe-area-inset-top);
-  height: calc(var(--top-h) + env(safe-area-inset-top));
+  padding: 0 max(var(--s-4), var(--safe-right)) 0 max(var(--s-4), var(--safe-left));
+  padding-top: var(--safe-top);
+  height: calc(var(--top-h) + var(--safe-top));
   min-width: 0; /* never wider than the screen, whatever the font */
   background: var(--c-navy);
   color: #fff;
@@ -280,8 +287,8 @@ textarea {
 }
 
 .view {
-  padding: var(--s-4);
-  padding-bottom: calc(var(--nav-h) + var(--s-6) + env(safe-area-inset-bottom));
+  padding: var(--s-4) max(var(--s-4), var(--safe-right)) var(--s-4) max(var(--s-4), var(--safe-left));
+  padding-bottom: calc(var(--nav-h) + var(--s-6) + var(--safe-bottom));
   max-width: 1100px;
   width: 100%;
   min-width: 0;
@@ -296,8 +303,8 @@ textarea {
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: var(--c-navy);
   border-top: 1px solid var(--c-navy-2);
 }
@@ -329,7 +336,8 @@ textarea {
 /* Side nav on tablet/desktop */
 @media (min-width: 768px) {
   .app {
-    grid-template-columns: 200px minmax(0, 1fr);
+    /* The rail grows by the left inset so its links clear the notch. */
+    grid-template-columns: calc(200px + var(--safe-left)) minmax(0, 1fr);
     grid-template-rows: var(--top-h) 1fr;
   }
   .topbar {
@@ -343,7 +351,7 @@ textarea {
     display: flex;
     flex-direction: column;
     gap: var(--s-1);
-    padding: var(--s-4) var(--s-2);
+    padding: var(--s-4) var(--s-2) max(var(--s-4), var(--safe-bottom)) max(var(--s-2), var(--safe-left));
     border-top: 0;
   }
   .nav a {
@@ -359,7 +367,6 @@ textarea {
     box-shadow: inset 4px 0 0 var(--c-accent);
   }
   .view {
-    padding: var(--s-5);
-    padding-bottom: var(--s-6);
+    padding: var(--s-5) max(var(--s-5), var(--safe-right)) calc(var(--s-6) + var(--safe-bottom)) var(--s-5);
   }
 }

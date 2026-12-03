@@ -35,8 +35,9 @@ import {
   refundsDueTotal,
   defaultResponsibleAdult,
   clashWarning,
+  BOOKING_LENGTHS,
 } from '../models/bookings.js';
-import { pageHead, emptyState, fab, playerOptions } from './shared.js';
+import { pageHead, emptyState, fab, playerOptions, minuteOptions } from './shared.js';
 import { cancelBookingById } from '../actions.js';
 
 // Archived players can't be booked; say so rather than "add a player" (R13).
@@ -351,11 +352,17 @@ export function openBookingForm(input = {}) {
         {
           name: 'durationMin',
           label: 'Minutes',
-          type: 'number',
-          min: 5,
-          step: 5,
-          inputmode: 'numeric',
+          type: 'select', // native picker: a wheel on iOS
+          numeric: true,
+          placeholderOption: false,
           required: true,
+          // An edited 1-1 keeps a length that isn't in the list; a new one
+          // shows the default setting even if it's an old odd value.
+          options: minuteOptions(
+            BOOKING_LENGTHS,
+            isEdit ? (store.get('bookings', input.id)?.durationMin ?? values.durationMin) : values.durationMin,
+            isEdit ? 'current' : 'default',
+          ),
         },
       ],
       [

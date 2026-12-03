@@ -2,6 +2,9 @@
 
 import { isISODate, isTime, timeToMinutes, minutesToTime, addDays, compareISO } from '../utils/date.js';
 
+/** 1-1 lengths offered in the picker (minutes). The default setting is one of these. */
+export const BOOKING_LENGTHS = [15, 30, 45, 60, 75, 90];
+
 export const FOCUS_AREAS = [
   'Dribbling',
   'Passing',

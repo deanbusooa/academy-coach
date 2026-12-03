@@ -46,7 +46,7 @@ test('edit drill shows one item per line, and saving Minutes only keeps both lis
   await expect(form.getByLabel('Equipment')).toHaveValue(EQUIPMENT.join('\n'));
   await expect(form.getByLabel('Coaching points')).toHaveValue(POINTS.join('\n'));
 
-  await form.getByLabel('Minutes').fill('20');
+  await form.getByLabel('Minutes').selectOption('20');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form).toHaveCount(0);
 
@@ -86,7 +86,7 @@ test('an unchanged drill form is not dirty: Cancel closes without asking', async
 test('a drill draft (Back, then Resume) keeps the lines and saves the lists intact', async ({ page }) => {
   await seedDrill(page);
   let form = await openEdit(page);
-  await form.getByLabel('Minutes').fill('25');
+  await form.getByLabel('Minutes').selectOption('25');
   await page.evaluate(() => history.back()); // Back keeps a draft
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

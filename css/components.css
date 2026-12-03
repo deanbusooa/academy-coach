@@ -71,11 +71,11 @@
 /* Floating action button (mobile) */
 .fab {
   position: fixed;
-  right: var(--s-4);
-  bottom: calc(var(--nav-h) + var(--s-4) + env(safe-area-inset-bottom));
+  right: max(var(--s-4), var(--safe-right));
+  bottom: calc(var(--nav-h) + var(--s-4) + var(--safe-bottom));
   z-index: 25;
-  width: 58px;
-  height: 58px;
+  width: var(--fab-size);
+  height: var(--fab-size);
   border-radius: 50%;
   border: 0;
   background: var(--c-accent);
@@ -89,10 +89,16 @@
   width: 28px;
   height: 28px;
 }
+/* Room at the end of a page with a + button (see fab() in views/shared.js):
+   with the page's own bottom padding, the last row scrolls clear of the +,
+   the tabs and the home indicator. */
+.fab-spacer {
+  height: calc(var(--fab-size) + var(--s-4));
+}
 @media (min-width: 768px) {
   .fab {
-    bottom: var(--s-5);
-    right: var(--s-5);
+    bottom: calc(var(--s-5) + var(--safe-bottom));
+    right: max(var(--s-5), var(--safe-right));
   }
 }
 
@@ -375,6 +381,12 @@
   display: grid;
   gap: var(--s-3);
 }
+/* Grid/flex children may shrink below a control's built-in minimum width. */
+.form,
+.form-row > *,
+.field {
+  min-width: 0;
+}
 @media (min-width: 560px) {
   .form-row.cols-2 {
     grid-template-columns: 1fr 1fr;
@@ -419,6 +431,26 @@
 .textarea {
   min-height: 96px;
   resize: vertical;
+}
+/* Native date/time controls: iOS gives them a wide built-in minimum width, so
+   they widened every form and made it pan sideways (real iPhone, portrait and
+   landscape). Plain blocks that fill their field; tapping still opens the
+   native picker. */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: left;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
+  text-align: left; /* iOS centres it once appearance is none */
 }
 .input:focus,
 .select:focus,
@@ -495,37 +527,40 @@
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   box-shadow: var(--shadow-2);
   animation: slide-up 0.2s ease;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 .modal-head {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-3) max(var(--s-4), var(--safe-right)) var(--s-3) max(var(--s-4), var(--safe-left));
   border-bottom: 1px solid var(--c-border);
 }
 .modal-head h3 {
   margin: 0;
   flex: 1;
 }
+/* Sheet rows clear the side insets (a phone sheet is full width in landscape). */
 .modal-body {
-  padding: var(--s-4);
+  padding: var(--s-4) max(var(--s-4), var(--safe-right)) var(--s-4) max(var(--s-4), var(--safe-left));
   overflow-y: auto;
 }
 .modal-foot {
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-3) max(var(--s-4), var(--safe-right)) var(--s-3) max(var(--s-4), var(--safe-left));
   border-top: 1px solid var(--c-border);
 }
 
 @media (min-width: 640px) {
   .modal-backdrop {
     align-items: center;
-    padding: var(--s-4);
+    padding: max(var(--s-4), var(--safe-top)) max(var(--s-4), var(--safe-right)) max(var(--s-4), var(--safe-bottom))
+      max(var(--s-4), var(--safe-left));
   }
   .modal {
     max-width: 560px;
     border-radius: var(--r-lg);
-    max-height: 86dvh;
+    max-height: min(86dvh, 100%); /* inside the backdrop's safe padding */
+    padding-bottom: 0; /* the backdrop already keeps it off the home indicator */
   }
 }
 
@@ -544,14 +579,14 @@
 /* ---------- Toast ---------- */
 .toast-root {
   position: fixed;
-  left: 50%;
-  bottom: calc(var(--nav-h) + var(--s-5) + env(safe-area-inset-bottom));
+  left: calc(50% + (var(--safe-left) - var(--safe-right)) / 2); /* centred between the insets */
+  bottom: calc(var(--nav-h) + var(--s-5) + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 200;
   display: grid;
   gap: var(--s-2);
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 32px - var(--safe-left) - var(--safe-right));
 }
 .toast {
   background: var(--c-navy);
@@ -623,7 +658,8 @@
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--s-4) var(--s-2);
+  padding: calc(var(--s-2) + var(--safe-top)) max(var(--s-4), var(--safe-right)) var(--s-2)
+    max(var(--s-4), var(--safe-left));
   background: var(--c-navy);
   color: var(--c-on-fill);
   font-weight: 600;
@@ -655,7 +691,8 @@
 /* ---------- Stats ---------- */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  /* Two per row on phones: wide enough that labels like ATTENDANCE fit whole. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--s-3);
   margin-bottom: var(--s-4);
 }
@@ -671,6 +708,16 @@
   font-size: 1.7rem;
   font-weight: 700;
   line-height: 1.1;
+}
+/* UI labels wrap between words only, never mid-word ("ATTENDANC E" on an
+   iPhone). The body's overflow-wrap: anywhere is for user data. */
+.stat .label,
+.field > .label,
+.section-label,
+.kv dt {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
 }
 .stat .label {
   font-size: 0.75rem;

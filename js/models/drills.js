@@ -1,5 +1,8 @@
 // Drill library domain logic. Pure functions.
 
+/** Drill lengths offered in the picker: every minute from 1 to 120. */
+export const DRILL_MINUTES = Array.from({ length: 120 }, (_, i) => i + 1);
+
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
 
 /** Turn multi-line textarea text (or an array) into a clean list. */

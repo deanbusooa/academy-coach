@@ -135,7 +135,8 @@ export function buildForm(fields, values = {}) {
       const el = form.elements[f.name];
       if (!el) continue;
       if (f.type === 'checkbox') out[f.name] = el.checked;
-      else if (f.type === 'number') out[f.name] = el.value === '' ? '' : Number(el.value);
+      // numeric: a <select> of numbers (e.g. a minutes picker) reads back as a number.
+      else if (f.type === 'number' || f.numeric) out[f.name] = el.value === '' ? '' : Number(el.value);
       else out[f.name] = el.value;
     }
     return out;

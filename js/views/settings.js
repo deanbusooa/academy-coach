@@ -23,7 +23,8 @@ import {
   MIN_PASSPHRASE,
 } from '../backup.js';
 import { loadDemoData } from '../demo.js';
-import { pageHead, rerenderView, DELETE_ALSO_REMOVES } from './shared.js';
+import { pageHead, rerenderView, DELETE_ALSO_REMOVES, minuteOptions } from './shared.js';
+import { BOOKING_LENGTHS } from '../models/bookings.js';
 import { APP_VERSION } from '../version.js';
 
 export function render(container) {
@@ -521,10 +522,10 @@ function preferencesCard(settings) {
         {
           name: 'defaultDuration',
           label: '1-1 default minutes',
-          type: 'number',
-          min: 5,
-          step: 5,
-          inputmode: 'numeric',
+          type: 'select', // native picker: a wheel on iOS
+          numeric: true,
+          placeholderOption: false,
+          options: minuteOptions(BOOKING_LENGTHS, settings.defaultDuration),
         },
       ],
     ],

@@ -17,12 +17,23 @@ export function emptyState({ iconName = 'ball', text, action }) {
   return h('div', { class: 'empty' }, icon(iconName), h('p', {}, text), action || null);
 }
 
+/**
+ * The floating + button, plus an empty spacer that reserves room at the end of
+ * the page so the last row (and its badge) can scroll clear of the +. Append it
+ * last. A spacer rather than `.view:has(> .fab)`: :has() needs iOS 15.4+ and
+ * didn't apply in CI's WebKit.
+ */
 export function fab(label, onclick) {
-  return h(
-    'button',
-    { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } },
-    icon('plus'),
+  const parts = document.createDocumentFragment();
+  parts.append(
+    h('div', { class: 'fab-spacer', 'aria-hidden': 'true' }),
+    h(
+      'button',
+      { class: 'fab', type: 'button', 'aria-label': label, title: label, onclick, dataset: { focusKey: 'fab' } },
+      icon('plus'),
+    ),
   );
+  return parts;
 }
 
 export function avatar(name) {
@@ -92,6 +103,22 @@ export function playerOptions(players, keepId = null) {
     value: p.id,
     label: `${p.name}${p.ageGroup ? ` (${p.ageGroup})` : ''}${p.archived ? ' · archived' : ''}`,
   }));
+}
+
+/**
+ * Options for a minutes picker (a native <select>; iOS shows it as a wheel):
+ * each length as "12 min". A stored value that isn't in the list is added as
+ * "<n> min (current)" (or another `note`), in order, so opening and saving a
+ * form never changes it silently.
+ */
+export function minuteOptions(list, value, note = 'current') {
+  const options = list.map((m) => ({ value: m, label: `${m} min` }));
+  const n = Number(value);
+  if (Number.isFinite(n) && n > 0 && !list.includes(n)) {
+    options.push({ value: n, label: `${n} min (${note})` });
+    options.sort((a, b) => a.value - b.value);
+  }
+  return options;
 }
 
 /** The end of every permanent-delete confirm: what else goes, and that it's final (R11). */
