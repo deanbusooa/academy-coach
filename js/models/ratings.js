@@ -2,13 +2,15 @@
 
 import { isISODate, compareISO } from '../utils/date.js';
 
+// Each skill has a colour AND a marker shape, so its chart line can be told
+// apart without seeing colour (R29). Shapes are drawn by ui/chart.js.
 export const SKILLS = [
-  { key: 'dribbling', label: 'Dribbling', color: 'var(--c-skill-1)' },
-  { key: 'passing', label: 'Passing', color: 'var(--c-skill-2)' },
-  { key: 'firstTouch', label: 'First touch', color: 'var(--c-skill-3)' },
-  { key: 'shooting', label: 'Shooting', color: 'var(--c-skill-4)' },
-  { key: 'defending', label: 'Defending', color: 'var(--c-skill-5)' },
-  { key: 'fitness', label: 'Fitness', color: 'var(--c-skill-6)' },
+  { key: 'dribbling', label: 'Dribbling', color: 'var(--c-skill-1)', marker: 'circle' },
+  { key: 'passing', label: 'Passing', color: 'var(--c-skill-2)', marker: 'square' },
+  { key: 'firstTouch', label: 'First touch', color: 'var(--c-skill-3)', marker: 'triangle' },
+  { key: 'shooting', label: 'Shooting', color: 'var(--c-skill-4)', marker: 'diamond' },
+  { key: 'defending', label: 'Defending', color: 'var(--c-skill-5)', marker: 'triangle-down' },
+  { key: 'fitness', label: 'Fitness', color: 'var(--c-skill-6)', marker: 'plus' },
 ];
 export const SKILL_KEYS = SKILLS.map((s) => s.key);
 export const MIN_SCORE = 1;

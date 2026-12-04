@@ -6,7 +6,7 @@ import { href } from '../router.js';
 import { icon } from '../ui/icons.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
-import { lineChart } from '../ui/chart.js';
+import { lineChart, markerIcon } from '../ui/chart.js';
 import { round1, plural } from '../utils/format.js';
 import { todayISO, formatDate, formatShortDate } from '../utils/date.js';
 import { sortPlayers } from '../models/players.js';
@@ -28,7 +28,7 @@ import {
 import { skillBar } from './player-detail.js';
 import { saveRating } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
-import { refuseDeletedRecord } from '../ui/form.js';
+import { refuseDeletedRecord, setFieldError } from '../ui/form.js';
 import {
   pageHead,
   backLink,
@@ -262,7 +262,7 @@ function renderPlayer(container, playerId) {
                   draw();
                 },
               },
-              h('span', { class: 'legend-dot' }),
+              h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
               s.label,
             ),
           ),
@@ -371,7 +371,9 @@ export function openRatingForm(playerId, rating = null) {
     { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…', id: 'rating-notes' },
     draft?.notes ?? (rating?.notes || ''),
   );
-  const errorEl = h('p', { class: 'error', hidden: true, style: { color: 'var(--c-bad)', fontWeight: 600 } });
+  // Errors sit by the field they're about (R30): the date, or the score grid.
+  const dateError = h('span', { class: 'error', hidden: true });
+  const scoresError = h('span', { class: 'error', hidden: true });
 
   // One rating per player per date: warn when the chosen date already has one.
   const dateHint = h('p', { class: 'hint-line warn-text', hidden: true, role: 'status' });
@@ -416,7 +418,7 @@ export function openRatingForm(playerId, rating = null) {
       h(
         'span',
         { class: 'score-label' },
-        h('span', { class: 'legend-dot', style: { '--dot': s.color } }),
+        h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
         s.label,
         prev[s.key]
           ? h(
@@ -431,13 +433,14 @@ export function openRatingForm(playerId, rating = null) {
     );
   });
 
+  const scoreGrid = h('div', { class: 'score-grid', role: 'group', 'aria-label': 'Scores' }, rows);
   const save = h('button', { class: 'btn btn-primary', type: 'button' }, icon('check'), 'Save rating');
   const del = isEdit
     ? h(
         'button',
         { class: 'btn btn-ghost left', type: 'button', style: { color: 'var(--c-bad)' } },
         icon('trash'),
-        'Delete',
+        'Delete rating',
       )
     : null;
 
@@ -460,20 +463,19 @@ export function openRatingForm(playerId, rating = null) {
     },
     title: `${isEdit ? 'Edit rating' : 'Rate'} · ${player?.name || ''}`,
     body: [
-      h('div', { class: 'field' }, h('label', { for: 'rating-date' }, 'Date'), dateInput, dateHint),
+      h('div', { class: 'field' }, h('label', { for: 'rating-date' }, 'Date'), dateInput, dateHint, dateError),
       h(
         'p',
         { class: 'muted hint-line' },
         'Score only what you saw this session. Leave the rest as "Not observed"; tap a score again to clear it.',
       ),
-      h('div', { class: 'score-grid' }, rows),
+      h('div', { class: 'score-block field' }, scoreGrid, scoresError),
       h(
         'dl',
         { class: 'rubric', 'aria-label': 'What the scores mean' },
         RUBRIC.map((r) => [h('dt', {}, String(r.score)), h('dd', {}, r.text)]),
       ),
       h('div', { class: 'field' }, h('label', { for: 'rating-notes' }, 'Notes'), notes),
-      errorEl,
     ],
     footer: h(
       'div',
@@ -492,10 +494,17 @@ export function openRatingForm(playerId, rating = null) {
     }
     const rec = normalizeRating({ ...(rating || {}), playerId, date: dateInput.value, scores, notes: notes.value });
     const errors = validateRating(rec);
-    const msg = Object.values(errors)[0];
-    if (msg) {
-      errorEl.textContent = msg;
-      errorEl.hidden = false;
+    setFieldError(dateInput, dateError, errors.date);
+    // Anything else (no score, an impossible score) is about the scores.
+    const other = Object.entries(errors).find(([k]) => k !== 'date')?.[1];
+    setFieldError(scoreGrid, scoresError, other);
+    if (errors.date) {
+      dateInput.focus();
+      return;
+    }
+    if (other) {
+      scoreGrid.scrollIntoView({ block: 'center' });
+      scoreGrid.querySelector('.score-btn')?.focus({ preventScroll: true });
       return;
     }
     const result = saveRating(rec); // replaces any other rating on the same date
@@ -514,7 +523,7 @@ export function openRatingForm(playerId, rating = null) {
     const ok = await confirmDialog({
       title: 'Delete this rating?',
       message: formatDate(rating.date),
-      confirmLabel: 'Delete',
+      confirmLabel: 'Delete rating',
       danger: true,
     });
     if (!ok) return;

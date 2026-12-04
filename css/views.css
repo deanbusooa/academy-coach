@@ -20,7 +20,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
+  gap: var(--s-2);
   padding: 4px;
   margin-bottom: var(--s-3);
   background: var(--c-surface-2);
@@ -241,13 +241,13 @@
   place-items: center;
   border-radius: 50%;
   background: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
   font-weight: 700;
   font-size: var(--fs-sm);
 }
 .reorder {
   display: flex;
-  gap: 2px;
+  gap: var(--s-2); /* 8px between neighbouring targets */
   margin-left: auto;
 }
 .reorder .btn-icon {
@@ -565,7 +565,7 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2);
+  gap: var(--s-3) var(--s-2); /* rows far enough apart that the enlarged hit areas don't overlap */
   margin-bottom: var(--s-3);
 }
 .legend-item {
@@ -585,13 +585,18 @@
   opacity: 0.45;
   text-decoration: line-through;
 }
-.legend-dot {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--dot, var(--c-pitch));
+/* A skill's colour and marker shape (the chart line's shape), so skills can
+   be told apart without seeing colour (R29). */
+.legend-marker {
+  display: inline-flex;
   flex: none;
+}
+.marker-icon {
+  width: 14px;
+  height: 14px;
+}
+.marker-icon .chart-dot {
+  stroke-width: 0;
 }
 
 .score-grid {
@@ -661,7 +666,7 @@
 .score-btn[aria-pressed='true'] {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
 }
 @media (min-width: 560px) {
   .score-row {

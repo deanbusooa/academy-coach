@@ -44,12 +44,12 @@
 .btn-pitch {
   background: var(--c-pitch);
   border-color: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
 }
 .btn-danger {
   background: var(--c-bad);
   border-color: var(--c-bad);
-  color: var(--c-on-fill);
+  color: var(--c-on-bad);
 }
 .btn-ghost {
   background: transparent;
@@ -213,6 +213,7 @@
 .row-actions {
   display: flex;
   flex: none;
+  gap: var(--s-2); /* 8px between neighbouring targets */
 }
 .list-item.has-actions > .grow {
   flex: 1 1 auto;
@@ -245,7 +246,7 @@
   display: grid;
   place-items: center;
   background: var(--c-pitch);
-  color: var(--c-on-fill);
+  color: var(--c-on-pitch);
   font-weight: 700;
   font-family: var(--font-head);
   font-size: 1.1rem;
@@ -292,12 +293,7 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: var(--c-pitch-tint);
-  color: var(--c-pitch-dark);
-}
-@media (prefers-color-scheme: dark) {
-  .badge {
-    color: var(--c-pitch);
-  }
+  color: var(--c-pitch-ink);
 }
 .badge-ok {
   background: var(--c-ok-tint);
@@ -329,6 +325,7 @@
 .chips[data-swipe-strip] {
   flex-wrap: nowrap;
   overflow-x: auto;
+  padding-top: var(--s-1); /* room for the chips' enlarged hit areas inside the scroller */
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scroll-padding-inline: var(--s-2);
@@ -368,7 +365,7 @@
   .chip[aria-pressed='true'] {
     background: var(--c-pitch);
     border-color: var(--c-pitch);
-    color: var(--c-on-bright);
+    color: var(--c-on-pitch);
   }
 }
 
@@ -423,7 +420,7 @@
   min-width: 0; /* date/time inputs have a wide built-in minimum on iOS */
   min-height: var(--tap);
   padding: var(--s-2) var(--s-3);
-  border: 1.5px solid var(--c-border);
+  border: 1.5px solid var(--c-field-border); /* 3:1: a field must be visible as a field */
   border-radius: var(--r-sm);
   background: var(--c-surface);
   font-size: 16px; /* prevents iOS zoom */
@@ -751,6 +748,12 @@ input[type='time']::-webkit-date-and-time-value {
   margin: 0;
   word-break: break-word;
 }
+/* Phone and email links in a details list: a full 44px-tall target (R26). */
+.kv dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
 
 .muted {
   color: var(--c-muted);
@@ -763,4 +766,28 @@ input[type='time']::-webkit-date-and-time-value {
 }
 .pre-line {
   white-space: pre-line;
+}
+
+/* ---------- Hit areas (R26) ----------
+   Every control is at least --tap (44px) square to the finger. Where space is
+   tight the visual stays small and an invisible ::after, centred on it,
+   enlarges the hit area to --tap in whichever direction it falls short. */
+.chip,
+.btn-sm,
+.legend-item,
+.segmented button,
+.brand {
+  position: relative;
+}
+.chip::after,
+.btn-sm::after,
+.legend-item::after,
+.segmented button::after,
+.brand::after {
+  content: '';
+  position: absolute;
+  top: min(0px, calc((100% - var(--tap)) / 2));
+  bottom: min(0px, calc((100% - var(--tap)) / 2));
+  left: min(0px, calc((100% - var(--tap)) / 2));
+  right: min(0px, calc((100% - var(--tap)) / 2));
 }

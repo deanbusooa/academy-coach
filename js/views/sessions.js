@@ -177,7 +177,7 @@ export function openSessionForm(session = null) {
     ],
     normalize: normalizeSession,
     validate: validateSession,
-    saveLabel: isEdit ? 'Save' : 'Create & add drills',
+    saveLabel: isEdit ? undefined : 'Create & add drills',
     onSave: (rec) => {
       const saved = store.upsert('sessions', rec);
       if (!saved) return false;

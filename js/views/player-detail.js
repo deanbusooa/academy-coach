@@ -63,7 +63,12 @@ export function render(container, { id }) {
       ),
       h(
         'button',
-        { class: 'btn btn-sm', dataset: { focusKey: 'edit' }, onclick: () => openPlayerForm(player) },
+        {
+          class: 'btn btn-sm',
+          dataset: { focusKey: 'edit' },
+          'aria-label': `Edit player ${player.name}`, // short visible text, full name (R31)
+          onclick: () => openPlayerForm(player),
+        },
         icon('edit'),
         'Edit',
       ),
@@ -193,7 +198,7 @@ export function render(container, { id }) {
                     h(
                       'span',
                       { class: ['badge', b.paid ? 'badge-ok' : 'badge-warn'] },
-                      b.paid ? 'Paid' : formatMoney(b.price, settings.currency),
+                      b.paid ? 'Paid' : `Unpaid · ${formatMoney(b.price, settings.currency)}`,
                     ),
                   ),
                 ),
