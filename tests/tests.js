@@ -1693,3 +1693,16 @@ test('clock: unit tests run at the fixed "now", not the real date', () => {
   eq(date.todayISO(), expected);
   assert(Math.abs(Date.now() - FIXED_NOW.getTime()) < 60_000, 'Date.now() is the fixed time');
 });
+
+test('ratings: chart skill chips — All, add, remove, last removed returns to All', () => {
+  const t = ratings.toggleChartSkill;
+  const all = new Set(); // empty = All
+  eq([...t(all, 'passing')], ['passing']); // from All: only that skill
+  eq([...t(new Set(['passing']), 'shooting')], ['passing', 'shooting']); // add
+  eq([...t(new Set(['passing', 'shooting']), 'passing')], ['shooting']); // remove
+  eq([...t(new Set(['shooting']), 'shooting')], []); // last one → All
+  eq([...t(new Set(['passing', 'fitness']), '')], []); // the All chip
+  const before = new Set(['passing']);
+  t(before, 'fitness');
+  eq([...before], ['passing'], 'returns a new set');
+});

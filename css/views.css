@@ -562,28 +562,18 @@
   stroke-width: 2;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3) var(--s-2); /* rows far enough apart that the enlarged hit areas don't overlap */
-  margin-bottom: var(--s-3);
-}
-.legend-item {
+/* Progress chart skill chips: chips like the age-group filters, each with its
+   skill's colour and marker. Unchosen ones are outlined (never struck through). */
+.skill-chips .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 var(--s-3);
-  border-radius: var(--r-pill);
-  border: 1px solid var(--c-border);
-  background: var(--c-surface);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
 }
-.legend-item[aria-pressed='false'] {
-  opacity: 0.45;
-  text-decoration: line-through;
+.skill-chips .legend-marker {
+  /* a small surface-coloured disc keeps the marker visible on a filled (chosen) chip */
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--c-surface);
 }
 /* A skill's colour and marker shape (the chart line's shape), so skills can
    be told apart without seeing colour (R29). */

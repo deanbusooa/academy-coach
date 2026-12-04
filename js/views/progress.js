@@ -17,6 +17,7 @@ import {
   validateRating,
   ratingsForPlayer,
   trendSeries,
+  toggleChartSkill,
   latestScores,
   average,
   changeSinceFirst,
@@ -40,7 +41,12 @@ import {
   validFilter,
 } from './shared.js';
 
-const ui = { ageGroup: '', hidden: new Set() };
+// skills: the chart's chosen skill chips (empty = All). Reset on leaving the
+// page; kept across re-renders while staying on it (e.g. after a new rating).
+const ui = { ageGroup: '', skills: new Set() };
+globalThis.addEventListener?.('hashchange', () => {
+  ui.skills = new Set();
+});
 
 export function render(container, params) {
   if (params.playerId) renderPlayer(container, params.playerId);
@@ -217,17 +223,19 @@ function renderPlayer(container, playerId) {
   } else {
     const series = trendSeries(ratings);
     const chartWrap = h('div', { class: 'chart-wrap' });
-    const legend = h('div', { class: 'legend', role: 'group', 'aria-label': 'Show or hide skills' });
+    // Skill filter chips, like the age-group filters: All + one per skill (colour and marker).
+    const legend = h('div', { class: 'chips skill-chips', role: 'group', 'aria-label': 'Skills on the chart' });
+    const hidden = () => new Set(ui.skills.size ? series.map((s) => s.key).filter((k) => !ui.skills.has(k)) : []);
     // Match the viewBox to the chart's on-screen width so axis labels render near
     // real size on phones. Before it's in the page, estimate from the window.
     const chartWidth = () => Math.round(Math.min(640, Math.max(300, chartWrap.clientWidth || window.innerWidth - 64)));
     let drawnWidth = 0;
     const drawChart = () => {
       drawnWidth = chartWidth();
-      chartWrap.replaceChildren(lineChart(series, { yMin: 1, yMax: MAX_SCORE, hidden: ui.hidden, width: drawnWidth }));
+      chartWrap.replaceChildren(lineChart(series, { yMin: 1, yMax: MAX_SCORE, hidden: hidden(), width: drawnWidth }));
     };
     // Rotating the phone or resizing the window: redraw the chart (only the
-    // chart, so focus on a legend toggle stays put).
+    // chart, so focus on a skill chip stays put).
     if (typeof ResizeObserver === 'function') {
       let queued = false;
       const observer = new ResizeObserver(() => {
@@ -245,22 +253,32 @@ function renderPlayer(container, playerId) {
     }
     const draw = () => {
       drawChart();
+      const pick = (key) => {
+        ui.skills = toggleChartSkill(ui.skills, key);
+        draw();
+      };
       keepFocus(legend, () =>
         legend.replaceChildren(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'chip',
+              'aria-pressed': String(ui.skills.size === 0),
+              dataset: { focusKey: 'skill-all' },
+              onclick: () => pick(''),
+            },
+            'All',
+          ),
           ...series.map((s) =>
             h(
               'button',
               {
                 type: 'button',
-                class: 'legend-item',
-                'aria-pressed': String(!ui.hidden.has(s.key)),
-                dataset: { focusKey: `legend-${s.key}` },
-                style: { '--dot': s.color },
-                onclick: () => {
-                  if (ui.hidden.has(s.key)) ui.hidden.delete(s.key);
-                  else ui.hidden.add(s.key);
-                  draw();
-                },
+                class: 'chip',
+                'aria-pressed': String(ui.skills.has(s.key)),
+                dataset: { focusKey: `skill-${s.key}` },
+                onclick: () => pick(s.key),
               },
               h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
               s.label,

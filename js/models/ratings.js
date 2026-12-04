@@ -13,6 +13,21 @@ export const SKILLS = [
   { key: 'fitness', label: 'Fitness', color: 'var(--c-skill-6)', marker: 'plus' },
 ];
 export const SKILL_KEYS = SKILLS.map((s) => s.key);
+
+/**
+ * The progress chart's skill chips. `selected` is the set of chosen skill
+ * keys; empty means "All". From All, a skill shows only that skill; more
+ * skills add to it; a chosen skill is removed; removing the last one, or
+ * the All chip (`key` ''), returns to All, so the chart is never empty.
+ * @returns {Set<string>} a new set
+ */
+export function toggleChartSkill(selected, key) {
+  if (!key) return new Set();
+  const next = new Set(selected);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
 export const MIN_SCORE = 1;
 export const MAX_SCORE = 5;
 
