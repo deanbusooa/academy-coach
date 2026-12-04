@@ -57,11 +57,11 @@ test('the progress chart redraws for the new width on rotate / resize', async ({
   const portrait = await viewBoxWidth();
   expect(portrait).toBeLessThan(400);
 
-  // Keyboard focus on a legend toggle survives the redraw.
-  await page.locator('.legend-item').first().focus();
+  // Keyboard focus on a skill chip survives the redraw.
+  await page.locator('.skill-chips .chip').first().focus();
   await page.setViewportSize({ width: 844, height: 390 }); // rotated to landscape
   await expect.poll(viewBoxWidth).toBeGreaterThan(portrait + 100);
-  await expect(page.locator('.legend-item').first()).toBeFocused();
+  await expect(page.locator('.skill-chips .chip').first()).toBeFocused();
 
   await page.setViewportSize({ width: 390, height: 844 }); // and back
   // Back to about the portrait width (the first draw estimates it from the window).

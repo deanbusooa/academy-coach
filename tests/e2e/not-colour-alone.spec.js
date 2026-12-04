@@ -27,7 +27,7 @@ test('today\'s calendar column is labelled "Today", and only today\'s', async ({
   await expect(page.locator('.day:not(.is-today) .day-head', { hasText: 'Today' })).toHaveCount(0);
 });
 
-test('each chart line has its own marker shape, shown in the legend too', async ({ page }) => {
+test('each chart line has its own marker shape, shown on the skill chips too', async ({ page }) => {
   await loadDemo(page);
   const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
   await page.goto(`/#/progress/${leo.id}`);
@@ -42,8 +42,8 @@ test('each chart line has its own marker shape, shown in the legend too', async 
   expect(flat.every(Boolean)).toBe(true);
 
   const legend = await page
-    .locator('.legend-item')
-    .evaluateAll((items) => items.map((i) => i.querySelector('[data-marker]')?.dataset.marker));
+    .locator('.skill-chips .chip')
+    .evaluateAll((items) => items.map((i) => i.querySelector('[data-marker]')?.dataset.marker).filter(Boolean));
   expect(legend).toHaveLength(6);
   expect(new Set(legend).size).toBe(6);
   for (const m of flat) expect(legend).toContain(m);

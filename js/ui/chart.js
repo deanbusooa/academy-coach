@@ -111,7 +111,7 @@ export function lineChart(series, { yMin = 1, yMax = 5, hidden = new Set(), widt
       const pts = s.points.map((p) => `${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
       return h(
         'g',
-        { class: 'chart-series', style: { color: s.color } },
+        { class: 'chart-series', dataset: { skill: s.key }, style: { color: s.color } },
         s.points.length > 1 ? h('polyline', { points: pts, class: 'chart-line' }) : null,
         s.points.map((p) =>
           marker(s.marker, x(p.x), y(p.y), 4.5, {}, h('title', {}, `${s.label}: ${p.y} (${formatShortDate(p.x)})`)),
