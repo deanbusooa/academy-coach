@@ -30,6 +30,8 @@ import {
   renameAgeGroup,
   archivePlayer,
   saveRating,
+  saveRatingChange,
+  deleteRatingsOn,
   cancelBookingById,
   playerDependents,
   deleteArchivedOlderThan,
@@ -1705,4 +1707,175 @@ test('ratings: chart skill chips — All, add, remove, last removed returns to A
   const before = new Set(['passing']);
   t(before, 'fitness');
   eq([...before], ['passing'], 'returns a new set');
+});
+
+// ---------- rating form: dates, modes, hints, change lines ----------
+
+test('players: joinedDate is joinedOn, else the local day of createdAt', () => {
+  eq(players.joinedDate({ joinedOn: '2026-11-03' }), '2026-11-03');
+  eq(players.joinedDate({ createdAt: new Date(2026, 10, 1, 9, 0).toISOString() }), '2026-11-01');
+});
+
+test('ratings: ratingDateProblem — missing, future, before Joined, or fine', () => {
+  const ctx = { today: '2026-11-25', joined: '2026-11-03' };
+  eq(ratings.ratingDateProblem('', ctx), 'missing');
+  eq(ratings.ratingDateProblem('2026-11-26', ctx), 'future');
+  eq(ratings.ratingDateProblem('2026-11-02', ctx), 'before-joined');
+  eq(ratings.ratingDateProblem('2026-11-03', ctx), null);
+  eq(ratings.ratingDateProblem('2026-11-25', ctx), null);
+});
+
+test("ratings: ratingOnDate finds that player's rating on that date only", () => {
+  const list = [
+    { id: 'a', playerId: 'p', date: '2026-11-22', scores: { passing: 4 } },
+    { id: 'b', playerId: 'q', date: '2026-11-21', scores: { passing: 2 } },
+  ];
+  eq(ratings.ratingOnDate(list, 'p', '2026-11-22')?.id, 'a');
+  eq(ratings.ratingOnDate(list, 'p', '2026-11-21'), null);
+});
+
+test('ratings: scoresBefore gives each skill its latest score before the date, with that date', () => {
+  const list = [
+    { id: 'a', playerId: 'p', date: '2026-11-20', scores: { dribbling: 4, passing: 3 } },
+    { id: 'b', playerId: 'p', date: '2026-11-28', scores: { dribbling: 5 } },
+    { id: 'c', playerId: 'p', date: '2026-12-02', scores: { passing: 4 } },
+    { id: 'x', playerId: 'q', date: '2026-11-29', scores: { passing: 1 } },
+  ];
+  eq(ratings.scoresBefore(list, 'p', '2026-12-02'), {
+    dribbling: { score: 5, date: '2026-11-28' },
+    passing: { score: 3, date: '2026-11-20' },
+  });
+  eq(ratings.scoresBefore(list, 'p', '2026-11-20'), {});
+});
+
+test('ratings: ratingChanges lists changed, cleared, set scores and notes, in skill order', () => {
+  eq(
+    ratings.ratingChanges(
+      { scores: { defending: 5, passing: 3 }, notes: 'a' },
+      { scores: { defending: 4, shooting: 3 }, notes: '' },
+    ),
+    ['Passing cleared', 'Shooting set to 3', 'Defending 5 → 4', 'Notes cleared'],
+  );
+  eq(ratings.ratingChanges({ scores: { passing: 3 }, notes: 'x' }, { scores: { passing: 3 }, notes: 'x' }), []);
+  eq(ratings.ratingChanges({ scores: { passing: 3 }, notes: 'x' }, { scores: { passing: 3 }, notes: 'y' }), [
+    'Notes changed',
+  ]);
+  eq(ratings.ratingChanges(null, { scores: { fitness: 2 }, notes: 'good' }), ['Fitness set to 2', 'Notes added']);
+});
+
+// ---------- saveRatingChange: one save (rating + Joined date) with all-or-nothing Undo ----------
+
+function ratingStore() {
+  const storage = memoryStorage();
+  store.init({ storage });
+  const p = store.upsert('players', { name: 'Leo', ageGroup: 'U9', joinedOn: '2026-11-03' });
+  return { storage, p };
+}
+const rec = (playerId, date, scores, notes = '') => ratings.normalizeRating({ playerId, date, scores, notes });
+
+test('saveRatingChange: a new rating is saved; Undo removes it', () => {
+  const { p } = ratingStore();
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }) });
+  assert(res && res.saved.id, 'saved');
+  eq(store.getAll('ratings').length, 1);
+  eq(res.undo(), true);
+  eq(store.getAll('ratings').length, 0);
+});
+
+test('saveRatingChange: amending a date keeps the record id/createdAt; Undo restores the old scores', () => {
+  const { p } = ratingStore();
+  const old = store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4, defending: 5 }));
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { defending: 4 }) });
+  eq(res.saved.id, old.id);
+  eq(res.saved.createdAt, old.createdAt);
+  eq(store.get('ratings', old.id).scores, { defending: 4 });
+  eq(res.undo(), true);
+  eq(store.get('ratings', old.id).scores, { passing: 4, defending: 5 });
+});
+
+test('saveRatingChange: two ratings on one date (old data) become one; Undo restores both', () => {
+  const { p } = ratingStore();
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { passing: 3 }) });
+  eq(store.getAll('ratings').length, 1);
+  eq(res.undo(), true);
+  eq(
+    store
+      .getAll('ratings')
+      .map((r) => r.scores.passing)
+      .sort(),
+    [2, 4],
+  );
+});
+
+test('saveRatingChange: moving the Joined date is part of the same save, and Undo restores both together', () => {
+  const { p } = ratingStore();
+  let notified = 0;
+  const off = store.subscribe(() => notified++);
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-01', { shooting: 3 }), joinedOn: '2026-11-01' });
+  eq(notified, 1, 'one save, one re-render');
+  eq(store.get('players', p.id).joinedOn, '2026-11-01');
+  eq(store.getAll('ratings').length, 1);
+  notified = 0;
+  eq(res.undo(), true);
+  eq(notified, 1, 'undo is one save too');
+  eq(store.get('players', p.id).joinedOn, '2026-11-03');
+  eq(store.getAll('ratings').length, 0);
+  off?.();
+});
+
+test('saveRatingChange: Undo is refused once the rating changed since (e.g. another tab)', () => {
+  const { p } = ratingStore();
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }) });
+  store.upsert('ratings', { ...store.get('ratings', res.saved.id), notes: 'edited later' });
+  eq(res.undo(), false);
+  eq(store.get('ratings', res.saved.id).notes, 'edited later');
+});
+
+test('saveRatingChange: a failed save changes nothing and returns null', () => {
+  const { storage, p } = ratingStore();
+  store.onSaveError(() => {});
+  try {
+    storage.failing = true;
+    eq(saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }), joinedOn: '2026-11-01' }), null);
+    eq(store.getAll('ratings').length, 0);
+    eq(store.get('players', p.id).joinedOn, '2026-11-03');
+  } finally {
+    store.onSaveError(null);
+  }
+});
+
+test('saveRatingChange: Undo with same-day duplicates keeps the same rating counting for that date (frozen clock)', () => {
+  const { p } = ratingStore();
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 })); // later: the one that counts
+  const counted = () => ratings.ratingOnDate(store.getAll('ratings'), p.id, '2026-11-22').scores.passing;
+  eq(counted(), 4);
+  const realNow = Date.now;
+  const frozen = realNow.call(Date);
+  Date.now = () => frozen; // a real browser often stamps a whole batch in the same millisecond
+  try {
+    const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { passing: 3 }) });
+    eq(res.undo(), true);
+  } finally {
+    Date.now = realNow;
+  }
+  eq(counted(), 4, 'after Undo the same rating counts as before');
+});
+
+test('deleteRatingsOn removes every rating the player has on that date, in one save', () => {
+  const { p } = ratingStore();
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
+  store.upsert('ratings', rec(p.id, '2026-11-21', { passing: 1 }));
+  let notified = 0;
+  const off = store.subscribe(() => notified++);
+  eq(deleteRatingsOn(p.id, '2026-11-22'), true);
+  off();
+  eq(notified, 1);
+  eq(
+    store.getAll('ratings').map((r) => r.date),
+    ['2026-11-21'],
+  );
 });

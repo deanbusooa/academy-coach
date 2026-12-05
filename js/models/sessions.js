@@ -1,7 +1,7 @@
 // Group session + attendance domain logic. Pure functions.
 
-import { isISODate, isTime, compareISO, localDateOf } from '../utils/date.js';
-import { sortPlayers } from './players.js';
+import { isISODate, isTime, compareISO } from '../utils/date.js';
+import { sortPlayers, joinedDate } from './players.js';
 
 export const ATTENDANCE = ['present', 'late', 'absent'];
 export const ATTENDANCE_LABEL = { present: 'Present', late: 'Late', absent: 'Absent' };
@@ -127,7 +127,7 @@ export function splitUpcomingPast(sessions, today) {
  * the local date of createdAt). An explicit mark always counts.
  */
 export function playerAttendance(sessions, player, today) {
-  const joined = player.joinedOn || localDateOf(player.createdAt);
+  const joined = joinedDate(player);
   const relevant = sessions.filter((s) => {
     if (s.date > today || Object.keys(s.attendance || {}).length === 0) return false;
     if (s.attendance?.[player.id]) return true;

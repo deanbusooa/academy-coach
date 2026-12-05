@@ -17,6 +17,8 @@ test('coach workflow: roster → session → register → 1-1 → rating → bac
   await expect(dialog.locator('.field.invalid')).toHaveCount(2);
   await dialog.getByLabel('Full name').fill('Test Kid');
   await dialog.getByLabel('Age group').selectOption('U9');
+  // Joined a month ago, so the rating dated two weeks back is in range.
+  await dialog.getByLabel('Joined').fill(await isoDaysFromToday(page, -30));
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page).toHaveURL(/#\/players\/.+/);
   await expect(page.getByRole('heading', { level: 2, name: 'Test Kid' })).toBeVisible();
@@ -185,13 +187,17 @@ test('rating twice on the same date replaces it instead of adding a point (regre
   await dialog.getByRole('button', { name: 'Save rating' }).click();
   await expect(history).toHaveCount(before + 1);
 
-  // Same date again: the form warns, and saving replaces.
+  // Same date again: the form opens that date's rating to edit, and saving updates it.
   await page.getByRole('button', { name: 'Rate now' }).click();
   dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('already has a rating on');
+  await expect(dialog.locator('.rating-mode')).toHaveText(/^Editing /);
+  await expect(dialog.getByRole('button', { name: 'Shooting 2' })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Shooting 5' }).click();
   await dialog.getByRole('button', { name: 'Save rating' }).click();
-  await expect(page.getByText(/Replaced Leo Martins's rating/)).toBeVisible();
+  // Amending a rating lists the change and asks first.
+  const ask = page.getByRole('dialog', { name: 'Save these changes?' });
+  await expect(ask.locator('.change-list li')).toHaveText(['Shooting 2 → 5']);
+  await ask.getByRole('button', { name: 'Save changes' }).click();
   await expect(history).toHaveCount(before + 1);
   expect(await count()).toBe(before + 1);
 

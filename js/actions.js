@@ -4,7 +4,7 @@
 import * as store from './store.js';
 import { todayISO, nowTime } from './utils/date.js';
 import { upcomingForPlayer, cancelBooking, isCancelled, refundsDueForPlayer } from './models/bookings.js';
-import { ratingOn } from './models/ratings.js';
+import { ratingOn, ratingOnDate } from './models/ratings.js';
 import { archivedBefore, monthsAgo } from './models/players.js';
 
 /**
@@ -91,6 +91,61 @@ export function saveRating(rec) {
     if (drop.size) store.removeWhere('ratings', (r) => drop.has(r.id));
   });
   return ok ? { saved: store.get('ratings', keep.id), replaced: true } : null;
+}
+
+/**
+ * Save a rating, and optionally move the player's Joined date, in ONE
+ * all-or-nothing save. Same-day rule as saveRating: an existing rating on
+ * that date keeps its id/createdAt and any duplicates are removed.
+ * @returns {{ saved: object, undo: () => boolean } | null} null if the save
+ *   failed (nothing changed). undo() restores exactly what was there before,
+ *   rating(s) and Joined date together, in one save; it refuses (false) if
+ *   anything it would touch was changed since (e.g. in another tab).
+ */
+export function saveRatingChange({ rating, joinedOn = null }) {
+  const own = rating.id ? store.get('ratings', rating.id) : null;
+  const before = store
+    .getAll('ratings')
+    .filter((r) => r.playerId === rating.playerId && r.date === rating.date && r.id !== own?.id)
+    .concat(own ? [own] : [])
+    .map((r) => ({ ...r }));
+  const player = store.get('players', rating.playerId);
+  const movesJoined = Boolean(joinedOn && player && joinedOn !== player.joinedOn);
+  const previousJoined = player?.joinedOn;
+  let savedId = null;
+  const ok = store.batch(() => {
+    const keep = ratingOnDate(store.getAll('ratings'), rating.playerId, rating.date) || own;
+    const saved = store.upsert('ratings', keep ? { ...rating, id: keep.id, createdAt: keep.createdAt } : rating);
+    savedId = saved.id;
+    const drop = new Set(before.map((r) => r.id).filter((id) => id !== savedId));
+    if (drop.size) store.removeWhere('ratings', (r) => drop.has(r.id));
+    if (movesJoined) store.upsert('players', { ...store.get('players', player.id), joinedOn });
+  });
+  if (!ok) return null;
+  const saved = store.get('ratings', savedId);
+  const stamps = { rating: saved.updatedAt, player: movesJoined ? store.get('players', player.id).updatedAt : null };
+  const undo = () => {
+    const nowRating = store.get('ratings', savedId);
+    const nowPlayer = movesJoined ? store.get('players', player.id) : null;
+    if (!nowRating || nowRating.updatedAt !== stamps.rating) return false;
+    if (movesJoined && (!nowPlayer || nowPlayer.updatedAt !== stamps.player)) return false;
+    return store.batch(() => {
+      store.removeWhere('ratings', (r) => r.id === savedId);
+      store.restore('ratings', before); // exactly as they were, so the same rating counts for that date
+      if (movesJoined) store.upsert('players', { ...nowPlayer, joinedOn: previousJoined });
+    });
+  };
+  return { saved, undo };
+}
+
+/**
+ * Permanently delete the player's rating on that date (the coach has
+ * confirmed), including any duplicates old data may hold for the same date,
+ * in one save, so the date is gone from the history and the chart.
+ * @returns {boolean}
+ */
+export function deleteRatingsOn(playerId, date) {
+  return store.removeWhere('ratings', (r) => r.playerId === playerId && r.date === date) > 0;
 }
 
 /**

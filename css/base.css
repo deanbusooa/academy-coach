@@ -116,6 +116,12 @@
   }
 }
 
+/* The hidden attribute always hides, even on elements whose class sets a
+   display (.btn is inline-flex): toggling .hidden must never leave a button showing. */
+[hidden] {
+  display: none !important;
+}
+
 *,
 *::before,
 *::after {

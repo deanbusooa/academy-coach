@@ -15,8 +15,8 @@ test('new rating starts "Not observed", shows last score as a hint, and saves on
   // Nothing pre-selected; every skill says Not observed; last scores shown as hints.
   await expect(dialog.locator('.score-btn[aria-pressed="true"]')).toHaveCount(0);
   await expect(dialog.locator('.score-status', { hasText: 'Not observed' })).toHaveCount(6);
-  await expect(dialog.locator('[data-skill="dribbling"] .score-last')).toHaveText('Last: 4');
-  await expect(dialog.locator('[data-skill="shooting"] .score-last')).toHaveText('Last: 4');
+  await expect(dialog.locator('[data-skill="dribbling"] .score-last')).toHaveText(/^Last: 4 · /); // with the date it came from
+  await expect(dialog.locator('[data-skill="shooting"] .score-last')).toHaveText(/^Last: 4 · /);
 
   // Rubric under the scale.
   await expect(dialog.locator('.rubric dt')).toHaveText(['1', '3', '5']);
