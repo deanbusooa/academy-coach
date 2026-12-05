@@ -91,7 +91,7 @@ test('no bare button names on any page or main sheet; names contain the visible 
   await sheet()
     .getByRole('button', { name: /^Delete/ })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Delete this rating?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /^Delete Leo Martins's .+ rating\?$/ })).toBeVisible();
   await check('confirm: delete rating');
 });
 

@@ -4,7 +4,8 @@ import * as store from '../store.js';
 import { h, add, setTitle, keepFocus } from '../utils/dom.js';
 import { href } from '../router.js';
 import { icon } from '../ui/icons.js';
-import { openModal, confirmDialog } from '../ui/modal.js';
+import { openModal, confirmChanges } from '../ui/modal.js';
+import { toastWithUndo } from '../ui/undo.js';
 import { toast } from '../ui/toast.js';
 import { lineChart, markerIcon } from '../ui/chart.js';
 import { round1, plural } from '../utils/format.js';
@@ -26,10 +27,11 @@ import {
   ratingOnDate,
   ratingDateProblem,
   scoresBefore,
+  ratingChanges,
   RUBRIC,
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
-import { saveRating } from '../actions.js';
+import { saveRatingChange, deleteRating } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
 import { refuseDeletedRecord, setFieldError } from '../ui/form.js';
 import {
@@ -565,7 +567,9 @@ export function openRatingForm(playerId, rating = null) {
   });
   update();
 
-  save.addEventListener('click', () => {
+  let saving = false;
+  save.addEventListener('click', async () => {
+    if (saving) return;
     if (deletedLabel()) {
       refuseDeletedRecord(deletedLabel(), draftKey);
       m.close();
@@ -596,23 +600,49 @@ export function openRatingForm(playerId, rating = null) {
       scoreGrid.querySelector('.score-btn')?.focus({ preventScroll: true });
       return;
     }
-    const result = saveRating({ ...rec, id: ratedOn(state.date)?.id }); // replaces any other rating on the same date
-    if (!result) return; // save-error toast already shown; keep form open
-    m.close();
-    toast(`Rated ${name} for ${formatShortDate(rec.date)}`);
+    // The save rule: a new rating saves at once (with Undo); amending a rating
+    // (owner's rule: ratings may be shown to parents) or moving the Joined date
+    // (a side effect on attendance) asks first, listing exactly what changes.
+    const existing = ratedOn(state.date);
+    const changes = ratingChanges(existing, rec);
+    const when = formatShortDate(rec.date);
+    if (state.joinedChange) {
+      const from = formatShortDate(joined());
+      changes.push(`Joined date ${from} → ${when} (attendance will now count from ${when})`);
+    }
+    if (existing && !changes.length) {
+      m.close();
+      toast('No changes');
+      return;
+    }
+    saving = true;
+    try {
+      if (existing || state.joinedChange) {
+        const ok = await confirmChanges({ title: 'Save these changes?', changes, confirmLabel: 'Save changes' });
+        if (!ok) return; // back to the form, nothing lost
+      }
+      const result = saveRatingChange({ rating: { ...rec, id: existing?.id }, joinedOn: state.joinedChange });
+      if (!result) return; // save-error toast already shown; keep form open
+      m.close();
+      toastWithUndo(existing ? `Updated ${name}'s ${when} rating` : `Rated ${name} for ${when}`, result.undo);
+    } finally {
+      saving = false;
+    }
   });
 
   del.addEventListener('click', async () => {
     const existing = ratedOn(state.date);
     if (!existing) return;
-    const ok = await confirmDialog({
-      title: 'Delete this rating?',
-      message: formatDate(existing.date),
+    // Deleting is permanent: confirm, listing what goes.
+    const ok = await confirmChanges({
+      title: `Delete ${name}'s ${formatShortDate(existing.date)} rating?`,
+      intro: "This can't be undone.",
+      changes: SKILLS.filter((sk) => existing.scores?.[sk.key]).map((sk) => `${sk.label} ${existing.scores[sk.key]}`),
       confirmLabel: 'Delete rating',
       danger: true,
     });
     if (!ok) return;
-    if (!store.remove('ratings', existing.id)) return;
+    if (!deleteRating(existing.id)) return;
     m.close();
     toast('Rating deleted');
   });

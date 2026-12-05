@@ -194,6 +194,10 @@ test('rating twice on the same date replaces it instead of adding a point (regre
   await expect(dialog.getByRole('button', { name: 'Shooting 2' })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Shooting 5' }).click();
   await dialog.getByRole('button', { name: 'Save rating' }).click();
+  // Amending a rating lists the change and asks first.
+  const ask = page.getByRole('dialog', { name: 'Save these changes?' });
+  await expect(ask.locator('.change-list li')).toHaveText(['Shooting 2 → 5']);
+  await ask.getByRole('button', { name: 'Save changes' }).click();
   await expect(history).toHaveCount(before + 1);
   expect(await count()).toBe(before + 1);
 

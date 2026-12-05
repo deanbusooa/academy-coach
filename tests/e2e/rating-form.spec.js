@@ -136,3 +136,149 @@ test('hints come from before the selected date, each with its date (the 2 Dec ca
   await setDate(form, '2026-11-10');
   await expect(form.locator('.score-last')).toHaveCount(0);
 });
+
+// ---------- saving: Undo for new ratings, a diff confirm for changes ----------
+
+const leoRatings = async (page, leo) => (await savedState(page)).ratings.filter((r) => r.playerId === leo.id);
+const save = (form) => form.getByRole('button', { name: 'Save rating' }).click();
+const confirmDialog = (page) => page.getByRole('dialog', { name: 'Save these changes?' });
+const undo = (page, text) => page.locator('.toast', { hasText: text }).getByRole('button', { name: 'Undo' }).click();
+
+test.describe('saving', () => {
+  test('a new rating saves at once, with Undo', async ({ page }) => {
+    const { leo, form, short } = await setup(page);
+    await rateNow(page);
+    await setDate(form, '2026-11-21');
+    await pressed(form, 'Shooting 3').click();
+    await save(form);
+    await expect(page.getByRole('dialog')).toHaveCount(0); // no confirm
+    const msg = `Rated Leo Martins for ${await short('2026-11-21')}`;
+    await expect(page.locator('.toast', { hasText: msg })).toBeVisible();
+    expect((await leoRatings(page, leo)).some((r) => r.date === '2026-11-21')).toBe(true);
+    await undo(page, msg);
+    await expect(page.locator('.toast', { hasText: 'Undone' })).toBeVisible();
+    expect((await leoRatings(page, leo)).some((r) => r.date === '2026-11-21')).toBe(false);
+  });
+
+  test('amending a rating confirms the exact changes; Cancel keeps editing; Undo restores', async ({ page }) => {
+    const { leo, form, short } = await setup(page);
+    await openHistory(page, 0); // 22 Nov {passing 4, defending 5}
+    await pressed(form, 'Defending 4').click();
+    await pressed(form, 'Passing 4').click(); // tap again: cleared
+    await save(form);
+    const ask = confirmDialog(page);
+    await expect(ask.locator('.change-list li')).toHaveText(['Passing cleared', 'Defending 5 → 4']);
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(pressed(form, 'Defending 4')).toHaveAttribute('aria-pressed', 'true'); // still editing
+
+    await save(form);
+    await confirmDialog(page).getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect((await leoRatings(page, leo)).find((r) => r.id === 'C').scores).toEqual({ defending: 4 });
+    const msg = `Updated Leo Martins's ${await short('2026-11-22')} rating`;
+    await undo(page, msg);
+    await expect(page.locator('.toast', { hasText: 'Undone' })).toBeVisible();
+    expect((await leoRatings(page, leo)).find((r) => r.id === 'C').scores).toEqual({ passing: 4, defending: 5 });
+  });
+
+  test('saving an unchanged rating saves nothing', async ({ page }) => {
+    const { leo, form } = await setup(page);
+    const before = (await leoRatings(page, leo)).find((r) => r.id === 'C');
+    await openHistory(page, 0);
+    await save(form);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.toast', { hasText: 'No changes' })).toBeVisible();
+    expect((await leoRatings(page, leo)).find((r) => r.id === 'C')).toEqual(before);
+  });
+
+  test('moving the Joined date is confirmed with its effect, and Undo restores rating and Joined date', async ({
+    page,
+  }) => {
+    const { leo, form, short } = await setup(page);
+    const [nov1, nov3] = [await short('2026-11-01'), await short('2026-11-03')];
+    await rateNow(page);
+    await setDate(form, '2026-11-01');
+    await form.getByRole('button', { name: `Change Joined date to ${nov1}` }).click();
+    await pressed(form, 'Shooting 3').click();
+    await save(form);
+    await expect(confirmDialog(page).locator('.change-list li')).toHaveText([
+      'Shooting set to 3',
+      `Joined date ${nov3} → ${nov1} (attendance will now count from ${nov1})`,
+    ]);
+    await confirmDialog(page).getByRole('button', { name: 'Save changes' }).click();
+    const player = async () => (await savedState(page)).players.find((p) => p.id === leo.id);
+    expect((await player()).joinedOn).toBe('2026-11-01');
+    expect((await leoRatings(page, leo)).some((r) => r.date === '2026-11-01')).toBe(true);
+    await undo(page, `Rated Leo Martins for ${nov1}`);
+    await expect(page.locator('.toast', { hasText: 'Undone' })).toBeVisible();
+    expect((await player()).joinedOn).toBe('2026-11-03');
+    expect((await leoRatings(page, leo)).some((r) => r.date === '2026-11-01')).toBe(false);
+  });
+
+  test('Undo is refused if the rating was changed in another tab meanwhile', async ({ page, context }) => {
+    const { leo, form, short } = await setup(page);
+    await rateNow(page);
+    await setDate(form, '2026-11-21');
+    await pressed(form, 'Shooting 3').click();
+    await save(form);
+    const msg = `Rated Leo Martins for ${await short('2026-11-21')}`;
+    await expect(page.locator('.toast', { hasText: msg })).toBeVisible();
+    const other = await context.newPage();
+    await other.goto('/#/drills');
+    await other.evaluate(
+      ({ key, id }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        const r = s.ratings.find((x) => x.playerId === id && x.date === '2026-11-21');
+        Object.assign(r, { notes: 'edited in another tab', updatedAt: '2030-01-01T00:00:00.000Z' });
+        localStorage.setItem(key, JSON.stringify(s));
+      },
+      { key: STORAGE_KEY, id: leo.id },
+    );
+    await other.close();
+    await undo(page, msg);
+    await expect(page.locator('.toast.error', { hasText: "Couldn't undo — it was changed since" })).toBeVisible();
+    expect((await leoRatings(page, leo)).find((r) => r.date === '2026-11-21').notes).toBe('edited in another tab');
+  });
+
+  test('Delete asks first (permanent), then the rating is gone from the history and the chart', async ({ page }) => {
+    const { leo, form, short } = await setup(page);
+    const nov22 = await short('2026-11-22');
+    await openHistory(page, 0);
+    await form.getByRole('button', { name: 'Delete rating' }).click();
+    const ask = page.getByRole('dialog', { name: `Delete Leo Martins's ${nov22} rating?` });
+    await expect(ask).toContainText("This can't be undone.");
+    await expect(ask.locator('.change-list li')).toHaveText(['Passing 4', 'Defending 5']);
+    await ask.getByRole('button', { name: 'Delete rating' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.toast', { hasText: 'Rating deleted' })).toBeVisible();
+    expect((await leoRatings(page, leo)).some((r) => r.id === 'C')).toBe(false);
+    await expect(page.locator('.list-item', { hasText: nov22 })).toHaveCount(0);
+    await expect(page.locator('.chart .chart-dot title', { hasText: nov22 })).toHaveCount(0);
+  });
+
+  test('Back mid-edit keeps the draft: date, scores, the rated-date banner and the Joined choice', async ({ page }) => {
+    const { form, short } = await setup(page);
+    const [nov1, nov22] = [await short('2026-11-01'), await short('2026-11-22')];
+    const resume = () =>
+      page.locator('.toast', { hasText: 'Draft kept' }).getByRole('button', { name: 'Resume' }).click();
+
+    await rateNow(page);
+    await pressed(form, 'Fitness 3').click();
+    await setDate(form, '2026-11-22');
+    await page.evaluate(() => history.back());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await resume();
+    await expect(form.getByLabel('Date')).toHaveValue('2026-11-22');
+    await expect(pressed(form, 'Fitness 3')).toHaveAttribute('aria-pressed', 'true');
+    await expect(form.getByText(`${nov22} is already rated — saving will update it`)).toBeVisible();
+
+    await setDate(form, '2026-11-01');
+    await form.getByRole('button', { name: `Change Joined date to ${nov1}` }).click();
+    await page.evaluate(() => history.back());
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await resume();
+    await expect(form.getByLabel('Date')).toHaveValue('2026-11-01');
+    await expect(form.getByText(`Joined date will change to ${nov1} when you save`)).toBeVisible();
+  });
+});
