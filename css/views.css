@@ -605,6 +605,31 @@
   gap: var(--s-2);
   font-weight: 700;
 }
+/* Rating form: the date label with the mode ("New rating" / "Editing … rating"). */
+.rating-date-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+/* Notes under the date: before the Joined date, or the date is already rated. */
+.joined-note,
+.rating-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--c-warn-tint);
+  color: var(--c-warn);
+  font-weight: 600;
+}
+.joined-note.invalid {
+  background: var(--c-bad-tint);
+  color: var(--c-bad);
+}
 .score-last {
   font-size: 0.75rem;
   font-weight: 600;

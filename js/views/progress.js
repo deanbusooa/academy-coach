@@ -9,7 +9,7 @@ import { toast } from '../ui/toast.js';
 import { lineChart, markerIcon } from '../ui/chart.js';
 import { round1, plural } from '../utils/format.js';
 import { todayISO, formatDate, formatShortDate } from '../utils/date.js';
-import { sortPlayers } from '../models/players.js';
+import { sortPlayers, joinedDate } from '../models/players.js';
 import {
   SKILLS,
   MAX_SCORE,
@@ -23,7 +23,9 @@ import {
   changeSinceFirst,
   changeSinceLast,
   uniqueDates,
-  ratingOn,
+  ratingOnDate,
+  ratingDateProblem,
+  scoresBefore,
   RUBRIC,
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
@@ -344,74 +346,72 @@ function deltaCell(d, label) {
 
 export function openRatingForm(playerId, rating = null) {
   const player = store.get('players', playerId);
-  const isEdit = Boolean(rating);
   const draftKey = `rating:${playerId}:${rating?.id ?? 'new'}`;
-  // The player (or the rating being edited) was permanently deleted, e.g. in
-  // another tab: never save it back (an orphan or recreated rating), drop the draft.
+  // The player (or the rating opened from the history) was permanently
+  // deleted, e.g. in another tab: never save it back, and drop the draft.
   const deletedLabel = () =>
-    !store.get('players', playerId) ? 'player' : isEdit && !store.get('ratings', rating.id) ? 'rating' : null;
+    !store.get('players', playerId) ? 'player' : rating && !store.get('ratings', rating.id) ? 'rating' : null;
   if (deletedLabel()) {
     refuseDeletedRecord(deletedLabel(), draftKey);
     return;
   }
-  // A rating records only what was observed this time. New ratings start with
-  // every skill "Not observed"; the previous score is shown as a hint, never saved.
-  const prev = latestScores(
-    ratingsForPlayer(
-      store.getAll('ratings').filter((r) => r.id !== rating?.id),
-      playerId,
-    ),
-  );
-  const scores = { ...(rating ? rating.scores : {}) };
+  const today = todayISO();
+  const name = player?.name || 'This player';
+  const joined = () => joinedDate(store.get('players', playerId) || player);
+  const ratedOn = (date) => ratingOnDate(store.getAll('ratings'), playerId, date);
 
-  // "Unsaved changes" are measured against the real rating. If Back closed this
-  // form earlier with changes (R25), that in-memory draft is filled back in.
-  const openedWith = JSON.stringify([
-    rating?.date || todayISO(),
-    rating?.notes || '',
-    SKILLS.map((s) => scores[s.key] ?? null),
-  ]);
+  // The form is always about the selected date: a rated date is edited (its
+  // scores chosen), any other date gets a new rating. `loadedDate` is the date
+  // whose rating (or blank) the scores came from; `touched` turns true once
+  // the coach changes a score or the notes. A rating records only what was
+  // observed: earlier scores are hints, never chosen for a new rating.
+  const state = { date: '', scores: {}, notes: '', touched: false, loadedDate: '', joinedChange: null };
+  const load = (date) => {
+    const r = ratedOn(date);
+    Object.assign(state, { scores: { ...(r?.scores || {}) }, notes: r?.notes || '', touched: false, loadedDate: date });
+  };
+  const startDate = rating?.date || today;
+  state.date = startDate;
+  load(startDate);
+  // "Unsaved changes" are measured against what the form opened with.
+  const snapshot = () =>
+    JSON.stringify([state.date, state.notes, SKILLS.map((s) => state.scores[s.key] ?? null), state.joinedChange]);
+  const openedWith = snapshot();
+  // If Back closed this form earlier with changes (R25), its in-memory draft comes back.
   const draft = getDraft(draftKey);
-  if (draft) {
-    for (const k of Object.keys(scores)) delete scores[k];
-    Object.assign(scores, draft.scores);
-  }
+  if (draft) Object.assign(state, draft, { scores: { ...draft.scores } });
 
-  const dateInput = h('input', {
-    class: 'input',
-    type: 'date',
-    value: draft?.date ?? (rating?.date || todayISO()),
-    required: true,
-    id: 'rating-date',
-  });
+  const dateInput = h('input', { class: 'input', type: 'date', value: state.date, max: today, id: 'rating-date' });
+  const modeLabel = h('span', { class: 'rating-mode badge', 'aria-live': 'polite' });
+  const dateError = h('span', { class: 'error', hidden: true });
+  const joinedText = h('span', { class: 'joined-text' });
+  const joinedButton = h('button', { class: 'btn btn-sm', type: 'button' });
+  const joinedNote = h('div', { class: 'joined-note', hidden: true }, joinedText, joinedButton);
+  // A refused save makes the Joined note the date's error (R30), without hiding it.
+  joinedText.id = 'rating-joined-note';
+  const markJoinedError = (on) => {
+    if (on) {
+      dateInput.setAttribute('aria-invalid', 'true');
+      dateInput.setAttribute('aria-describedby', joinedText.id);
+    } else if (dateInput.getAttribute('aria-describedby') === joinedText.id) {
+      dateInput.removeAttribute('aria-invalid');
+      dateInput.removeAttribute('aria-describedby');
+    }
+    joinedNote.classList.toggle('invalid', on);
+  };
+  const bannerText = h('span', {});
+  const bannerButton = h('button', { class: 'btn btn-sm', type: 'button' });
+  const banner = h('div', { class: 'rating-banner', role: 'status', hidden: true }, bannerText, bannerButton);
   const notes = h(
     'textarea',
     { class: 'textarea', rows: 2, placeholder: 'What went well, what to work on…', id: 'rating-notes' },
-    draft?.notes ?? (rating?.notes || ''),
+    state.notes,
   );
-  // Errors sit by the field they're about (R30): the date, or the score grid.
-  const dateError = h('span', { class: 'error', hidden: true });
   const scoresError = h('span', { class: 'error', hidden: true });
-
-  // One rating per player per date: warn when the chosen date already has one.
-  const dateHint = h('p', { class: 'hint-line warn-text', hidden: true, role: 'status' });
-  const updateDateHint = () => {
-    const other = ratingOn(store.getAll('ratings'), playerId, dateInput.value, rating?.id);
-    dateHint.hidden = !other;
-    dateHint.textContent = other
-      ? `${player?.name || 'This player'} already has a rating on ${formatDate(other.date)}. Saving replaces it.`
-      : '';
-  };
-  dateInput.addEventListener('input', updateDateHint);
-  dateInput.addEventListener('change', updateDateHint);
-  updateDateHint();
 
   const rows = SKILLS.map((s) => {
     const status = h('span', { class: 'score-status' });
-    const showStatus = () => {
-      status.textContent = scores[s.key] ? '' : 'Not observed';
-      status.hidden = Boolean(scores[s.key]);
-    };
+    const hint = h('span', { class: 'score-last', title: 'Score at an earlier rating (not saved again)' });
     const btns = [1, 2, 3, 4, 5].map((n) =>
       h(
         'button',
@@ -419,18 +419,16 @@ export function openRatingForm(playerId, rating = null) {
           type: 'button',
           class: 'score-btn',
           'aria-label': `${s.label} ${n}`,
-          'aria-pressed': String(scores[s.key] === n),
           onclick: () => {
-            scores[s.key] = scores[s.key] === n ? undefined : n; // tap again: back to "Not observed"
-            btns.forEach((b, i) => b.setAttribute('aria-pressed', String(scores[s.key] === i + 1)));
-            showStatus();
+            state.scores[s.key] = state.scores[s.key] === n ? undefined : n; // tap again: back to "Not observed"
+            state.touched = true;
+            update();
           },
         },
         String(n),
       ),
     );
-    showStatus();
-    return h(
+    const row = h(
       'div',
       { class: 'score-row', dataset: { skill: s.key } },
       h(
@@ -438,50 +436,112 @@ export function openRatingForm(playerId, rating = null) {
         { class: 'score-label' },
         h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
         s.label,
-        prev[s.key]
-          ? h(
-              'span',
-              { class: 'score-last', title: 'Score at the previous rating (not saved again)' },
-              `Last: ${prev[s.key]}`,
-            )
-          : null,
+        hint,
         status,
       ),
       h('div', { class: 'score-btns', role: 'group', 'aria-label': s.label }, btns),
     );
+    return { s, row, btns, status, hint };
+  });
+  const scoreGrid = h(
+    'div',
+    { class: 'score-grid', role: 'group', 'aria-label': 'Scores' },
+    rows.map((r) => r.row),
+  );
+
+  /** Bring everything that depends on the date and the scores up to date. */
+  function update() {
+    const date = state.date;
+    const existing = ratedOn(date);
+    modeLabel.textContent = existing ? `Editing ${formatShortDate(date)} rating` : 'New rating';
+    // Typed scores kept on a date that already has its own rating.
+    const other = existing && state.loadedDate !== date;
+    banner.hidden = !other;
+    if (other) {
+      bannerText.textContent = `${formatShortDate(date)} is already rated — saving will update it`;
+      bannerButton.textContent = `Show ${formatShortDate(date)}'s scores`;
+    }
+    // Before the Joined date: say so, and offer to move it (applied only on save).
+    const before = ratingDateProblem(date, { today, joined: joined() }) === 'before-joined';
+    if (!before) state.joinedChange = null;
+    joinedNote.hidden = !before;
+    if (before) {
+      joinedText.textContent = state.joinedChange
+        ? `Joined date will change to ${formatShortDate(date)} when you save`
+        : `Before ${name}'s Joined date (${formatShortDate(joined())})`;
+      joinedButton.textContent = state.joinedChange
+        ? 'Keep Joined date'
+        : `Change Joined date to ${formatShortDate(date)}`;
+    }
+    if (!before || state.joinedChange) markJoinedError(false);
+    // Hints: each skill's latest score before this date, with its date.
+    const hints = scoresBefore(store.getAll('ratings'), playerId, date);
+    for (const { s, btns, status, hint } of rows) {
+      btns.forEach((b, i) => b.setAttribute('aria-pressed', String(state.scores[s.key] === i + 1)));
+      status.textContent = state.scores[s.key] ? '' : 'Not observed';
+      status.hidden = Boolean(state.scores[s.key]);
+      const last = hints[s.key];
+      hint.textContent = last ? `Last: ${last.score} · ${formatShortDate(last.date)}` : '';
+      if (!last) hint.remove();
+      else if (!hint.isConnected) status.before(hint);
+    }
+    if (del) del.hidden = !existing;
+  }
+
+  dateInput.addEventListener('change', () => {
+    state.date = dateInput.value;
+    state.joinedChange = null; // a Joined-date choice belongs to the date it was made for
+    setFieldError(dateInput, dateError, '');
+    if (!state.touched) load(state.date);
+    update();
+  });
+  notes.addEventListener('input', () => {
+    state.notes = notes.value;
+    state.touched = true;
+  });
+  bannerButton.addEventListener('click', () => {
+    load(state.date);
+    notes.value = state.notes;
+    update();
+  });
+  joinedButton.addEventListener('click', () => {
+    state.joinedChange = state.joinedChange ? null : state.date;
+    update();
   });
 
-  const scoreGrid = h('div', { class: 'score-grid', role: 'group', 'aria-label': 'Scores' }, rows);
   const save = h('button', { class: 'btn btn-primary', type: 'button' }, icon('check'), 'Save rating');
-  const del = isEdit
-    ? h(
-        'button',
-        { class: 'btn btn-ghost left', type: 'button', style: { color: 'var(--c-bad)' } },
-        icon('trash'),
-        'Delete rating',
-      )
-    : null;
+  const del = h(
+    'button',
+    { class: 'btn btn-ghost left', type: 'button', style: { color: 'var(--c-bad)' } },
+    icon('trash'),
+    'Delete rating',
+  );
 
-  // Unsaved changes = date, notes or any score differ from when the form opened.
-  const formState = () => JSON.stringify([dateInput.value, notes.value, SKILLS.map((s) => scores[s.key] ?? null)]);
-
-  const isDirty = () => formState() !== openedWith;
+  const isDirty = () => snapshot() !== openedWith;
   let keptDraft = false;
   const m = openModal({
     isDirty,
-    // Back closes at once (R25): keep the scores as a draft and offer to resume.
+    // Back closes at once (R25): keep the form as a draft and offer to resume.
     onBackDismiss: () => {
       if (!isDirty()) return;
       keptDraft = true;
-      setDraft(draftKey, { date: dateInput.value, notes: notes.value, scores: { ...scores } });
+      setDraft(draftKey, { ...state, scores: { ...state.scores } });
       toast('Draft kept', { action: { label: 'Resume', onClick: () => openRatingForm(playerId, rating) } });
     },
     onClose: () => {
       if (!keptDraft) clearDraft(draftKey);
     },
-    title: `${isEdit ? 'Edit rating' : 'Rate'} · ${player?.name || ''}`,
+    title: `${ratedOn(startDate) ? 'Edit rating' : 'Rate'} · ${player?.name || ''}`,
     body: [
-      h('div', { class: 'field' }, h('label', { for: 'rating-date' }, 'Date'), dateInput, dateHint, dateError),
+      h(
+        'div',
+        { class: 'field' },
+        h('div', { class: 'rating-date-head' }, h('label', { for: 'rating-date' }, 'Date'), modeLabel),
+        dateInput,
+        dateError,
+        joinedNote,
+        banner,
+      ),
       h(
         'p',
         { class: 'muted hint-line' },
@@ -503,6 +563,7 @@ export function openRatingForm(playerId, rating = null) {
       save,
     ),
   });
+  update();
 
   save.addEventListener('click', () => {
     if (deletedLabel()) {
@@ -510,13 +571,23 @@ export function openRatingForm(playerId, rating = null) {
       m.close();
       return;
     }
-    const rec = normalizeRating({ ...(rating || {}), playerId, date: dateInput.value, scores, notes: notes.value });
+    const problem = ratingDateProblem(state.date, { today, joined: joined() });
+    const dateMsg =
+      problem === 'missing'
+        ? 'Pick a date'
+        : problem === 'future'
+          ? 'Pick today or an earlier date'
+          : problem === 'before-joined' && !state.joinedChange
+            ? joinedText.textContent
+            : '';
+    setFieldError(dateInput, dateError, problem === 'before-joined' ? '' : dateMsg);
+    if (problem === 'before-joined') markJoinedError(Boolean(dateMsg));
+    const rec = normalizeRating({ playerId, date: state.date, scores: state.scores, notes: state.notes });
     const errors = validateRating(rec);
-    setFieldError(dateInput, dateError, errors.date);
     // Anything else (no score, an impossible score) is about the scores.
     const other = Object.entries(errors).find(([k]) => k !== 'date')?.[1];
-    setFieldError(scoreGrid, scoresError, other);
-    if (errors.date) {
+    setFieldError(scoreGrid, scoresError, dateMsg ? '' : other);
+    if (dateMsg) {
       dateInput.focus();
       return;
     }
@@ -525,27 +596,23 @@ export function openRatingForm(playerId, rating = null) {
       scoreGrid.querySelector('.score-btn')?.focus({ preventScroll: true });
       return;
     }
-    const result = saveRating(rec); // replaces any other rating on the same date
+    const result = saveRating({ ...rec, id: ratedOn(state.date)?.id }); // replaces any other rating on the same date
     if (!result) return; // save-error toast already shown; keep form open
     m.close();
-    toast(
-      result.replaced
-        ? `Replaced ${player?.name || ''}'s rating for ${formatShortDate(rec.date)}`
-        : isEdit
-          ? 'Rating updated'
-          : `Rated ${player?.name || ''} for ${formatShortDate(rec.date)}`,
-    );
+    toast(`Rated ${name} for ${formatShortDate(rec.date)}`);
   });
 
-  del?.addEventListener('click', async () => {
+  del.addEventListener('click', async () => {
+    const existing = ratedOn(state.date);
+    if (!existing) return;
     const ok = await confirmDialog({
       title: 'Delete this rating?',
-      message: formatDate(rating.date),
+      message: formatDate(existing.date),
       confirmLabel: 'Delete rating',
       danger: true,
     });
     if (!ok) return;
-    if (!store.remove('ratings', rating.id)) return;
+    if (!store.remove('ratings', existing.id)) return;
     m.close();
     toast('Rating deleted');
   });
