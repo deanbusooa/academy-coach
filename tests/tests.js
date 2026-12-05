@@ -30,6 +30,8 @@ import {
   renameAgeGroup,
   archivePlayer,
   saveRating,
+  saveRatingChange,
+  deleteRating,
   cancelBookingById,
   playerDependents,
   deleteArchivedOlderThan,
@@ -1759,4 +1761,94 @@ test('ratings: ratingChanges lists changed, cleared, set scores and notes, in sk
     'Notes changed',
   ]);
   eq(ratings.ratingChanges(null, { scores: { fitness: 2 }, notes: 'good' }), ['Fitness set to 2', 'Notes added']);
+});
+
+// ---------- saveRatingChange: one save (rating + Joined date) with all-or-nothing Undo ----------
+
+function ratingStore() {
+  const storage = memoryStorage();
+  store.init({ storage });
+  const p = store.upsert('players', { name: 'Leo', ageGroup: 'U9', joinedOn: '2026-11-03' });
+  return { storage, p };
+}
+const rec = (playerId, date, scores, notes = '') => ratings.normalizeRating({ playerId, date, scores, notes });
+
+test('saveRatingChange: a new rating is saved; Undo removes it', () => {
+  const { p } = ratingStore();
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }) });
+  assert(res && res.saved.id, 'saved');
+  eq(store.getAll('ratings').length, 1);
+  eq(res.undo(), true);
+  eq(store.getAll('ratings').length, 0);
+});
+
+test('saveRatingChange: amending a date keeps the record id/createdAt; Undo restores the old scores', () => {
+  const { p } = ratingStore();
+  const old = store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4, defending: 5 }));
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { defending: 4 }) });
+  eq(res.saved.id, old.id);
+  eq(res.saved.createdAt, old.createdAt);
+  eq(store.get('ratings', old.id).scores, { defending: 4 });
+  eq(res.undo(), true);
+  eq(store.get('ratings', old.id).scores, { passing: 4, defending: 5 });
+});
+
+test('saveRatingChange: two ratings on one date (old data) become one; Undo restores both', () => {
+  const { p } = ratingStore();
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { passing: 3 }) });
+  eq(store.getAll('ratings').length, 1);
+  eq(res.undo(), true);
+  eq(
+    store
+      .getAll('ratings')
+      .map((r) => r.scores.passing)
+      .sort(),
+    [2, 4],
+  );
+});
+
+test('saveRatingChange: moving the Joined date is part of the same save, and Undo restores both together', () => {
+  const { p } = ratingStore();
+  let notified = 0;
+  const off = store.subscribe(() => notified++);
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-01', { shooting: 3 }), joinedOn: '2026-11-01' });
+  eq(notified, 1, 'one save, one re-render');
+  eq(store.get('players', p.id).joinedOn, '2026-11-01');
+  eq(store.getAll('ratings').length, 1);
+  notified = 0;
+  eq(res.undo(), true);
+  eq(notified, 1, 'undo is one save too');
+  eq(store.get('players', p.id).joinedOn, '2026-11-03');
+  eq(store.getAll('ratings').length, 0);
+  off?.();
+});
+
+test('saveRatingChange: Undo is refused once the rating changed since (e.g. another tab)', () => {
+  const { p } = ratingStore();
+  const res = saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }) });
+  store.upsert('ratings', { ...store.get('ratings', res.saved.id), notes: 'edited later' });
+  eq(res.undo(), false);
+  eq(store.get('ratings', res.saved.id).notes, 'edited later');
+});
+
+test('saveRatingChange: a failed save changes nothing and returns null', () => {
+  const { storage, p } = ratingStore();
+  store.onSaveError(() => {});
+  try {
+    storage.failing = true;
+    eq(saveRatingChange({ rating: rec(p.id, '2026-11-21', { shooting: 3 }), joinedOn: '2026-11-01' }), null);
+    eq(store.getAll('ratings').length, 0);
+    eq(store.get('players', p.id).joinedOn, '2026-11-03');
+  } finally {
+    store.onSaveError(null);
+  }
+});
+
+test('deleteRating removes the rating', () => {
+  const { p } = ratingStore();
+  const r = store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
+  eq(deleteRating(r.id), true);
+  eq(store.get('ratings', r.id), null);
 });
