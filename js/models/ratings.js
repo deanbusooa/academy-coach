@@ -104,6 +104,58 @@ export function trendSeries(playerRatings) {
   }));
 }
 
+/**
+ * Why a rating can't be on `date`: 'missing', 'future' (after `today`),
+ * 'before-joined' (before the player's Joined date), or null if it's fine.
+ */
+export function ratingDateProblem(date, { today, joined }) {
+  if (!isISODate(date)) return 'missing';
+  if (date > today) return 'future';
+  if (joined && date < joined) return 'before-joined';
+  return null;
+}
+
+/** The player's rating on that date (the most recently updated if there are several), or null. */
+export function ratingOnDate(ratings, playerId, date) {
+  const same = ratings.filter((r) => r.playerId === playerId && r.date === date);
+  same.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  return same[0] ?? null;
+}
+
+/** For the hints: each skill's most recent score from a rating dated before `date`, with that rating's date. */
+export function scoresBefore(ratings, playerId, date) {
+  const out = {};
+  const earlier = ratingsForPlayer(ratings, playerId)
+    .filter((r) => r.date < date)
+    .sort((a, b) => compareISO(a.date, b.date));
+  for (const r of earlier)
+    for (const k of SKILL_KEYS) {
+      if (typeof r.scores?.[k] === 'number') out[k] = { score: r.scores[k], date: r.date };
+    }
+  return out;
+}
+
+/**
+ * What saving `after` over `before` (null = nothing yet) changes, as lines
+ * for a confirm, in SKILLS order: "Defending 5 → 4", "Passing cleared",
+ * "Shooting set to 3", then "Notes added/changed/cleared". [] = no change.
+ */
+export function ratingChanges(before, after) {
+  const lines = [];
+  for (const s of SKILLS) {
+    const a = before?.scores?.[s.key];
+    const b = after.scores?.[s.key];
+    if (a === b || (a == null && b == null)) continue;
+    if (b == null) lines.push(`${s.label} cleared`);
+    else if (a == null) lines.push(`${s.label} set to ${b}`);
+    else lines.push(`${s.label} ${a} → ${b}`);
+  }
+  const n0 = (before?.notes || '').trim();
+  const n1 = (after.notes || '').trim();
+  if (n0 !== n1) lines.push(!n0 ? 'Notes added' : !n1 ? 'Notes cleared' : 'Notes changed');
+  return lines;
+}
+
 /** Most recent score per skill (from the latest rating that includes it). */
 export function latestScores(playerRatings) {
   const out = {};

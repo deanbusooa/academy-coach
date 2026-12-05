@@ -1706,3 +1706,57 @@ test('ratings: chart skill chips — All, add, remove, last removed returns to A
   t(before, 'fitness');
   eq([...before], ['passing'], 'returns a new set');
 });
+
+// ---------- rating form: dates, modes, hints, change lines ----------
+
+test('players: joinedDate is joinedOn, else the local day of createdAt', () => {
+  eq(players.joinedDate({ joinedOn: '2026-11-03' }), '2026-11-03');
+  eq(players.joinedDate({ createdAt: new Date(2026, 10, 1, 9, 0).toISOString() }), '2026-11-01');
+});
+
+test('ratings: ratingDateProblem — missing, future, before Joined, or fine', () => {
+  const ctx = { today: '2026-11-25', joined: '2026-11-03' };
+  eq(ratings.ratingDateProblem('', ctx), 'missing');
+  eq(ratings.ratingDateProblem('2026-11-26', ctx), 'future');
+  eq(ratings.ratingDateProblem('2026-11-02', ctx), 'before-joined');
+  eq(ratings.ratingDateProblem('2026-11-03', ctx), null);
+  eq(ratings.ratingDateProblem('2026-11-25', ctx), null);
+});
+
+test("ratings: ratingOnDate finds that player's rating on that date only", () => {
+  const list = [
+    { id: 'a', playerId: 'p', date: '2026-11-22', scores: { passing: 4 } },
+    { id: 'b', playerId: 'q', date: '2026-11-21', scores: { passing: 2 } },
+  ];
+  eq(ratings.ratingOnDate(list, 'p', '2026-11-22')?.id, 'a');
+  eq(ratings.ratingOnDate(list, 'p', '2026-11-21'), null);
+});
+
+test('ratings: scoresBefore gives each skill its latest score before the date, with that date', () => {
+  const list = [
+    { id: 'a', playerId: 'p', date: '2026-11-20', scores: { dribbling: 4, passing: 3 } },
+    { id: 'b', playerId: 'p', date: '2026-11-28', scores: { dribbling: 5 } },
+    { id: 'c', playerId: 'p', date: '2026-12-02', scores: { passing: 4 } },
+    { id: 'x', playerId: 'q', date: '2026-11-29', scores: { passing: 1 } },
+  ];
+  eq(ratings.scoresBefore(list, 'p', '2026-12-02'), {
+    dribbling: { score: 5, date: '2026-11-28' },
+    passing: { score: 3, date: '2026-11-20' },
+  });
+  eq(ratings.scoresBefore(list, 'p', '2026-11-20'), {});
+});
+
+test('ratings: ratingChanges lists changed, cleared, set scores and notes, in skill order', () => {
+  eq(
+    ratings.ratingChanges(
+      { scores: { defending: 5, passing: 3 }, notes: 'a' },
+      { scores: { defending: 4, shooting: 3 }, notes: '' },
+    ),
+    ['Passing cleared', 'Shooting set to 3', 'Defending 5 → 4', 'Notes cleared'],
+  );
+  eq(ratings.ratingChanges({ scores: { passing: 3 }, notes: 'x' }, { scores: { passing: 3 }, notes: 'x' }), []);
+  eq(ratings.ratingChanges({ scores: { passing: 3 }, notes: 'x' }, { scores: { passing: 3 }, notes: 'y' }), [
+    'Notes changed',
+  ]);
+  eq(ratings.ratingChanges(null, { scores: { fitness: 2 }, notes: 'good' }), ['Fitness set to 2', 'Notes added']);
+});

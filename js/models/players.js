@@ -49,6 +49,11 @@ export function validatePlayer(p) {
   return errors;
 }
 
+/** The date attendance (and ratings) count from: joinedOn, else the local day the player was added. */
+export function joinedDate(player) {
+  return player.joinedOn || localDateOf(player.createdAt);
+}
+
 export function sortPlayers(players) {
   return players.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
