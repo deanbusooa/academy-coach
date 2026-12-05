@@ -192,13 +192,35 @@ export function confirmDialog({
   cancelLabel = 'Cancel',
   danger = false,
 } = {}) {
+  return ask({ title, body: h('p', { class: 'pre-line' }, message), confirmLabel, cancelLabel, danger });
+}
+
+/**
+ * Confirm a save that changes existing data, listing exactly what changes
+ * (the app-wide save rule): `changes` are lines such as "Defending 5 → 4"
+ * or "5 players". Generic: nothing here knows what is being changed.
+ * @returns {Promise<boolean>} true when confirmed
+ */
+export function confirmChanges({ title, intro = '', changes = [], confirmLabel, danger = false }) {
+  const body = [
+    intro ? h('p', {}, intro) : null,
+    h(
+      'ul',
+      { class: 'change-list' },
+      changes.map((line) => h('li', {}, line)),
+    ),
+  ];
+  return ask({ title, body, confirmLabel, cancelLabel: 'Cancel', danger });
+}
+
+function ask({ title, body, confirmLabel, cancelLabel, danger }) {
   return new Promise((resolve) => {
     let result = false;
     const cancel = cancelLabel ? h('button', { class: 'btn', type: 'button' }, cancelLabel) : null;
     const ok = h('button', { class: ['btn', danger ? 'btn-danger' : 'btn-pitch'], type: 'button' }, confirmLabel);
     const m = openModal({
       title,
-      body: h('p', { class: 'pre-line' }, message),
+      body,
       footer: h('div', { class: 'form-actions' }, cancel, ok),
       onClose: () => resolve(result),
     });

@@ -573,6 +573,15 @@ input[type='time']::-webkit-date-and-time-value {
   }
 }
 
+/* What a confirmed save will change, one line each (confirmChanges). */
+.change-list {
+  margin: 0 0 var(--s-3);
+  padding-left: 1.2em;
+}
+.change-list li + li {
+  margin-top: var(--s-1);
+}
+
 /* ---------- Toast ---------- */
 .toast-root {
   position: fixed;

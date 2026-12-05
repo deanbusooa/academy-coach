@@ -152,8 +152,11 @@ test('source: every export in js/ is used somewhere else (app or tests) (R18)', 
   const unused = [];
   for (const f of files.filter((x) => x.startsWith('js/'))) {
     for (const [, name] of text[f].matchAll(/^export (?:async )?(?:function\*?|const|let|class) (\w+)/gm)) {
-      // Used elsewhere = named in an import { … }, or read off a namespace import (store.getAll).
-      const imported = new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`);
+      // Used elsewhere = named in an import { … } (static, or destructured from a
+      // dynamic `await import(…)`), or read off a namespace import (store.getAll).
+      const imported = new RegExp(
+        `import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}|\\{[^}]*\\b${name}\\b[^}]*\\}\\s*=\\s*await\\s+import\\(`,
+      );
       const viaNamespace = new RegExp(`\\w\\.${name}\\b(?!\\s*=)`);
       const usedElsewhere = files.some((g) => g !== f && (imported.test(text[g]) || viaNamespace.test(text[g])));
       const usedInFile = (text[f].match(new RegExp(`\\b${name}\\b`, 'g')) || []).length > 1; // e.g. also called locally
