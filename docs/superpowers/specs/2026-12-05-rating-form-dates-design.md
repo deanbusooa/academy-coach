@@ -1,6 +1,6 @@
 # Rating form: dates, modes, clear saves — design
 
-**Status:** for review, 5 Dec 2026 · **Tier:** feature (full process) · **Approach:** A (rework in place, logic in pure functions)
+**Status:** approved 5 Dec 2026, with two changes (hint dates; the follow-up list) · **Tier:** feature (full process) · **Approach:** A (rework in place, logic in pure functions)
 
 ## Why
 
@@ -16,7 +16,7 @@ The fix makes the form **clear rather than blocking**: a mode label next to the 
    - Opening on a date that has a rating → edit mode: its scores and notes are preselected, and "Delete rating" is shown.
    - Changing the date before touching anything → that date's rating loads (or a blank form).
    - Changing the date *after* scores or notes were touched, to a rated date → the typed values stay, and a banner says *"2 Dec is already rated — saving will update it"* with **"Show 2 Dec's scores"**.
-   - **Hints** ("Last: 4") come from before the selected date, not from the latest rating.
+   - **Hints** come from before the selected date, not from the latest rating, and show **the date of each score**: *"Last: 5 · 28 Nov"*. Skills can come from different earlier ratings.
 4. **Save rule, app-wide** (recorded in CLAUDE.md, applied to ratings now):
    - New records save at once, with a toast and **Undo**.
    - Deliberate edits in an Edit form save at once, with a toast and **Undo**, and no confirm.
@@ -65,7 +65,7 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 `models/ratings.js`
 - `ratingDateProblem(date, { today, joined })` → `'missing' | 'future' | 'before-joined' | null`.
 - `ratingOnDate(ratings, playerId, date)` → that date's rating or `null`. It decides the mode.
-- `scoresBefore(ratings, playerId, date)` → for each skill, the most recent score **from a rating dated before `date`** (for the hints). *My call:* per skill rather than "the one previous rating", so a skill missed last time still shows its last known score. This is the meaning of today's "Last:" hint, only anchored to the date.
+- `scoresBefore(ratings, playerId, date)` → for each skill, `{ score, date }`: the most recent score **from a rating dated before `date`**, with that rating's date (for the hints). It's per skill rather than "the one previous rating" (agreed), so a skill missed last time still shows its last known score, and the date shows where each came from.
 - `ratingChanges(before, after)` → change lines, in `SKILLS` order: `"Defending 5 → 4"`, `"Passing cleared"`, `"Shooting set to 3"`, then `"Notes changed"` / `"Notes added"` / `"Notes cleared"`. It returns `[]` when nothing changed.
 
 ### One save, all-or-nothing, with its own undo (`actions.js`)
@@ -104,7 +104,7 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 - **Not touched:** that date's rating loads, or the form goes blank. Mode, hints and the Delete button update.
 - **Touched, new date rated:** the typed values stay, and the banner *"2 Dec is already rated — saving will update it"* appears with **"Show 2 Dec's scores"**. That button loads the date's rating and clears touched. The mode label reads "Editing 2 Dec rating".
 - **Touched, new date not rated:** the values stay, and the mode is "New rating".
-- **Hints** always use `scoresBefore(selected date)`.
+- **Hints** always use `scoresBefore(selected date)` and read *"Last: 5 · 28 Nov"*: the score, then the short date of the rating it came from.
 
 **Date problems,** shown under the date (R30):
 - **Future:** "Pick today or an earlier date". Save is refused.
@@ -127,7 +127,7 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 
 **Drafts (R25)** keep the date, scores, notes, touched and the Joined-date choice. The deleted-record refusal stays.
 
-**No moving a rating to another date** (*my call, please confirm*):
+**No moving a rating to another date** (agreed):
 - The form is always about the selected date. Opening 2 Dec, typing, and changing the date to 4 Dec saves to 4 Dec (new, or an amendment with a confirm) and leaves 2 Dec as it was. Today that moves the rating.
 - To fix a rating entered on the wrong date, the coach saves the right date, then deletes the wrong one.
 - *Why:* a move overwrites the target and silently empties the source. That's the "unseen change" this work removes.
@@ -135,11 +135,11 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 ### Docs
 
 - **CLAUDE.md:** the app-wide save rule (goal 4) under Conventions; `confirmChanges` and `toastWithUndo` in the `js/ui/` row; `saveRatingChange` in the `actions.js` row.
-- **`docs/review-2026-11.md`:** new rows for the forms and actions that break the rule. I'll confirm each during implementation. Candidates seen so far:
-  - new and edited player, drill, session and 1-1 save with a plain toast and no Undo;
-  - rename age group renames across players, sessions and drills (a side effect) without a confirm;
-  - "Mark rest present" changes many marks at once (bulk) without a confirm;
-  - the paid toggle has no Undo.
+- **`docs/review-2026-11.md`:** new rows for the forms and actions that break the rule, each with the treatment the owner chose. I'll confirm each in the code during implementation; not fixed in this work.
+  - **Add/edit player, drill, session, 1-1:** they save with a plain toast. → **Undo** (new records and deliberate edits).
+  - **Paid toggle:** no Undo. → **Undo**.
+  - **"Mark rest present":** fills only empty marks, so it's fast on the pitch. → **Undo**, not a confirm: *"Marked 7 present · Undo"*. (An owner's exception to rule (d).)
+  - **Rename age group:** a side effect across records with no confirm. → **confirm with counts**: *"5 players, 3 sessions, 2 drills"*.
 
 ## Tests (written first)
 
@@ -147,7 +147,7 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 - `joinedDate`;
 - `ratingDateProblem`: future, before-joined, OK, missing;
 - `ratingOnDate`;
-- `scoresBefore`: the per-skill most recent before the date, ignoring that date and later ones;
+- `scoresBefore`: the per-skill most recent before the date, with its date, ignoring that date and later ones;
 - `ratingChanges`: changed, cleared, set, notes, none;
 - `saveRatingChange`: a new rating; an amendment; a same-day duplicate removed; Joined date set; Undo restores both in one batch; Undo refused after a later change; a failed save rolls back.
 
@@ -157,7 +157,7 @@ Dates are local ISO strings, and tests run at the fixed "now" (Wed 25 Nov 2026, 
 - mode label for new and editing; opening on a rated date preselects its scores and shows Delete;
 - date change untouched loads the rating or blank;
 - date change touched onto a rated date keeps the values and shows the banner, and "Show 2 Dec's scores" loads them;
-- the 2 Dec scenario: hints come from before the selected date;
+- the 2 Dec scenario: hints come from before the selected date, each with its date ("Last: 5 · 28 Nov");
 - a new rating saves at once, its toast's Undo removes it;
 - an amendment confirms with exact diff lines ("Defending 5 → 4 · Passing cleared"), Cancel keeps the form, Save changes saves, Undo restores;
 - no changes means nothing saved;
