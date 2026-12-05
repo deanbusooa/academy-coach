@@ -399,6 +399,18 @@ export function upsert(collection, record) {
   return apply({ ...state, [collection]: nextList }) ? saved : null;
 }
 
+/**
+ * Put records back exactly as they were (createdAt and updatedAt included),
+ * replacing any with the same id. For Undo: restamping would change which
+ * of several records counts as the latest. @returns {boolean}
+ */
+export function restore(collection, records) {
+  assertCollection(collection);
+  const ids = new Set(records.map((r) => r.id));
+  const kept = state[collection].filter((r) => !ids.has(r.id));
+  return apply({ ...state, [collection]: [...kept, ...records.map((r) => ({ ...r }))] });
+}
+
 /** @returns {boolean} false if nothing matched or the save failed */
 export function remove(collection, id) {
   assertCollection(collection);

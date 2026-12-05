@@ -6,15 +6,15 @@
 import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, STORAGE_KEY } from './helpers.js';
 
-async function setup(page) {
+async function setup(page, { notes = {}, joinedOn = '2026-11-03' } = {}) {
   await loadDemo(page);
   const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
   await page.evaluate(
-    ({ key, id }) => {
+    ({ key, id, notes: n, joinedOn: j }) => {
       const s = JSON.parse(localStorage.getItem(key));
-      s.players.find((p) => p.id === id).joinedOn = '2026-11-03';
+      s.players.find((p) => p.id === id).joinedOn = j;
       s.ratings = s.ratings.filter((r) => r.playerId !== id);
-      const r = (rid, date, scores) => ({ id: rid, playerId: id, date, scores, notes: '' });
+      const r = (rid, date, scores) => ({ id: rid, playerId: id, date, scores, notes: n[rid] || '' });
       s.ratings.push(
         r('A', '2026-11-10', { dribbling: 4, passing: 3 }),
         r('B', '2026-11-18', { dribbling: 5 }),
@@ -22,7 +22,7 @@ async function setup(page) {
       );
       localStorage.setItem(key, JSON.stringify(s));
     },
-    { key: STORAGE_KEY, id: leo.id },
+    { key: STORAGE_KEY, id: leo.id, notes, joinedOn },
   );
   await page.goto(`/#/progress/${leo.id}`);
   await page.reload();
@@ -281,4 +281,47 @@ test.describe('saving', () => {
     await expect(form.getByLabel('Date')).toHaveValue('2026-11-01');
     await expect(form.getByText(`Joined date will change to ${nov1} when you save`)).toBeVisible();
   });
+});
+
+// ---------- fixes from the final review ----------
+
+test("changing the date untouched also loads that date's notes (both ways)", async ({ page }) => {
+  const { form } = await setup(page, { notes: { C: 'Great passing' } });
+  const notes = form.getByLabel('Notes');
+  await openHistory(page, 0); // 22 Nov, with notes
+  await expect(notes).toHaveValue('Great passing');
+  await setDate(form, '2026-11-24'); // unrated
+  await expect(notes).toHaveValue('');
+  await setDate(form, '2026-11-22');
+  await expect(notes).toHaveValue('Great passing');
+});
+
+test("Rate now, then picking a rated date, shows that rating's notes", async ({ page }) => {
+  const { form } = await setup(page, { notes: { C: 'Great passing' } });
+  await rateNow(page);
+  await expect(form.getByLabel('Notes')).toHaveValue('');
+  await setDate(form, '2026-11-22');
+  await expect(form.getByLabel('Notes')).toHaveValue('Great passing');
+});
+
+test('an existing rating dated before Joined can still be amended; a new one there is refused', async ({ page }) => {
+  // Leo's Joined date is later than his 22 Nov rating (e.g. old data, or Joined moved).
+  const { leo, form, short } = await setup(page, { joinedOn: '2026-11-24' });
+  await openHistory(page, 0); // 22 Nov
+  await expect(form.getByText(`Before Leo Martins's Joined date (${await short('2026-11-24')})`)).toBeVisible();
+  await pressed(form, 'Defending 4').click();
+  await save(form);
+  const ask = confirmDialog(page);
+  await expect(ask.locator('.change-list li')).toHaveText(['Defending 5 → 4']); // no Joined move
+  await ask.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await leoRatings(page, leo)).find((r) => r.id === 'C').scores.defending).toBe(4);
+  expect((await savedState(page)).players.find((p) => p.id === leo.id).joinedOn).toBe('2026-11-24');
+
+  await rateNow(page);
+  await setDate(form, '2026-11-21'); // unrated and before Joined: still refused
+  await pressed(form, 'Shooting 3').click();
+  await save(form);
+  await expect(form.getByLabel('Date')).toHaveAttribute('aria-invalid', 'true');
+  await expect(form).toBeVisible();
 });

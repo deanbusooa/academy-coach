@@ -131,16 +131,21 @@ export function saveRatingChange({ rating, joinedOn = null }) {
     if (movesJoined && (!nowPlayer || nowPlayer.updatedAt !== stamps.player)) return false;
     return store.batch(() => {
       store.removeWhere('ratings', (r) => r.id === savedId);
-      for (const r of before) store.upsert('ratings', r);
+      store.restore('ratings', before); // exactly as they were, so the same rating counts for that date
       if (movesJoined) store.upsert('players', { ...nowPlayer, joinedOn: previousJoined });
     });
   };
   return { saved, undo };
 }
 
-/** Permanently delete one rating (the coach has confirmed). @returns {boolean} */
-export function deleteRating(id) {
-  return store.remove('ratings', id);
+/**
+ * Permanently delete the player's rating on that date (the coach has
+ * confirmed), including any duplicates old data may hold for the same date,
+ * in one save, so the date is gone from the history and the chart.
+ * @returns {boolean}
+ */
+export function deleteRatingsOn(playerId, date) {
+  return store.removeWhere('ratings', (r) => r.playerId === playerId && r.date === date) > 0;
 }
 
 /**

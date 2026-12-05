@@ -31,7 +31,7 @@ import {
   RUBRIC,
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
-import { saveRatingChange, deleteRating } from '../actions.js';
+import { saveRatingChange, deleteRatingsOn } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
 import { refuseDeletedRecord, setFieldError } from '../ui/form.js';
 import {
@@ -455,6 +455,8 @@ export function openRatingForm(playerId, rating = null) {
   function update() {
     const date = state.date;
     const existing = ratedOn(date);
+    // The notes box shows the notes that will be saved (a loaded date brings its own).
+    if (notes.value !== state.notes) notes.value = state.notes;
     modeLabel.textContent = existing ? `Editing ${formatShortDate(date)} rating` : 'New rating';
     // Typed scores kept on a date that already has its own rating.
     const other = existing && state.loadedDate !== date;
@@ -581,8 +583,8 @@ export function openRatingForm(playerId, rating = null) {
         ? 'Pick a date'
         : problem === 'future'
           ? 'Pick today or an earlier date'
-          : problem === 'before-joined' && !state.joinedChange
-            ? joinedText.textContent
+          : problem === 'before-joined' && !state.joinedChange && !ratedOn(state.date)
+            ? joinedText.textContent // only a NEW rating is blocked before Joined; an existing one can be amended
             : '';
     setFieldError(dateInput, dateError, problem === 'before-joined' ? '' : dateMsg);
     if (problem === 'before-joined') markJoinedError(Boolean(dateMsg));
@@ -642,7 +644,7 @@ export function openRatingForm(playerId, rating = null) {
       danger: true,
     });
     if (!ok) return;
-    if (!deleteRating(existing.id)) return;
+    if (!deleteRatingsOn(playerId, existing.date)) return;
     m.close();
     toast('Rating deleted');
   });

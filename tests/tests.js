@@ -31,7 +31,7 @@ import {
   archivePlayer,
   saveRating,
   saveRatingChange,
-  deleteRating,
+  deleteRatingsOn,
   cancelBookingById,
   playerDependents,
   deleteArchivedOlderThan,
@@ -1846,9 +1846,36 @@ test('saveRatingChange: a failed save changes nothing and returns null', () => {
   }
 });
 
-test('deleteRating removes the rating', () => {
+test('saveRatingChange: Undo with same-day duplicates keeps the same rating counting for that date (frozen clock)', () => {
   const { p } = ratingStore();
-  const r = store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
-  eq(deleteRating(r.id), true);
-  eq(store.get('ratings', r.id), null);
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 })); // later: the one that counts
+  const counted = () => ratings.ratingOnDate(store.getAll('ratings'), p.id, '2026-11-22').scores.passing;
+  eq(counted(), 4);
+  const realNow = Date.now;
+  const frozen = realNow.call(Date);
+  Date.now = () => frozen; // a real browser often stamps a whole batch in the same millisecond
+  try {
+    const res = saveRatingChange({ rating: rec(p.id, '2026-11-22', { passing: 3 }) });
+    eq(res.undo(), true);
+  } finally {
+    Date.now = realNow;
+  }
+  eq(counted(), 4, 'after Undo the same rating counts as before');
+});
+
+test('deleteRatingsOn removes every rating the player has on that date, in one save', () => {
+  const { p } = ratingStore();
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 2 }));
+  store.upsert('ratings', rec(p.id, '2026-11-22', { passing: 4 }));
+  store.upsert('ratings', rec(p.id, '2026-11-21', { passing: 1 }));
+  let notified = 0;
+  const off = store.subscribe(() => notified++);
+  eq(deleteRatingsOn(p.id, '2026-11-22'), true);
+  off();
+  eq(notified, 1);
+  eq(
+    store.getAll('ratings').map((r) => r.date),
+    ['2026-11-21'],
+  );
 });
