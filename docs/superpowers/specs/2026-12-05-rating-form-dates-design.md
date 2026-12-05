@@ -1,6 +1,6 @@
 # Rating form: dates, modes, clear saves — design
 
-**Status:** approved 5 Dec 2026, with two changes (hint dates; the follow-up list) · **Tier:** feature (full process) · **Approach:** A (rework in place, logic in pure functions)
+**Status:** approved 5 Dec 2026, with two changes (hint dates; the follow-up list) · implemented (plan `docs/superpowers/plans/2026-12-05-rating-form-dates.md`) · **Tier:** feature (full process) · **Approach:** A (rework in place, logic in pure functions)
 
 ## Why
 
