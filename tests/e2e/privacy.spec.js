@@ -2,7 +2,9 @@
 import { test, expect } from './fixtures.js';
 import { loadDemo, savedState, trackErrors, STORAGE_KEY } from './helpers.js';
 
-test('"Your data" panel explains what is stored, where, and how to delete it', async ({ page }) => {
+test('"Your data" explains what is stored (every free-text field, R16), where, and how to delete it', async ({
+  page,
+}) => {
   await loadDemo(page);
   await page.goto('/#/settings');
   const panel = page.locator('.your-data');
@@ -15,12 +17,6 @@ test('"Your data" panel explains what is stored, where, and how to delete it', a
   await expect(panel).toContainText('Delete all data');
   await expect(panel).toContainText('undo copy of your previous data stays on this device for up to 7 days');
   await expect(panel).toContainText('permanently delete a player');
-});
-
-test('Your data lists every stored free-text field (R16)', async ({ page }) => {
-  await loadDemo(page);
-  await page.goto('/#/settings');
-  const panel = page.locator('.your-data');
   for (const field of [
     'parent name, phone and email',
     'notes', // players

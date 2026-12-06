@@ -176,7 +176,11 @@ test.describe('saving', () => {
     await confirmDialog(page).getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((await leoRatings(page, leo)).find((r) => r.id === 'C').scores).toEqual({ defending: 4 });
-    const msg = `Updated Leo Martins's ${await short('2026-11-22')} rating`;
+    // Still one rating for that date: one history row, one point (Defending) on the chart.
+    const nov22 = await short('2026-11-22');
+    await expect(page.locator('.list-item', { hasText: nov22 })).toHaveCount(1);
+    await expect(page.locator('.chart .chart-dot title', { hasText: nov22 })).toHaveCount(1);
+    const msg = `Updated Leo Martins's ${nov22} rating`;
     await undo(page, msg);
     await expect(page.locator('.toast', { hasText: 'Undone' })).toBeVisible();
     expect((await leoRatings(page, leo)).find((r) => r.id === 'C').scores).toEqual({ passing: 4, defending: 5 });

@@ -32,45 +32,32 @@ async function expectPressed(chip, pressed) {
     await expect(chip(name), name).toHaveAttribute('aria-pressed', String(pressed.includes(name)));
 }
 
-test('default: All selected and every line shown', async ({ page }) => {
+// The selection rules are unit-tested (toggleChartSkill); this checks the chips
+// drive the chart through each rule, in one page load.
+test('the chips drive the chart: All, only that skill, add, remove, last one back to All, All again', async ({
+  page,
+}) => {
   const { chip } = await openChart(page);
-  await expectPressed(chip, ['All']);
-  expect(await drawn(page)).toEqual(Object.values(KEY));
-});
-
-test('a skill tapped while All is selected shows only that skill', async ({ page }) => {
-  const { chip } = await openChart(page);
-  await chip('Passing').click();
+  const all = Object.values(KEY);
+  await expectPressed(chip, ['All']); // default
+  expect(await drawn(page)).toEqual(all);
+  await chip('Passing').click(); // from All: only that skill
   await expectPressed(chip, ['Passing']);
   expect(await drawn(page)).toEqual(['passing']);
-});
-
-test('more skills add lines; tapping a selected skill removes it', async ({ page }) => {
-  const { chip } = await openChart(page);
-  await chip('Passing').click();
-  await chip('Shooting').click();
+  await chip('Shooting').click(); // more add
   await expectPressed(chip, ['Passing', 'Shooting']);
   expect(await drawn(page)).toEqual(['passing', 'shooting']);
-  await chip('Passing').click();
+  await chip('Passing').click(); // a chosen one is removed
   await expectPressed(chip, ['Shooting']);
   expect(await drawn(page)).toEqual(['shooting']);
-});
-
-test('removing the last selected skill returns to All (never an empty chart)', async ({ page }) => {
-  const { chip } = await openChart(page);
-  await chip('Defending').click();
-  await chip('Defending').click();
+  await chip('Shooting').click(); // the last one removed: back to All, never empty
   await expectPressed(chip, ['All']);
-  expect(await drawn(page)).toEqual(Object.values(KEY));
-});
-
-test('tapping All shows every line again', async ({ page }) => {
-  const { chip } = await openChart(page);
+  expect(await drawn(page)).toEqual(all);
   await chip('Passing').click();
   await chip('Fitness').click();
-  await chip('All').click();
+  await chip('All').click(); // All shows every line
   await expectPressed(chip, ['All']);
-  expect(await drawn(page)).toEqual(Object.values(KEY));
+  expect(await drawn(page)).toEqual(all);
 });
 
 test('chips keep colour and marker; unselected ones are outlined, never struck through', async ({ page }) => {

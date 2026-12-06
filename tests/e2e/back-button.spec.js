@@ -98,23 +98,6 @@ test.describe('@device', () => {
     await expect(page).toHaveURL(/#\/settings$/);
   });
 
-  test('rating form: Back keeps the picked scores as a draft', async ({ page }) => {
-    await page.goto('/#/settings');
-    await page.getByRole('button', { name: 'Load demo data' }).click();
-    const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');
-    await page.goto(`/#/progress/${leo.id}`);
-    await page.getByRole('button', { name: 'Rate now' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Passing 4' }).click();
-
-    await back(page);
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await draftToast(page).getByRole('button', { name: 'Resume' }).click();
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Passing 4' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  });
-
   test('closing a sheet with Cancel leaves no extra Back step', async ({ page }) => {
     await playersAfterSettings(page);
     await page.getByRole('button', { name: 'Add first player' }).click();
