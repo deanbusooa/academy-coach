@@ -292,3 +292,29 @@ test('index.html sets a strict Content-Security-Policy (was csp.spec.js)', () =>
 test('index.html viewport has viewport-fit=cover, so the safe-area insets apply (was iphone-layout.spec.js)', () => {
   assert(indexMeta('name', 'viewport').includes('viewport-fit=cover'));
 });
+
+test('e2e: device-specific spec files stay tagged @device, and the device projects only run @device', () => {
+  const device = [
+    'reflow',
+    'iphone-layout',
+    'tap-targets',
+    'back-button',
+    'discard-changes',
+    'backup-share',
+    'csp',
+    'contrast',
+    'sw-update',
+    'unit-in-browser',
+  ];
+  const untagged = device.filter(
+    (name) =>
+      !fs.readFileSync(path.join(ROOT, `tests/e2e/${name}.spec.js`), 'utf8').includes("test.describe('@device'"),
+  );
+  eq(untagged, []);
+  const config = fs.readFileSync(path.join(ROOT, 'playwright.config.js'), 'utf8');
+  for (const project of ['phone', 'iphone'])
+    assert(
+      new RegExp(`name: '${project}'[^\\n]*grep: /@device/`).test(config),
+      `${project} project runs only @device tests`,
+    );
+});
