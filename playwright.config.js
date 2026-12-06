@@ -14,6 +14,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // Tests are independent (each gets its own browser context and storage; the
+  // only shared thing is the read-only static server; servers a test starts
+  // itself use a free port), so CI uses one worker per CPU (GitHub's Linux
+  // runners for public repos have 4). Locally Playwright's default applies.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}/`,
