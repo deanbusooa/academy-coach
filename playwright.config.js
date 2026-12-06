@@ -22,11 +22,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   // `channel` (e.g. local Chrome) only applies to the Chromium projects.
+  // desktop runs every test. phone and iphone run only tests tagged @device
+  // (layout, safe areas, tap targets, Back, native controls, share sheet,
+  // CSP, contrast, service worker): logic and flows don't change by device.
   projects: [
-    { name: 'phone', use: { ...devices['Pixel 7'], channel } },
+    { name: 'phone', use: { ...devices['Pixel 7'], channel }, grep: /@device/ },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },
     // Safari engine on an iPhone layout: most coaches using a home-screen app are on iOS.
-    { name: 'iphone', use: { ...devices['iPhone 14'] } },
+    { name: 'iphone', use: { ...devices['iPhone 14'] }, grep: /@device/ },
   ],
   webServer: {
     command: `node tests/e2e/serve.mjs ${PORT}`,

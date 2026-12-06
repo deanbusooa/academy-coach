@@ -47,7 +47,7 @@ test("the rating form's Notes box has an accessible label (R15)", async ({ page 
   await expect(dialog.getByRole('textbox', { name: 'Notes' })).toHaveValue('Labelled');
 });
 
-test('the progress chart redraws for the new width on rotate / resize', async ({ page }) => {
+test('the progress chart redraws for the new width on rotate / resize', { tag: '@device' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); // phone, portrait
   await loadDemo(page);
   const leo = (await savedState(page)).players.find((p) => p.name === 'Leo Martins');

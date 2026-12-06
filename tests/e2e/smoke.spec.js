@@ -129,7 +129,7 @@ test('coach workflow: roster → session → register → 1-1 → rating → bac
   errs.expectNone();
 });
 
-test.describe('offline', () => {
+test.describe('offline', { tag: '@device' }, () => {
   test.use({ serviceWorkers: 'allow' });
 
   test('app shell loads with no network once installed', async ({ page, context }) => {

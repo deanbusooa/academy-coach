@@ -108,51 +108,54 @@ function tapProblems(page) {
   );
 }
 
-test('every control has a 44×44 hit area and keeps its neighbours apart (phone)', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'measured on the phone layout');
-  test.slow();
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await loadDemo(page);
-  const s = await savedState(page);
-  const leo = s.players.find((p) => p.name === 'Leo Martins');
-  const session = s.sessions.find((x) => x.drillIds.length);
-  const check = async (where) => expect.soft(await tapProblems(page), where).toEqual([]);
+// Device-specific: runs on every project (phone, desktop, iphone). See CLAUDE.md, "Where a test goes".
+test.describe('@device', () => {
+  test('every control has a 44×44 hit area and keeps its neighbours apart (phone)', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'measured on the phone layout');
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await loadDemo(page);
+    const s = await savedState(page);
+    const leo = s.players.find((p) => p.name === 'Leo Martins');
+    const session = s.sessions.find((x) => x.drillIds.length);
+    const check = async (where) => expect.soft(await tapProblems(page), where).toEqual([]);
 
-  for (const path of [
-    '/players',
-    `/players/${leo.id}`,
-    '/sessions',
-    `/sessions/${session.id}`,
-    '/bookings',
-    '/progress',
-    `/progress/${leo.id}`,
-    '/drills',
-    '/settings',
-  ]) {
-    await page.goto(`/#${path}`);
-    await expect(page.locator('#view')).not.toBeEmpty();
-    if (path === '/drills') await page.locator('details.drill summary').first().click();
-    await check(path);
-  }
-  const sheets = {
-    'Add player': ['/players', () => page.getByRole('button', { name: 'Add player', exact: true }).click()],
-    'Edit player': [`/players/${leo.id}`, () => page.getByRole('button', { name: /^Edit/ }).first().click()],
-    'Plan session': ['/sessions', () => page.getByRole('button', { name: 'Plan session', exact: true }).click()],
-    'New 1-1': ['/bookings', () => page.getByRole('button', { name: 'Add booking', exact: true }).click()],
-    'Add drill': ['/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
-    Rate: [`/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
-    'Add drills picker': [
+    for (const path of [
+      '/players',
+      `/players/${leo.id}`,
+      '/sessions',
       `/sessions/${session.id}`,
-      () => page.getByRole('button', { name: 'Add drills' }).first().click(),
-    ],
-    'Encrypted backup': ['/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
-    'Delete all data': ['/settings', () => page.getByRole('button', { name: 'Delete all data' }).click()],
-  };
-  for (const [name, [path, open]] of Object.entries(sheets)) {
-    await page.goto(`/#${path}`);
-    await page.reload();
-    await open();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await check(`sheet ${name}`);
-  }
+      '/bookings',
+      '/progress',
+      `/progress/${leo.id}`,
+      '/drills',
+      '/settings',
+    ]) {
+      await page.goto(`/#${path}`);
+      await expect(page.locator('#view')).not.toBeEmpty();
+      if (path === '/drills') await page.locator('details.drill summary').first().click();
+      await check(path);
+    }
+    const sheets = {
+      'Add player': ['/players', () => page.getByRole('button', { name: 'Add player', exact: true }).click()],
+      'Edit player': [`/players/${leo.id}`, () => page.getByRole('button', { name: /^Edit/ }).first().click()],
+      'Plan session': ['/sessions', () => page.getByRole('button', { name: 'Plan session', exact: true }).click()],
+      'New 1-1': ['/bookings', () => page.getByRole('button', { name: 'Add booking', exact: true }).click()],
+      'Add drill': ['/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
+      Rate: [`/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
+      'Add drills picker': [
+        `/sessions/${session.id}`,
+        () => page.getByRole('button', { name: 'Add drills' }).first().click(),
+      ],
+      'Encrypted backup': ['/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
+      'Delete all data': ['/settings', () => page.getByRole('button', { name: 'Delete all data' }).click()],
+    };
+    for (const [name, [path, open]] of Object.entries(sheets)) {
+      await page.goto(`/#${path}`);
+      await page.reload();
+      await open();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await check(`sheet ${name}`);
+    }
+  });
 });
