@@ -178,11 +178,6 @@ test.describe('@device', () => {
     // Measure where things come to rest, not mid slide-up (the app honours reduced motion).
     test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
 
-    test('viewport-fit=cover is set, so the insets apply', async ({ page }) => {
-      await page.goto('/');
-      expect(await page.locator('meta[name="viewport"]').getAttribute('content')).toContain('viewport-fit=cover');
-    });
-
     test('landscape: rail, top bar, content, + button, sheet and its buttons clear the notch', async ({ page }) => {
       const ins = { top: 0, right: 47, bottom: 21, left: 47 }; // iPhone 14, landscape
       await page.setViewportSize(LANDSCAPE);

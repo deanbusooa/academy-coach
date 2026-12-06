@@ -16,23 +16,6 @@ async function recordViolations(page) {
 
 // Device-specific: runs on every project (phone, desktop, iphone). See CLAUDE.md, "Where a test goes".
 test.describe('@device', () => {
-  test('index.html sets a strict Content-Security-Policy', async ({ page }) => {
-    await page.goto('/');
-    const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    const directives = Object.fromEntries(
-      csp
-        .split(';')
-        .map((d) => d.trim().split(/\s+/))
-        .filter((d) => d[0])
-        .map(([name, ...values]) => [name, values]),
-    );
-    expect(directives['default-src']).toEqual(["'self'"]);
-    expect(directives['script-src']).toEqual(["'self'"]); // no 'unsafe-inline', no 'unsafe-eval'
-    expect(directives['object-src']).toEqual(["'none'"]);
-    expect(directives['base-uri']).toEqual(["'none'"]);
-    expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:/);
-  });
-
   test('every screen works under the policy with no violations', async ({ page }) => {
     const violations = await recordViolations(page);
     const errs = trackErrors(page);

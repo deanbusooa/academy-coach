@@ -50,7 +50,9 @@ test.describe('1-1 length', () => {
     await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Minutes' })).toHaveValue('90');
   });
 
-  test('75 and 90 minutes: end time shown and clashes found', async ({ page }) => {
+  test('75 and 90 minutes: the picked length is saved and its end time shown (clash rules: unit test)', async ({
+    page,
+  }) => {
     await loadDemo(page);
     const day = await isoDaysFromToday(page, 2);
     await patch(page, 's.bookings = [];'); // a clean calendar
@@ -70,21 +72,6 @@ test.describe('1-1 length', () => {
       await expect(form).toHaveCount(0);
       expect((await savedState(page)).bookings[0].durationMin).toBe(Number(mins));
       await expect(page.locator('.booking-time', { hasText: `16:00–${end}` })).toBeVisible();
-
-      // Another 1-1 starting 10 minutes before this one ends clashes...
-      const [h, m] = end.split(':').map(Number);
-      const clashStart = `${String(h).padStart(2, '0')}:${String(m - 10).padStart(2, '0')}`;
-      await page.getByRole('button', { name: 'Add booking', exact: true }).click();
-      form = page.getByRole('dialog');
-      await form.getByLabel('Date').fill(day);
-      await form.getByLabel('Player').selectOption({ index: 1 });
-      await form.getByLabel('Start').fill(clashStart);
-      await form.getByRole('button', { name: 'Save' }).click();
-      await expect(form.locator('.form-warning')).toContainText('This overlaps 1 other 1-1');
-      // ...one starting exactly when it ends doesn't.
-      await form.getByLabel('Start').fill(end);
-      await form.getByRole('button', { name: 'Save' }).click();
-      await expect(form).toHaveCount(0);
     }
   });
 });
