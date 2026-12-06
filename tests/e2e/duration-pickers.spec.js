@@ -24,7 +24,7 @@ async function patch(page, fn, arg) {
 const optionLabels = (select) => select.locator('option').allTextContents();
 
 test.describe('1-1 length', () => {
-  test('the booking form picks from 15–90 minutes, default 60', async ({ page }) => {
+  test('the booking form picks from 15–90 minutes, default 60', { tag: '@device' }, async ({ page }) => {
     await loadDemo(page);
     await page.goto('/#/bookings');
     await page.getByRole('button', { name: 'Add booking', exact: true }).click();
@@ -50,7 +50,9 @@ test.describe('1-1 length', () => {
     await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Minutes' })).toHaveValue('90');
   });
 
-  test('75 and 90 minutes: end time shown and clashes found', async ({ page }) => {
+  test('75 and 90 minutes: the picked length is saved and its end time shown (clash rules: unit test)', async ({
+    page,
+  }) => {
     await loadDemo(page);
     const day = await isoDaysFromToday(page, 2);
     await patch(page, 's.bookings = [];'); // a clean calendar
@@ -70,38 +72,27 @@ test.describe('1-1 length', () => {
       await expect(form).toHaveCount(0);
       expect((await savedState(page)).bookings[0].durationMin).toBe(Number(mins));
       await expect(page.locator('.booking-time', { hasText: `16:00–${end}` })).toBeVisible();
-
-      // Another 1-1 starting 10 minutes before this one ends clashes...
-      const [h, m] = end.split(':').map(Number);
-      const clashStart = `${String(h).padStart(2, '0')}:${String(m - 10).padStart(2, '0')}`;
-      await page.getByRole('button', { name: 'Add booking', exact: true }).click();
-      form = page.getByRole('dialog');
-      await form.getByLabel('Date').fill(day);
-      await form.getByLabel('Player').selectOption({ index: 1 });
-      await form.getByLabel('Start').fill(clashStart);
-      await form.getByRole('button', { name: 'Save' }).click();
-      await expect(form.locator('.form-warning')).toContainText('This overlaps 1 other 1-1');
-      // ...one starting exactly when it ends doesn't.
-      await form.getByLabel('Start').fill(end);
-      await form.getByRole('button', { name: 'Save' }).click();
-      await expect(form).toHaveCount(0);
     }
   });
 });
 
 test.describe('drill minutes', () => {
-  test('the drill form picks every minute from 1 to 120 ("12 min"), default 15', async ({ page }) => {
-    await loadDemo(page);
-    await page.goto('/#/drills');
-    await page.getByRole('button', { name: 'Add drill', exact: true }).click();
-    const minutes = page.getByRole('dialog').getByRole('combobox', { name: 'Minutes' });
-    const labels = await optionLabels(minutes);
-    expect(labels).toHaveLength(120);
-    expect(labels[0]).toBe('1 min');
-    expect(labels[11]).toBe('12 min');
-    expect(labels.at(-1)).toBe('120 min');
-    await expect(minutes).toHaveValue('15');
-  });
+  test(
+    'the drill form picks every minute from 1 to 120 ("12 min"), default 15',
+    { tag: '@device' },
+    async ({ page }) => {
+      await loadDemo(page);
+      await page.goto('/#/drills');
+      await page.getByRole('button', { name: 'Add drill', exact: true }).click();
+      const minutes = page.getByRole('dialog').getByRole('combobox', { name: 'Minutes' });
+      const labels = await optionLabels(minutes);
+      expect(labels).toHaveLength(120);
+      expect(labels[0]).toBe('1 min');
+      expect(labels[11]).toBe('12 min');
+      expect(labels.at(-1)).toBe('120 min');
+      await expect(minutes).toHaveValue('15');
+    },
+  );
 
   test('a session plan totals a drill with a picked length', async ({ page }) => {
     await loadDemo(page);

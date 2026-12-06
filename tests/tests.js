@@ -1879,3 +1879,22 @@ test('deleteRatingsOn removes every rating the player has on that date, in one s
     ['2026-11-21'],
   );
 });
+
+test('bookings: 75- and 90-minute 1-1s end and clash where they should (was duration-pickers.spec.js)', () => {
+  const at = (startTime, durationMin, id) => ({ id, date: '2026-11-27', startTime, durationMin, status: 'booked' });
+  for (const [mins, end] of [
+    [75, '17:15'],
+    [90, '17:30'],
+  ]) {
+    const booked = at('16:00', mins, 'a');
+    eq(bookings.endTime(booked), end);
+    const [h, m] = end.split(':').map(Number);
+    const tenBefore = `${String(h).padStart(2, '0')}:${String(m - 10).padStart(2, '0')}`;
+    eq(
+      bookings.findClashes([booked], at(tenBefore, 60, 'b')).length,
+      1,
+      `${mins} min: starting 10 min before the end clashes`,
+    );
+    eq(bookings.findClashes([booked], at(end, 60, 'b')).length, 0, `${mins} min: starting exactly at the end doesn't`);
+  }
+});

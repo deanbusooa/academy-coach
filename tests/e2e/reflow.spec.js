@@ -147,164 +147,167 @@ const go = (page, path) => async () => {
 };
 const sheet = (page) => page.getByRole('dialog').last();
 
-test.describe('reflow: pages', () => {
-  const pages = [
-    '/players',
-    '/players/long-player',
-    '/sessions',
-    '/sessions/long-session',
-    '/bookings',
-    '/progress',
-    '/progress/long-player',
-    '/drills',
-    '/settings',
-  ];
-  for (const path of pages) {
-    test(`page ${path}`, async ({ page }) => {
-      await seed(page);
-      await check(page, `page ${path}`, async () => {
-        await go(page, path)();
-        if (path === '/drills') await page.locator('details.drill summary').first().click(); // an open card
+// Device-specific: runs on every project (phone, desktop, iphone). See CLAUDE.md, "Where a test goes".
+test.describe('@device', () => {
+  test.describe('reflow: pages', () => {
+    const pages = [
+      '/players',
+      '/players/long-player',
+      '/sessions',
+      '/sessions/long-session',
+      '/bookings',
+      '/progress',
+      '/progress/long-player',
+      '/drills',
+      '/settings',
+    ];
+    for (const path of pages) {
+      test(`page ${path}`, async ({ page }) => {
+        await seed(page);
+        await check(page, `page ${path}`, async () => {
+          await go(page, path)();
+          if (path === '/drills') await page.locator('details.drill summary').first().click(); // an open card
+        });
       });
-    });
-  }
-});
-
-test.describe('reflow: forms and sheets', () => {
-  const opens = {
-    'add player': async (page) => {
-      await go(page, '/players')();
-      await page.getByRole('button', { name: 'Add player', exact: true }).click();
-    },
-    'edit player': async (page) => {
-      await go(page, '/players/long-player')();
-      await page.getByRole('button', { name: 'Edit' }).click();
-    },
-    'add drill': async (page) => {
-      await go(page, '/drills')();
-      await page.getByRole('button', { name: 'Add drill', exact: true }).click();
-    },
-    'edit drill': async (page) => {
-      await go(page, '/drills')();
-      const card = page.locator('details.drill', { hasText: LONG.drill });
-      await card.locator('summary').click();
-      await card.getByRole('button', { name: 'Edit drill' }).click();
-    },
-    'plan session': async (page) => {
-      await go(page, '/sessions')();
-      await page.getByRole('button', { name: 'Plan session', exact: true }).click();
-    },
-    'edit session': async (page) => {
-      await go(page, '/sessions/long-session')();
-      await page.getByRole('button', { name: /^Edit (player|session) / }).click();
-    },
-    'add drills picker': async (page) => {
-      await go(page, '/sessions/long-session')();
-      await page.getByRole('button', { name: 'Add drills' }).first().click();
-    },
-    'new 1-1 booking': async (page) => {
-      await go(page, '/bookings')();
-      await page.getByRole('button', { name: 'Add booking', exact: true }).click();
-    },
-    'edit 1-1 booking': async (page) => {
-      await go(page, '/players/long-player')();
-      await page.locator('.list-item', { hasText: 'Finishing' }).first().click();
-    },
-    'rate player': async (page) => {
-      await go(page, '/progress/long-player')();
-      await page.getByRole('button', { name: 'Rate now' }).click();
-    },
-    'edit rating': async (page) => {
-      await go(page, '/progress/long-player')();
-      await page.locator('.list-item').first().click();
-    },
-    'rename age group': async (page) => {
-      await go(page, '/settings')();
-      await page.getByRole('button', { name: `Rename ${LONG.group}` }).click();
-    },
-    'encrypted backup passphrase': async (page) => {
-      await go(page, '/settings')();
-      await page.getByRole('button', { name: 'Export encrypted…' }).click();
-    },
-    'import: passphrase prompt': async (page) => {
-      await go(page, '/settings')();
-      await page.locator('#import-file').setInputFiles({
-        name: 'academy-coach-backup-encrypted.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(
-          JSON.stringify({ app: 'academy-coach', encrypted: true, format: 1, data: 'AAAA', kdf: {}, cipher: {} }),
-        ),
-      });
-    },
-    'import: replace all data confirm': async (page) => {
-      const state = await savedState(page);
-      await go(page, '/settings')();
-      await page.locator('#import-file').setInputFiles({
-        name: 'academy-coach-backup.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(JSON.stringify({ ...state, app: 'academy-coach', exportedAt: FIXED_NOW.toISOString() })),
-      });
-    },
-    'confirm: archive with paid 1-1': async (page) => {
-      await go(page, '/players/long-player')();
-      await page.getByRole('button', { name: 'Edit' }).click();
-      await sheet(page).getByRole('button', { name: 'Archive' }).click();
-    },
-    'confirm: discard changes': async (page) => {
-      await go(page, '/players/long-player')();
-      await page.getByRole('button', { name: 'Edit' }).click();
-      await sheet(page).getByLabel('Notes').fill(`${LONG.word} edited`);
-      await sheet(page).getByRole('button', { name: 'Cancel' }).click();
-    },
-    'confirm: delete drill': async (page) => {
-      await go(page, '/drills')();
-      const card = page.locator('details.drill', { hasText: LONG.drill });
-      await card.locator('summary').click();
-      await card.getByRole('button', { name: 'Edit drill' }).click();
-      await sheet(page).getByRole('button', { name: 'Delete' }).click();
-    },
-    "notice: can't remove age group": async (page) => {
-      await go(page, '/settings')();
-      await page.getByRole('button', { name: `Remove ${LONG.group}` }).click();
-    },
-    'confirm: delete all data': async (page) => {
-      await go(page, '/settings')();
-      await page.getByRole('button', { name: 'Delete all data' }).click();
-    },
-  };
-  for (const [what, open] of Object.entries(opens)) {
-    test(what, async ({ page }) => {
-      await seed(page);
-      await check(page, what, async () => {
-        await open(page);
-        await expect(sheet(page)).toBeVisible();
-      });
-    });
-  }
-});
-
-test.describe('reflow: top bar', () => {
-  test('below 360px the brand is the logo mark only; the page title keeps its room', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 740 });
-    await page.goto('/#/bookings');
-    const brand = page.getByRole('link', { name: 'Academy Coach home' });
-    await expect(brand).toBeVisible();
-    await expect(brand.locator('span')).toBeHidden();
-    await page.setViewportSize({ width: 360, height: 740 });
-    await expect(brand.locator('span')).toBeVisible();
+    }
   });
 
-  test('survives a wider font than ours (CI and other devices differ)', async ({ page }) => {
-    await page.goto('/#/bookings');
-    // A constructed stylesheet (CSSOM): the CSP rightly blocks an injected <style>.
-    await page.evaluate(() => {
-      const wide = new CSSStyleSheet();
-      wide.replaceSync('* { letter-spacing: 0.2em !important; }');
-      document.adoptedStyleSheets = [...document.adoptedStyleSheets, wide];
-    });
-    for (const width of [320, 360, 375]) {
-      await page.setViewportSize({ width, height: 740 });
-      expect.soft(await reflowProblems(page), `wide font at ${width}px`).toEqual([]);
+  test.describe('reflow: forms and sheets', () => {
+    const opens = {
+      'add player': async (page) => {
+        await go(page, '/players')();
+        await page.getByRole('button', { name: 'Add player', exact: true }).click();
+      },
+      'edit player': async (page) => {
+        await go(page, '/players/long-player')();
+        await page.getByRole('button', { name: 'Edit' }).click();
+      },
+      'add drill': async (page) => {
+        await go(page, '/drills')();
+        await page.getByRole('button', { name: 'Add drill', exact: true }).click();
+      },
+      'edit drill': async (page) => {
+        await go(page, '/drills')();
+        const card = page.locator('details.drill', { hasText: LONG.drill });
+        await card.locator('summary').click();
+        await card.getByRole('button', { name: 'Edit drill' }).click();
+      },
+      'plan session': async (page) => {
+        await go(page, '/sessions')();
+        await page.getByRole('button', { name: 'Plan session', exact: true }).click();
+      },
+      'edit session': async (page) => {
+        await go(page, '/sessions/long-session')();
+        await page.getByRole('button', { name: /^Edit (player|session) / }).click();
+      },
+      'add drills picker': async (page) => {
+        await go(page, '/sessions/long-session')();
+        await page.getByRole('button', { name: 'Add drills' }).first().click();
+      },
+      'new 1-1 booking': async (page) => {
+        await go(page, '/bookings')();
+        await page.getByRole('button', { name: 'Add booking', exact: true }).click();
+      },
+      'edit 1-1 booking': async (page) => {
+        await go(page, '/players/long-player')();
+        await page.locator('.list-item', { hasText: 'Finishing' }).first().click();
+      },
+      'rate player': async (page) => {
+        await go(page, '/progress/long-player')();
+        await page.getByRole('button', { name: 'Rate now' }).click();
+      },
+      'edit rating': async (page) => {
+        await go(page, '/progress/long-player')();
+        await page.locator('.list-item').first().click();
+      },
+      'rename age group': async (page) => {
+        await go(page, '/settings')();
+        await page.getByRole('button', { name: `Rename ${LONG.group}` }).click();
+      },
+      'encrypted backup passphrase': async (page) => {
+        await go(page, '/settings')();
+        await page.getByRole('button', { name: 'Export encrypted…' }).click();
+      },
+      'import: passphrase prompt': async (page) => {
+        await go(page, '/settings')();
+        await page.locator('#import-file').setInputFiles({
+          name: 'academy-coach-backup-encrypted.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(
+            JSON.stringify({ app: 'academy-coach', encrypted: true, format: 1, data: 'AAAA', kdf: {}, cipher: {} }),
+          ),
+        });
+      },
+      'import: replace all data confirm': async (page) => {
+        const state = await savedState(page);
+        await go(page, '/settings')();
+        await page.locator('#import-file').setInputFiles({
+          name: 'academy-coach-backup.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify({ ...state, app: 'academy-coach', exportedAt: FIXED_NOW.toISOString() })),
+        });
+      },
+      'confirm: archive with paid 1-1': async (page) => {
+        await go(page, '/players/long-player')();
+        await page.getByRole('button', { name: 'Edit' }).click();
+        await sheet(page).getByRole('button', { name: 'Archive' }).click();
+      },
+      'confirm: discard changes': async (page) => {
+        await go(page, '/players/long-player')();
+        await page.getByRole('button', { name: 'Edit' }).click();
+        await sheet(page).getByLabel('Notes').fill(`${LONG.word} edited`);
+        await sheet(page).getByRole('button', { name: 'Cancel' }).click();
+      },
+      'confirm: delete drill': async (page) => {
+        await go(page, '/drills')();
+        const card = page.locator('details.drill', { hasText: LONG.drill });
+        await card.locator('summary').click();
+        await card.getByRole('button', { name: 'Edit drill' }).click();
+        await sheet(page).getByRole('button', { name: 'Delete' }).click();
+      },
+      "notice: can't remove age group": async (page) => {
+        await go(page, '/settings')();
+        await page.getByRole('button', { name: `Remove ${LONG.group}` }).click();
+      },
+      'confirm: delete all data': async (page) => {
+        await go(page, '/settings')();
+        await page.getByRole('button', { name: 'Delete all data' }).click();
+      },
+    };
+    for (const [what, open] of Object.entries(opens)) {
+      test(what, async ({ page }) => {
+        await seed(page);
+        await check(page, what, async () => {
+          await open(page);
+          await expect(sheet(page)).toBeVisible();
+        });
+      });
     }
+  });
+
+  test.describe('reflow: top bar', () => {
+    test('below 360px the brand is the logo mark only; the page title keeps its room', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await page.goto('/#/bookings');
+      const brand = page.getByRole('link', { name: 'Academy Coach home' });
+      await expect(brand).toBeVisible();
+      await expect(brand.locator('span')).toBeHidden();
+      await page.setViewportSize({ width: 360, height: 740 });
+      await expect(brand.locator('span')).toBeVisible();
+    });
+
+    test('survives a wider font than ours (CI and other devices differ)', async ({ page }) => {
+      await page.goto('/#/bookings');
+      // A constructed stylesheet (CSSOM): the CSP rightly blocks an injected <style>.
+      await page.evaluate(() => {
+        const wide = new CSSStyleSheet();
+        wide.replaceSync('* { letter-spacing: 0.2em !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, wide];
+      });
+      for (const width of [320, 360, 375]) {
+        await page.setViewportSize({ width, height: 740 });
+        expect.soft(await reflowProblems(page), `wide font at ${width}px`).toEqual([]);
+      }
+    });
   });
 });

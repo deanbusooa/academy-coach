@@ -79,53 +79,56 @@ function lowContrast(page) {
   });
 }
 
-for (const scheme of ['light', 'dark']) {
-  test(`every page and main sheet meets AA in the ${scheme} theme`, async ({ page }) => {
-    test.slow();
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await loadDemo(page);
-    const s = await savedState(page);
-    const leo = s.players.find((p) => p.name === 'Leo Martins');
-    const session = s.sessions.find((x) => x.drillIds.length);
-    const check = async (where) => expect.soft(await lowContrast(page), `${scheme}: ${where}`).toEqual([]);
+// Device-specific: runs on every project (phone, desktop, iphone). See CLAUDE.md, "Where a test goes".
+test.describe('@device', () => {
+  for (const scheme of ['light', 'dark']) {
+    test(`every page and main sheet meets AA in the ${scheme} theme`, async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await loadDemo(page);
+      const s = await savedState(page);
+      const leo = s.players.find((p) => p.name === 'Leo Martins');
+      const session = s.sessions.find((x) => x.drillIds.length);
+      const check = async (where) => expect.soft(await lowContrast(page), `${scheme}: ${where}`).toEqual([]);
 
-    for (const path of [
-      '/players',
-      `/players/${leo.id}`,
-      '/sessions',
-      `/sessions/${session.id}`,
-      '/bookings',
-      '/progress',
-      `/progress/${leo.id}`,
-      '/drills',
-      '/settings',
-    ]) {
-      await page.goto(`/#${path}`);
-      await expect(page.locator('#view')).not.toBeEmpty();
-      await check(path);
-    }
-    const sheets = {
-      'Add player': ['/players', () => page.getByRole('button', { name: 'Add player', exact: true }).click()],
-      'Plan session': ['/sessions', () => page.getByRole('button', { name: 'Plan session', exact: true }).click()],
-      'New 1-1': ['/bookings', () => page.getByRole('button', { name: 'Add booking', exact: true }).click()],
-      'Add drill': ['/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
-      Rate: [`/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
-      'Encrypted backup': ['/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
-      'Delete all data': ['/settings', () => page.getByRole('button', { name: 'Delete all data' }).click()],
-    };
-    for (const [name, [path, open]] of Object.entries(sheets)) {
-      await page.goto(`/#${path}`);
+      for (const path of [
+        '/players',
+        `/players/${leo.id}`,
+        '/sessions',
+        `/sessions/${session.id}`,
+        '/bookings',
+        '/progress',
+        `/progress/${leo.id}`,
+        '/drills',
+        '/settings',
+      ]) {
+        await page.goto(`/#${path}`);
+        await expect(page.locator('#view')).not.toBeEmpty();
+        await check(path);
+      }
+      const sheets = {
+        'Add player': ['/players', () => page.getByRole('button', { name: 'Add player', exact: true }).click()],
+        'Plan session': ['/sessions', () => page.getByRole('button', { name: 'Plan session', exact: true }).click()],
+        'New 1-1': ['/bookings', () => page.getByRole('button', { name: 'Add booking', exact: true }).click()],
+        'Add drill': ['/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
+        Rate: [`/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
+        'Encrypted backup': ['/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
+        'Delete all data': ['/settings', () => page.getByRole('button', { name: 'Delete all data' }).click()],
+      };
+      for (const [name, [path, open]] of Object.entries(sheets)) {
+        await page.goto(`/#${path}`);
+        await page.reload();
+        await open();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await check(`sheet ${name}`);
+      }
+      // Errors shown in a form.
+      await page.goto('/#/players');
       await page.reload();
-      await open();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await check(`sheet ${name}`);
-    }
-    // Errors shown in a form.
-    await page.goto('/#/players');
-    await page.reload();
-    await page.getByRole('button', { name: 'Add player', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
-    await expect(page.locator('.modal .error:not([hidden])').first()).toBeVisible();
-    await check('Add player with errors');
-  });
-}
+      await page.getByRole('button', { name: 'Add player', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click();
+      await expect(page.locator('.modal .error:not([hidden])').first()).toBeVisible();
+      await check('Add player with errors');
+    });
+  }
+});

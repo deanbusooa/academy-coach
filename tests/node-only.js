@@ -263,3 +263,58 @@ test('contrast: every theme token pair meets WCAG AA, light and dark (R27, R28)'
   }
   eq(failures, []);
 });
+
+// ---------- index.html: page-level settings (moved from browser tests: no UI behaviour) ----------
+
+const indexMeta = (attr, value) => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const tag = [...html.matchAll(/<meta\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes(`${attr}="${value}"`));
+  assert(tag, `index.html has <meta ${attr}="${value}">`);
+  return /content="([^"]*)"/.exec(tag)[1];
+};
+
+test('index.html sets a strict Content-Security-Policy (was csp.spec.js)', () => {
+  const csp = indexMeta('http-equiv', 'Content-Security-Policy');
+  const directives = Object.fromEntries(
+    csp
+      .split(';')
+      .map((d) => d.trim().split(/\s+/))
+      .filter((d) => d[0])
+      .map(([name, ...values]) => [name, values]),
+  );
+  eq(directives['default-src'], ["'self'"]);
+  eq(directives['script-src'], ["'self'"]); // no 'unsafe-inline', no 'unsafe-eval'
+  eq(directives['object-src'], ["'none'"]);
+  eq(directives['base-uri'], ["'none'"]);
+  assert(!/unsafe-inline|unsafe-eval|\*|https?:/.test(csp), 'no unsafe or remote sources');
+});
+
+test('index.html viewport has viewport-fit=cover, so the safe-area insets apply (was iphone-layout.spec.js)', () => {
+  assert(indexMeta('name', 'viewport').includes('viewport-fit=cover'));
+});
+
+test('e2e: device-specific spec files stay tagged @device, and the device projects only run @device', () => {
+  const device = [
+    'reflow',
+    'iphone-layout',
+    'tap-targets',
+    'back-button',
+    'discard-changes',
+    'backup-share',
+    'csp',
+    'contrast',
+    'sw-update',
+    'unit-in-browser',
+  ];
+  const untagged = device.filter(
+    (name) =>
+      !fs.readFileSync(path.join(ROOT, `tests/e2e/${name}.spec.js`), 'utf8').includes("test.describe('@device'"),
+  );
+  eq(untagged, []);
+  const config = fs.readFileSync(path.join(ROOT, 'playwright.config.js'), 'utf8');
+  for (const project of ['phone', 'iphone'])
+    assert(
+      new RegExp(`name: '${project}'[^\\n]*grep: /@device/`).test(config),
+      `${project} project runs only @device tests`,
+    );
+});
