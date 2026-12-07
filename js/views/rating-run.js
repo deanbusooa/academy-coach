@@ -66,14 +66,13 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
   let keepRun = false; // Back closed the run mid-way: keep it for View summary / Resume
   let saving = false;
 
-  const live = h('p', { class: 'run-live visually-hidden', 'aria-live': 'polite' });
   const content = h('div', { class: 'run-content' });
   const footer = h('div', { class: 'run-actions' });
   const current = () => r.results[r.index];
 
   const m = openModal({
     title: `Rate players · ${r.label}`,
-    body: [live, content],
+    body: content,
     footer,
     isDirty: () => mode === 'player' && Boolean(panel?.isDirty()),
     // ×, Cancel, Escape mid-run: what's saved stays saved; show the summary so far.
@@ -135,7 +134,12 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
       idPrefix: 'run',
     });
     const n = r.results.length;
-    const heading = h('h2', { class: 'run-player', tabindex: '-1' }, player.name);
+    // Focus on the name is the move's one announcement: its name carries the position.
+    const heading = h(
+      'h2',
+      { class: 'run-player', tabindex: '-1', 'aria-label': `Player ${i + 1} of ${n}, ${player.name}` },
+      player.name,
+    );
     content.replaceChildren(h('p', { class: 'run-counter muted' }, `${i + 1} of ${n}`), heading, panel.el);
     panel.update();
     const last = r.returnToSummary || i === n - 1;
@@ -149,7 +153,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
       ),
     );
     body.scrollTop = 0;
-    live.textContent = `Player ${i + 1} of ${n}, ${player.name}`;
+    shownAt = performance.now();
     // After the sheet's own first-field focus (on opening), so the name wins.
     requestAnimationFrame(() => heading.focus({ preventScroll: true }));
   }
@@ -159,8 +163,14 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
     else showPlayer(r.index + 1);
   }
 
+  // A double tap must advance only one player: the footer is rebuilt in place,
+  // so the second tap would land on the next player's button. Ignore taps for a
+  // moment after a move.
+  let shownAt = -Infinity;
+  const tooSoon = () => performance.now() - shownAt < 400;
+
   function onSkip() {
-    if (saving) return;
+    if (saving || tooSoon()) return;
     const res = current();
     clearDraft(draftKey(r, res.playerId));
     if (res.outcome === 'not reached') res.outcome = 'skipped';
@@ -168,7 +178,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
   }
 
   async function onSave() {
-    if (saving) return;
+    if (saving || tooSoon()) return;
     const res = current();
     if (!store.get('players', res.playerId) || !store.get('sessions', r.sessionId)) {
       showPlayer(r.index); // gone meanwhile: showPlayer moves past it
@@ -207,7 +217,8 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
     }
   }
 
-  function showSummary() {
+  /** The summary; `focusPlayerId` keeps focus on that player's row (after an Undo). */
+  function showSummary(focusPlayerId = null) {
     mode = 'summary';
     panel = null;
     r.returnToSummary = false;
@@ -224,8 +235,8 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
               'aria-label': `Undo ${res.name}'s rating`,
               onclick: () => {
                 if (res.undo()) Object.assign(res, { outcome: 'undone', undo: null, note: '' });
-                else res.note = 'Changed since, not undone';
-                showSummary();
+                else Object.assign(res, { undo: null, note: 'Changed since, not undone' }); // nothing to retry
+                showSummary(res.playerId);
               },
             },
             'Undo',
@@ -251,7 +262,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
       }
       return h(
         'li',
-        { class: 'run-row list-item has-actions' },
+        { class: 'run-row list-item has-actions', tabindex: '-1', dataset: { player: res.playerId } },
         h(
           'div',
           { class: 'grow' },
@@ -272,8 +283,8 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
       ),
     );
     body.scrollTop = 0;
-    live.textContent = '';
-    requestAnimationFrame(() => head.focus({ preventScroll: true }));
+    const focusRow = focusPlayerId && content.querySelector(`.run-row[data-player="${CSS.escape(focusPlayerId)}"]`);
+    requestAnimationFrame(() => (focusRow || head).focus({ preventScroll: focusRow ? false : true }));
   }
 
   if (summary && continuing) showSummary();

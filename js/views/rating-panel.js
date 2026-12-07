@@ -67,7 +67,9 @@ export function createRatingPanel({
   const dateId = `${idPrefix}-date`;
   const notesId = `${idPrefix}-notes`;
   const dateInput = h('input', { class: 'input', type: 'date', value: state.date, max: today, id: dateId });
-  const modeLabel = h('span', { class: 'rating-mode badge', 'aria-live': 'polite' });
+  // In the form the mode changes with the date, so it's announced; with a fixed
+  // date (the run) it never changes, and the move is announced by the run.
+  const modeLabel = h('span', { class: 'rating-mode badge', 'aria-live': fixedDate ? null : 'polite' });
   const dateError = h('span', { class: 'error', hidden: true });
   const joinedText = h('span', { class: 'joined-text' });
   const joinedButton = h('button', { class: 'btn btn-sm', type: 'button' });
