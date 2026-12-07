@@ -726,3 +726,37 @@
 .danger-card h3 {
   color: var(--c-bad);
 }
+
+/* ---------- Rate players from a session (views/rating-run.js) ---------- */
+.rate-players {
+  margin-top: var(--s-3);
+  width: 100%;
+}
+.rate-hint {
+  margin: var(--s-3) 0 0;
+}
+.run-counter {
+  margin: 0;
+  font-weight: 700;
+}
+.run-player,
+.run-summary-head {
+  margin: var(--s-1) 0 var(--s-3);
+}
+.rating-fixed-date {
+  font-weight: 700;
+}
+/* Skip far left, Save far right: big, one-handed, and never side by side. */
+.run-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+}
+.run-actions .btn {
+  min-height: 52px;
+  padding-inline: var(--s-5);
+}
+.run-note {
+  color: var(--c-bad);
+}

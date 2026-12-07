@@ -6,7 +6,7 @@
 import * as store from '../store.js';
 import { h } from '../utils/dom.js';
 import { markerIcon } from '../ui/chart.js';
-import { todayISO, formatShortDate } from '../utils/date.js';
+import { todayISO, formatShortDate, formatDate } from '../utils/date.js';
 import { joinedDate } from '../models/players.js';
 import {
   SKILLS,
@@ -24,11 +24,22 @@ import { setFieldError } from '../ui/form.js';
  * @param {object} opts
  * @param {string} opts.playerId
  * @param {string} opts.date       the date the panel opens on
+ * @param {boolean} [opts.fixedDate] show the date as text, not a field (the session rating run)
+ * @param {string} [opts.sessionId] the session the rating is made from; when not given, an
+ *   amended rating keeps the session it was made from
  * @param {object} [opts.draft]    state kept by Back (R25), restored over the opened values
  * @param {string} [opts.idPrefix] prefix for element ids (unique per open panel)
  * @param {Function} [opts.onUpdate] called after every update (e.g. to show Delete)
  */
-export function createRatingPanel({ playerId, date, draft = null, idPrefix = 'rating', onUpdate = () => {} }) {
+export function createRatingPanel({
+  playerId,
+  date,
+  fixedDate = false,
+  sessionId = null,
+  draft = null,
+  idPrefix = 'rating',
+  onUpdate = () => {},
+}) {
   const today = todayISO();
   const player = store.get('players', playerId);
   const name = player?.name || 'This player';
@@ -191,8 +202,10 @@ export function createRatingPanel({ playerId, date, draft = null, idPrefix = 'ra
     h(
       'div',
       { class: 'field' },
-      h('div', { class: 'rating-date-head' }, h('label', { for: dateId }, 'Date'), modeLabel),
-      dateInput,
+      fixedDate
+        ? h('div', { class: 'rating-date-head' }, h('span', { class: 'label' }, 'Date'), modeLabel)
+        : h('div', { class: 'rating-date-head' }, h('label', { for: dateId }, 'Date'), modeLabel),
+      fixedDate ? h('div', { class: 'rating-fixed-date' }, formatDate(date)) : dateInput,
       dateError,
       joinedNote,
       banner,
@@ -211,7 +224,14 @@ export function createRatingPanel({ playerId, date, draft = null, idPrefix = 'ra
     h('div', { class: 'field' }, h('label', { for: notesId }, 'Notes'), notes),
   );
 
-  const toRecord = () => normalizeRating({ playerId, date: state.date, scores: state.scores, notes: state.notes });
+  const toRecord = () =>
+    normalizeRating({
+      playerId,
+      date: state.date,
+      scores: state.scores,
+      notes: state.notes,
+      sessionId: sessionId ?? ratedOn(state.date)?.sessionId ?? '',
+    });
 
   /**
    * Show the date and score errors by their fields (R30). Returns whether the
@@ -233,7 +253,8 @@ export function createRatingPanel({ playerId, date, draft = null, idPrefix = 'ra
     // Anything else (no score, an impossible score) is about the scores.
     const other = Object.entries(errors).find(([k]) => k !== 'date')?.[1];
     setFieldError(scoreGrid, scoresError, dateMsg ? '' : other);
-    if (dateMsg) return { ok: false, focus: () => dateInput.focus() };
+    // With a fixed date the only date problem is the Joined date: go to its button.
+    if (dateMsg) return { ok: false, focus: () => (fixedDate ? joinedButton : dateInput).focus() };
     if (other)
       return {
         ok: false,

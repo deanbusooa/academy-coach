@@ -85,11 +85,14 @@ function returnFocus(opener, key) {
  *   the X, or a Cancel button wired to requestClose) asks "Discard changes?" first.
  *   onBackDismiss: called just before Back closes this modal (no question is
  *   asked on Back); forms use it to keep a draft.
+ *   beforeClose: called by requestClose (X, Cancel, Escape, backdrop) after any
+ *   "Discard changes?"; return false to stay open (the rating run shows its
+ *   summary instead of closing). Not called on Back or close().
  * @returns {{ close: () => void, requestClose: () => Promise<boolean>, el: HTMLElement }}
  *   close(): close now (e.g. after saving). requestClose(): close unless the
  *   coach chooses to keep editing; resolves to whether it closed.
  */
-export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss }) {
+export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss, beforeClose }) {
   const previouslyFocused = document.activeElement;
   const previousKey = previouslyFocused?.closest?.('[data-focus-key]')?.dataset.focusKey ?? null;
   const titleId = `modal-title-${++nextId}`;
@@ -153,6 +156,7 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
         asking = false;
         if (!discard) return false;
       }
+      if (beforeClose?.() === false) return false;
       api.close();
       return true;
     },

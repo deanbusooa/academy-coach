@@ -1,0 +1,316 @@
+// Rate players from a session: one sheet, one player per screen, Save & next /
+// Skip, a summary with Undo. Fixed "today": Wed 25 Nov 2026 12:00.
+// Setup: the demo's past U9 session (18 Nov, 17:00) with
+//   Ava present (already rated on 18 Nov: Dribbling 3, Passing 3),
+//   Ella Reid (U11) present as a guest, Leo present,
+//   Mia present but archived (not rated), Sam late (Joined 20 Nov, after the session),
+//   Noah absent.
+// So the run is: Ava, Ella Reid, Leo Martins, Sam Patel (4).
+import { test, expect } from './fixtures.js';
+import { loadDemo, savedState, trackErrors, STORAGE_KEY } from './helpers.js';
+
+const SESSION_DATE = '2026-11-18';
+
+async function setup(page) {
+  await loadDemo(page);
+  const ids = await page.evaluate(
+    ({ key, date }) => {
+      const s = JSON.parse(localStorage.getItem(key));
+      const by = (n) => s.players.find((p) => p.name === n);
+      const session = s.sessions.find((x) => x.ageGroup === 'U9' && x.date === date);
+      const [ava, ella, leo, mia, sam, noah] = [
+        'Ava Okafor',
+        'Ella Reid',
+        'Leo Martins',
+        'Mia Novak',
+        'Sam Patel',
+        'Noah Kim',
+      ].map(by);
+      session.title = 'Dribbling & 1v1s';
+      session.attendance = {
+        [ava.id]: 'present',
+        [ella.id]: 'present',
+        [leo.id]: 'present',
+        [mia.id]: 'present',
+        [sam.id]: 'late',
+        [noah.id]: 'absent',
+      };
+      mia.archived = true;
+      mia.archivedAt = '2026-11-20T10:00:00.000Z';
+      sam.joinedOn = '2026-11-20';
+      s.ratings = s.ratings.filter((r) => r.date !== date);
+      s.ratings.push({ id: 'ava18', playerId: ava.id, date, scores: { dribbling: 3, passing: 3 }, notes: '' });
+      localStorage.setItem(key, JSON.stringify(s));
+      return { session: session.id, ava: ava.id, ella: ella.id, leo: leo.id, sam: sam.id };
+    },
+    { key: STORAGE_KEY, date: SESSION_DATE },
+  );
+  await page.goto(`/#/sessions/${ids.session}`);
+  await page.reload();
+  const short = (iso) => page.evaluate((d) => import('/js/utils/date.js').then((m) => m.formatShortDate(d)), iso);
+  return { ids, short, sheet: page.getByRole('dialog') };
+}
+
+const startRun = (page) => page.getByRole('button', { name: /^Rate players \(\d+\)$/ }).click();
+const score = (sheet, label) => sheet.getByRole('button', { name: label, exact: true });
+const saveNext = (sheet) => sheet.getByRole('button', { name: /^Save & (next|finish)$/ });
+const skip = (sheet) => sheet.getByRole('button', { name: 'Skip', exact: true });
+const heading = (sheet) => sheet.locator('.run-player');
+const ratingsOn = async (page, playerId) =>
+  (await savedState(page)).ratings.filter((r) => r.playerId === playerId && r.date === SESSION_DATE);
+
+test.describe('the button', () => {
+  test('a past session offers "Rate players (N)" for Present and Late players, not archived', async ({ page }) => {
+    await setup(page);
+    await expect(page.getByRole('button', { name: 'Rate players (4)' })).toBeVisible();
+  });
+
+  test('no button for a session later today; a line instead when nobody came', async ({ page }) => {
+    const { ids } = await setup(page);
+    await page.evaluate(
+      ({ key, id }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        const x = s.sessions.find((y) => y.id === id);
+        x.date = '2026-11-25';
+        x.time = '12:30';
+        localStorage.setItem(key, JSON.stringify(s));
+      },
+      { key: STORAGE_KEY, id: ids.session },
+    );
+    await page.reload();
+    await expect(page.getByRole('button', { name: /^Rate players/ })).toHaveCount(0);
+    await expect(page.getByText('Mark who came (Present or Late) to rate them.')).toHaveCount(0);
+
+    await page.evaluate(
+      ({ key, id }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        const x = s.sessions.find((y) => y.id === id);
+        x.date = '2026-11-18';
+        x.attendance = Object.fromEntries(Object.keys(x.attendance).map((k) => [k, 'absent']));
+        localStorage.setItem(key, JSON.stringify(s));
+      },
+      { key: STORAGE_KEY, id: ids.session },
+    );
+    await page.reload();
+    await expect(page.getByRole('button', { name: /^Rate players/ })).toHaveCount(0);
+    await expect(page.getByText('Mark who came (Present or Late) to rate them.')).toBeVisible();
+  });
+});
+
+test.describe('stepping through', () => {
+  test('counter, fixed date, focus and announcement; Save & next saves at once with the session', async ({ page }) => {
+    const errs = trackErrors(page);
+    const { ids, short, sheet } = await setup(page);
+    await startRun(page);
+    await expect(sheet.getByRole('heading', { name: 'Rate players · Dribbling & 1v1s' })).toBeVisible();
+    await expect(sheet.locator('.run-counter')).toHaveText('1 of 4');
+    await expect(heading(sheet)).toHaveText('Ava Okafor');
+    await expect(heading(sheet)).toBeFocused();
+    await expect(sheet.locator('.run-live')).toHaveText('Player 1 of 4, Ava Okafor');
+    await expect(sheet.locator('input[type=date]')).toHaveCount(0);
+    await expect(sheet.locator('.rating-fixed-date')).toContainText(await short(SESSION_DATE));
+
+    // Ava: already rated that day → edit mode; Save & next unchanged just moves on.
+    await expect(sheet.getByText(`Editing ${await short(SESSION_DATE)} rating`)).toBeVisible();
+    await expect(score(sheet, 'Dribbling 3')).toHaveAttribute('aria-pressed', 'true');
+    await skip(sheet).click();
+
+    // Ella (guest): a new rating saves at once, no dialog.
+    await expect(sheet.locator('.run-counter')).toHaveText('2 of 4');
+    await expect(heading(sheet)).toHaveText('Ella Reid');
+    await expect(heading(sheet)).toBeFocused();
+    await expect(sheet.locator('.run-live')).toHaveText('Player 2 of 4, Ella Reid');
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1); // no confirm
+    await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
+    const [ella] = await ratingsOn(page, ids.ella);
+    expect(ella).toMatchObject({ date: SESSION_DATE, sessionId: ids.session, scores: { passing: 4 } });
+    expect(await sheet.locator('.modal-body').evaluate((b) => b.scrollTop)).toBe(0);
+    // No Undo toast per player during the run.
+    await expect(page.locator('.toast')).toHaveCount(0);
+
+    // Skip saves nothing.
+    await expect(heading(sheet)).toHaveText('Leo Martins');
+    await score(sheet, 'Shooting 2').click();
+    await skip(sheet).click();
+    expect(await ratingsOn(page, ids.leo)).toEqual([]);
+
+    // The last player: Save & finish.
+    await expect(heading(sheet)).toHaveText('Sam Patel');
+    await expect(sheet.getByRole('button', { name: 'Save & finish' })).toBeVisible();
+    errs.expectNone();
+  });
+
+  test('Skip sits far left, Save & next far right, not adjacent', async ({ page }) => {
+    const { sheet } = await setup(page);
+    await startRun(page);
+    const foot = await sheet.locator('.modal-foot').boundingBox();
+    const s = await skip(sheet).boundingBox();
+    const n = await saveNext(sheet).boundingBox();
+    expect(s.x - foot.x).toBeLessThan(foot.width * 0.1);
+    expect(foot.x + foot.width - (n.x + n.width)).toBeLessThan(foot.width * 0.1);
+    expect(n.x - (s.x + s.width)).toBeGreaterThanOrEqual(foot.width * 0.25);
+  });
+
+  test('amending an existing rating confirms the diff over the panel; Cancel keeps the scores', async ({ page }) => {
+    const { ids, sheet } = await setup(page);
+    await startRun(page);
+    await score(sheet, 'Dribbling 4').click();
+    await saveNext(sheet).click();
+    const confirm = page.getByRole('dialog', { name: 'Save these changes?' });
+    await expect(confirm.locator('.change-list li')).toHaveText(['Dribbling 3 → 4']);
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(heading(sheet)).toHaveText('Ava Okafor');
+    await expect(score(sheet, 'Dribbling 4')).toHaveAttribute('aria-pressed', 'true');
+
+    await saveNext(sheet).click();
+    await confirm.getByRole('button', { name: 'Save changes' }).click();
+    await expect(heading(sheet)).toHaveText('Ella Reid');
+    const [ava] = await ratingsOn(page, ids.ava);
+    expect(ava.scores).toEqual({ dribbling: 4, passing: 3 });
+    expect(ava.sessionId).toBe(ids.session);
+  });
+
+  test('Joined after the session: the note, the choice (confirmed), or Skip', async ({ page }) => {
+    const { ids, short, sheet } = await setup(page);
+    await startRun(page);
+    for (let i = 0; i < 3; i++) await skip(sheet).click();
+    await expect(heading(sheet)).toHaveText('Sam Patel');
+    await expect(sheet.getByText(`Before Sam Patel's Joined date (${await short('2026-11-20')})`)).toBeVisible();
+    await score(sheet, 'Fitness 4').click();
+    await saveNext(sheet).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1); // refused by the note, no confirm
+    expect(await ratingsOn(page, ids.sam)).toEqual([]);
+
+    await sheet.getByRole('button', { name: `Change Joined date to ${await short(SESSION_DATE)}` }).click();
+    await saveNext(sheet).click();
+    const confirm = page.getByRole('dialog', { name: 'Save these changes?' });
+    await expect(confirm.locator('.change-list li').last()).toContainText('Joined date');
+    await confirm.getByRole('button', { name: 'Save changes' }).click();
+    await expect(sheet.locator('.run-summary')).toBeVisible();
+    const s = await savedState(page);
+    expect(s.players.find((p) => p.id === ids.sam).joinedOn).toBe(SESSION_DATE);
+    expect(await ratingsOn(page, ids.sam)).toHaveLength(1);
+  });
+});
+
+test.describe('summary', () => {
+  /** Ava updated, Ella rated, Leo skipped, Sam rated with the Joined move. */
+  async function runThrough(page) {
+    const ctx = await setup(page);
+    const { sheet, short } = ctx;
+    await startRun(page);
+    await score(sheet, 'Dribbling 4').click();
+    await saveNext(sheet).click();
+    await page
+      .getByRole('dialog', { name: 'Save these changes?' })
+      .getByRole('button', { name: 'Save changes' })
+      .click();
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await skip(sheet).click();
+    await score(sheet, 'Fitness 4').click();
+    await sheet.getByRole('button', { name: `Change Joined date to ${await short(SESSION_DATE)}` }).click();
+    await saveNext(sheet).click();
+    await page
+      .getByRole('dialog', { name: 'Save these changes?' })
+      .getByRole('button', { name: 'Save changes' })
+      .click();
+    await expect(sheet.locator('.run-summary')).toBeVisible();
+    return ctx;
+  }
+  const row = (sheet, name) => sheet.locator('.run-row', { hasText: name });
+
+  test('counts, outcomes, and Undo per player (with the Joined move)', async ({ page }) => {
+    const { ids, sheet } = await runThrough(page);
+    await expect(sheet.locator('.run-summary-head')).toHaveText('2 rated · 1 updated · 1 skipped');
+    await expect(row(sheet, 'Ava Okafor')).toContainText('updated');
+    await expect(row(sheet, 'Ella Reid')).toContainText('rated');
+    await expect(row(sheet, 'Leo Martins')).toContainText('skipped');
+
+    await row(sheet, 'Ella Reid').getByRole('button', { name: 'Undo' }).click();
+    await expect(row(sheet, 'Ella Reid')).toContainText('undone');
+    expect(await ratingsOn(page, ids.ella)).toEqual([]);
+
+    await row(sheet, 'Sam Patel').getByRole('button', { name: 'Undo' }).click();
+    await expect(row(sheet, 'Sam Patel')).toContainText('undone');
+    const s = await savedState(page);
+    expect(s.players.find((p) => p.id === ids.sam).joinedOn).toBe('2026-11-20');
+    expect(await ratingsOn(page, ids.sam)).toEqual([]);
+
+    await row(sheet, 'Ava Okafor').getByRole('button', { name: 'Undo' }).click();
+    const [ava] = await ratingsOn(page, ids.ava);
+    expect(ava.scores).toEqual({ dribbling: 3, passing: 3 });
+  });
+
+  test('Undo after another tab changed the rating says so and changes nothing', async ({ page }) => {
+    const { ids, sheet } = await runThrough(page);
+    await page.evaluate(
+      ({ key, id }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        const r = s.ratings.find((x) => x.playerId === id && x.date === '2026-11-18');
+        r.scores = { passing: 2 };
+        r.updatedAt = '2026-11-25T12:30:00.000Z';
+        const v = JSON.stringify(s);
+        localStorage.setItem(key, v);
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue: v }));
+      },
+      { key: STORAGE_KEY, id: ids.ella },
+    );
+    await row(sheet, 'Ella Reid').getByRole('button', { name: 'Undo' }).click();
+    await expect(row(sheet, 'Ella Reid')).toContainText('Changed since, not undone');
+    const [ella] = await ratingsOn(page, ids.ella);
+    expect(ella.scores).toEqual({ passing: 2 });
+  });
+
+  test('"Rate <name>" on a skipped player reopens the run there and returns to the summary', async ({ page }) => {
+    const { ids, sheet } = await runThrough(page);
+    await row(sheet, 'Leo Martins').getByRole('button', { name: 'Rate Leo Martins' }).click();
+    await expect(heading(sheet)).toHaveText('Leo Martins');
+    await score(sheet, 'Shooting 3').click();
+    await saveNext(sheet).click();
+    await expect(sheet.locator('.run-summary')).toBeVisible();
+    await expect(row(sheet, 'Leo Martins')).toContainText('rated');
+    await expect(sheet.locator('.run-summary-head')).toHaveText('3 rated · 1 updated');
+    expect(await ratingsOn(page, ids.leo)).toHaveLength(1);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test('× mid-run asks about typed scores, then shows the summary so far', async ({ page }) => {
+  const { sheet } = await setup(page);
+  await startRun(page);
+  await skip(sheet).click();
+  await score(sheet, 'Passing 2').click();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('dialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard' }).click();
+  await expect(sheet.locator('.run-summary')).toBeVisible();
+  await expect(sheet.locator('.run-summary-head')).toHaveText('1 skipped · 3 not reached');
+  await expect(sheet.locator('.run-row', { hasText: 'Ella Reid' })).toContainText('not reached');
+});
+
+test('History says "Rated at <session>" for run ratings; amending keeps it', async ({ page }) => {
+  const { ids, sheet } = await setup(page);
+  await startRun(page);
+  await skip(sheet).click();
+  await score(sheet, 'Passing 4').click();
+  await saveNext(sheet).click();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+
+  await page.goto(`/#/progress/${ids.ella}`);
+  const item = page.locator('.list-item').first();
+  await expect(item).toContainText('Rated at Dribbling & 1v1s');
+  await item.click();
+  await score(page.getByRole('dialog'), 'Passing 5').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save rating' }).click();
+  await page.getByRole('dialog', { name: 'Save these changes?' }).getByRole('button', { name: 'Save changes' }).click();
+  const [ella] = await ratingsOn(page, ids.ella);
+  expect(ella.sessionId).toBe(ids.session);
+
+  // A hand-made rating has no line.
+  await page.goto(`/#/progress/${ids.leo}`);
+  await expect(page.locator('.list-item').first()).not.toContainText('Rated at');
+});

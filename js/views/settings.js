@@ -640,7 +640,7 @@ function yourDataCard() {
         {},
         `1-1 bookings (${n('bookings')}): date and time, focus area, location, notes, price, payment and refund status, responsible adult, drop-off / collection.`,
       ),
-      h('li', {}, `Skill ratings (${n('ratings')}): scores and notes.`),
+      h('li', {}, `Skill ratings (${n('ratings')}): scores, notes and which session they were made from.`),
       h('li', {}, 'Settings: age group names, currency and 1-1 defaults.'),
     ),
     h('h4', {}, 'Where'),

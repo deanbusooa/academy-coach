@@ -24,6 +24,7 @@ import {
   ratingOnDate,
 } from '../models/ratings.js';
 import { skillBar } from './player-detail.js';
+import { sessionLabel } from '../models/sessions.js';
 import { createRatingPanel } from './rating-panel.js';
 import { saveRatingChange, deleteRatingsOn } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
@@ -238,6 +239,7 @@ function renderPlayer(container, playerId) {
                     .join(' · '),
                 ),
                 r.notes ? h('div', { class: 'sub' }, r.notes) : null,
+                ratedAt(r),
               ),
               h('span', { class: 'score-pill' }, round1(average(r.scores) ?? 0).toFixed(1)),
             ),
@@ -245,6 +247,12 @@ function renderPlayer(container, playerId) {
         ),
     ),
   );
+}
+
+/** "Rated at U9 training" for a rating made from a session that still exists. */
+function ratedAt(r) {
+  const session = r.sessionId && store.get('sessions', r.sessionId);
+  return session ? h('div', { class: 'sub muted' }, `Rated at ${sessionLabel(session)}`) : null;
 }
 
 /** One change figure: +n / −n / 0, or blank when the skill wasn't scored twice. */
