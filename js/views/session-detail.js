@@ -19,6 +19,7 @@ import {
   setAttendance,
   markUnmarked,
   ATTENDANCE_LABEL,
+  sessionLabel,
 } from '../models/sessions.js';
 import { filterDrills, equipmentFor } from '../models/drills.js';
 import { openSessionForm } from './sessions.js';
@@ -35,7 +36,7 @@ export function render(container, { id }) {
     );
     return;
   }
-  setTitle(`${session.ageGroup} session`);
+  setTitle(`${session.ageGroup} session`, { backLabel: sessionLabel(session) });
 
   const drills = store.getAll('drills');
   const planned = sessionDrills(session, drills);

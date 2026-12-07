@@ -168,7 +168,9 @@ export function openModal({ title, body, footer, onClose, isDirty, onBackDismiss
   document.body.style.overflow = 'hidden';
   open.push(api);
   depth = open.length;
-  history.pushState({ acModal: depth }, '');
+  // Keep the page's `from` (router.js) so a re-render under the sheet still
+  // shows the right Back link; a sheet is never a Back target itself.
+  history.pushState({ ...history.state, acModal: depth }, '');
   syncInert();
 
   // Focus the first field (or the close button) for keyboard users.

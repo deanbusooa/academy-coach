@@ -1,16 +1,15 @@
-// Progress: pick a player, rate skills 1–5, see trend chart + history.
+// A player's progress: rate skills 1–5, trend chart, history (reached from the player page).
 
 import * as store from '../store.js';
-import { h, add, setTitle, keepFocus } from '../utils/dom.js';
+import { h, setTitle, keepFocus } from '../utils/dom.js';
 import { href } from '../router.js';
 import { icon } from '../ui/icons.js';
 import { openModal, confirmChanges } from '../ui/modal.js';
 import { toastWithUndo } from '../ui/undo.js';
 import { toast } from '../ui/toast.js';
 import { lineChart, markerIcon } from '../ui/chart.js';
-import { round1, plural } from '../utils/format.js';
+import { round1 } from '../utils/format.js';
 import { todayISO, formatDate, formatShortDate } from '../utils/date.js';
-import { sortPlayers } from '../models/players.js';
 import {
   SKILLS,
   MAX_SCORE,
@@ -29,97 +28,17 @@ import { createRatingPanel } from './rating-panel.js';
 import { saveRatingChange, deleteRatingsOn } from '../actions.js';
 import { getDraft, setDraft, clearDraft } from '../ui/drafts.js';
 import { refuseDeletedRecord } from '../ui/form.js';
-import {
-  pageHead,
-  backLink,
-  emptyState,
-  avatar,
-  filterChips,
-  listItemLink,
-  rerenderView,
-  validFilter,
-} from './shared.js';
+import { backLink, emptyState } from './shared.js';
 
 // skills: the chart's chosen skill chips (empty = All). Reset on leaving the
 // page; kept across re-renders while staying on it (e.g. after a new rating).
-const ui = { ageGroup: '', skills: new Set() };
+const ui = { skills: new Set() };
 globalThis.addEventListener?.('hashchange', () => {
   ui.skills = new Set();
 });
 
 export function render(container, params) {
-  if (params.playerId) renderPlayer(container, params.playerId);
-  else renderPicker(container);
-}
-
-// ---------- player picker ----------
-
-function renderPicker(container) {
-  setTitle('Progress');
-  // Archived players' progress stays reachable from their profile page.
-  const players = sortPlayers(store.getAll('players').filter((p) => !p.archived));
-  const ratings = store.getAll('ratings');
-  const settings = store.getSettings();
-
-  container.append(pageHead('Progress'));
-  if (!players.length) {
-    container.append(
-      emptyState({
-        iconName: 'progress',
-        text: 'Add players, then rate their skills after sessions to track progress.',
-        action: h('a', { class: 'btn btn-primary', href: href('/players') }, 'Go to players'),
-      }),
-    );
-    return;
-  }
-
-  const groups = settings.ageGroups.filter((g) => players.some((p) => p.ageGroup === g));
-  // Chips only show when 2+ groups have players; otherwise nothing may filter.
-  ui.ageGroup = validFilter(ui.ageGroup, groups.length > 1 ? groups : []);
-  add(
-    container,
-    groups.length > 1
-      ? filterChips({
-          label: 'Age group',
-          value: ui.ageGroup,
-          options: groups.map((g) => ({ value: g, label: g })),
-          onChange: (v) => {
-            ui.ageGroup = v;
-            rerenderView(container, render, {});
-          },
-        })
-      : null,
-  );
-
-  const list = players.filter((p) => !ui.ageGroup || p.ageGroup === ui.ageGroup);
-  container.append(
-    h(
-      'ul',
-      { class: 'list' },
-      list.map((p) => {
-        const pr = ratingsForPlayer(ratings, p.id);
-        const avg = average(latestScores(pr));
-        const last = pr[pr.length - 1];
-        return listItemLink(
-          href(`/progress/${p.id}`),
-          avatar(p.name),
-          h(
-            'div',
-            { class: 'grow' },
-            h('div', { class: 'title' }, p.name),
-            h(
-              'div',
-              { class: 'sub' },
-              last ? `Last rated ${formatDate(last.date)} · ${plural(pr.length, 'rating')}` : 'Not rated yet',
-            ),
-          ),
-          avg !== null
-            ? h('span', { class: 'score-pill' }, round1(avg).toFixed(1))
-            : h('span', { class: 'badge badge-muted' }, p.ageGroup),
-        );
-      }),
-    ),
-  );
+  renderPlayer(container, params.playerId);
 }
 
 // ---------- single player ----------
@@ -129,12 +48,12 @@ function renderPlayer(container, playerId) {
   if (!player) {
     setTitle('Progress');
     container.append(
-      backLink(href('/progress'), 'Progress'),
+      backLink(href('/players'), 'Players'),
       emptyState({ iconName: 'players', text: 'This player no longer exists.' }),
     );
     return;
   }
-  setTitle(`${player.name} · Progress`);
+  setTitle(`${player.name} · Progress`, { backLabel: `${player.name}'s progress` });
   const ratings = ratingsForPlayer(store.getAll('ratings'), playerId);
   const latest = latestScores(ratings);
   const change = changeSinceFirst(ratings);

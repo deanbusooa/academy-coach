@@ -22,8 +22,10 @@ const routes = [
   { path: '/sessions', view: sessionsView, section: 'sessions' },
   { path: '/sessions/:id', view: sessionDetailView, section: 'sessions' },
   { path: '/bookings', view: bookingsView, section: 'bookings' },
-  { path: '/progress', view: progressView, section: 'progress' },
-  { path: '/progress/:playerId', view: progressView, section: 'progress' },
+  // The Progress list is gone (a player's progress is reached from their page);
+  // old links to it land on Players.
+  { path: '/progress', redirect: '/players' },
+  { path: '/progress/:playerId', view: progressView, section: 'players' },
   { path: '/drills', view: drillsView, section: 'drills' },
   { path: '/settings', view: settingsView, section: 'settings' },
 ];
@@ -32,7 +34,6 @@ const NAV = [
   { section: 'players', label: 'Players', icon: 'players', path: '/players' },
   { section: 'sessions', label: 'Sessions', icon: 'sessions', path: '/sessions' },
   { section: 'bookings', label: '1-1s', icon: 'calendar', path: '/bookings' },
-  { section: 'progress', label: 'Progress', icon: 'progress', path: '/progress' },
   { section: 'drills', label: 'Drills', icon: 'drills', path: '/drills' },
   { section: 'settings', label: 'Settings', icon: 'settings', path: '/settings' },
 ];

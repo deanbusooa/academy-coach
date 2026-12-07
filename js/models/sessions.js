@@ -107,6 +107,11 @@ export function sortSessions(sessions, dir = 'asc') {
     .sort((a, b) => m * (compareISO(a.date, b.date) || (a.time || '').localeCompare(b.time || '')));
 }
 
+/** How a session is named in Back links, the rating run and History. */
+export function sessionLabel(session) {
+  return session.title || `${session.ageGroup} training`;
+}
+
 /**
  * Has the session started? Earlier days yes, later days no; today from its
  * start time (`now` is 'HH:MM'; a session with no time counts from 00:00).

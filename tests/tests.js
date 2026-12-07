@@ -1961,3 +1961,8 @@ test('router: backTarget follows the history entry, else the fallback', () => {
   eq(backTarget(null, fb), { ...fb, viaHistory: false });
   eq(backTarget({ acModal: 1 }, fb), { ...fb, viaHistory: false });
 });
+
+test("sessions: sessionLabel is the title, or '<age group> training'", () => {
+  eq(sessions.sessionLabel({ title: 'Finishing', ageGroup: 'U9' }), 'Finishing');
+  eq(sessions.sessionLabel({ title: '', ageGroup: 'U9' }), 'U9 training');
+});

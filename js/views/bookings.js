@@ -44,7 +44,7 @@ import { cancelBookingById } from '../actions.js';
 const ALL_ARCHIVED = 'All players are archived. Restore one or add a new player.';
 
 export function render(container, _params, query) {
-  setTitle('1-1 Sessions');
+  setTitle('1-1 Sessions', { backLabel: '1-1s' });
   const today = todayISO();
   const weekStart = startOfWeek(isISODate(query.week) ? query.week : today);
   const days = weekDays(weekStart);

@@ -156,7 +156,6 @@ test.describe('@device', () => {
       '/sessions',
       '/sessions/long-session',
       '/bookings',
-      '/progress',
       '/progress/long-player',
       '/drills',
       '/settings',
