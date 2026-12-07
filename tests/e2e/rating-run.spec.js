@@ -314,3 +314,64 @@ test('History says "Rated at <session>" for run ratings; amending keeps it', asy
   await page.goto(`/#/progress/${ids.leo}`);
   await expect(page.locator('.list-item').first()).not.toContainText('Rated at');
 });
+
+// Back or swipe mid-run closes the run at once (R25), never asks, and offers
+// the summary in a toast; typed scores are kept as a draft with Resume.
+test.describe('@device', () => {
+  const back = (page) => page.evaluate(() => history.back());
+  const toastWith = (page, text) => page.locator('.toast', { hasText: text });
+
+  test('Back mid-run closes it with "2 rated, 1 skipped · View summary"; the summary still has Undo', async ({
+    page,
+  }) => {
+    const errs = trackErrors(page);
+    const { ids, sheet } = await setup(page);
+    await startRun(page);
+    await score(sheet, 'Dribbling 4').click();
+    await saveNext(sheet).click();
+    await page
+      .getByRole('dialog', { name: 'Save these changes?' })
+      .getByRole('button', { name: 'Save changes' })
+      .click();
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await skip(sheet).click();
+    await expect(heading(sheet)).toHaveText('Sam Patel');
+
+    await back(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(toastWith(page, 'Draft kept')).toHaveCount(0); // nothing typed for Sam
+    const counts = toastWith(page, '1 rated, 1 updated, 1 skipped');
+    await expect(counts).toBeVisible();
+    await counts.getByRole('button', { name: 'View summary' }).click();
+    await expect(sheet.locator('.run-summary-head')).toHaveText('1 rated · 1 updated · 1 skipped · 1 not reached');
+    await sheet.locator('.run-row', { hasText: 'Ella Reid' }).getByRole('button', { name: 'Undo' }).click();
+    await expect(sheet.locator('.run-row', { hasText: 'Ella Reid' })).toContainText('undone');
+    expect(await ratingsOn(page, ids.ella)).toEqual([]);
+    errs.expectNone();
+  });
+
+  test('Back with typed scores keeps a draft; Resume reopens the run at that player', async ({ page }) => {
+    const { ids, sheet } = await setup(page);
+    await startRun(page);
+    await skip(sheet).click();
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await expect(heading(sheet)).toHaveText('Leo Martins');
+    await score(sheet, 'Shooting 2').click();
+
+    await back(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(toastWith(page, '1 rated, 1 skipped')).toBeVisible();
+    await toastWith(page, 'Draft kept').getByRole('button', { name: 'Resume' }).click();
+
+    await expect(heading(sheet)).toHaveText('Leo Martins');
+    await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
+    await expect(score(sheet, 'Shooting 2')).toHaveAttribute('aria-pressed', 'true');
+    await saveNext(sheet).click();
+    await expect(heading(sheet)).toHaveText('Sam Patel');
+    expect((await ratingsOn(page, ids.leo))[0].scores).toEqual({ shooting: 2 });
+    await skip(sheet).click();
+    await expect(sheet.locator('.run-summary-head')).toHaveText('2 rated · 2 skipped');
+  });
+});
