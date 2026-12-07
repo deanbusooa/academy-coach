@@ -18,7 +18,7 @@ import { createRatingPanel } from './rating-panel.js';
 /**
  * The run's progress, kept in memory until its summary closes or a new run
  * starts, so "View summary", "Resume" and Undo still work after Back closed it.
- * { sessionId, date, label, results: [{ playerId, name, outcome, undo, note }], index, returnToSummary }
+ * { sessionId, date, label, results: [{ playerId, name, outcome, undo, note }], index, returnToSummary, open }
  */
 let run = null;
 
@@ -30,11 +30,19 @@ const draftKey = (r, playerId) => `rating-run:${r.sessionId}:${playerId}:${r.dat
  * @param {{ startAt?: string, summary?: boolean }} [opts]
  *   startAt: continue this session's run at that player (Resume, "Rate <name>");
  *   summary: show this session's run summary ("View summary").
- *   Without either, a new run starts at the first player.
+ *   Without either, a new run starts at the first player. A toast's action that
+ *   comes late is safe: nothing happens while this session's run sheet is open,
+ *   "View summary" after the summary closed just says so, and "Resume" after
+ *   that starts a new run at the player (their draft is still kept).
  */
 export function openRatingRun(sessionId, { startAt = null, summary = false } = {}) {
+  if (run?.open && run.sessionId === sessionId) return;
   const session = store.get('sessions', sessionId);
   const continuing = run && run.sessionId === sessionId && (startAt || summary);
+  if (summary && !continuing) {
+    toast('That summary has closed');
+    return;
+  }
   if (!continuing) {
     if (!session) return;
     const players = playersToRate(session, store.getAll('players'));
@@ -49,6 +57,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false } = {
     };
   }
   const r = run;
+  r.open = true;
 
   let mode = 'player'; // or 'summary'
   let panel = null;
@@ -93,6 +102,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false } = {
       }
     },
     onClose: () => {
+      r.open = false;
       if (!keepRun && run === r) run = null;
     },
   });
@@ -265,7 +275,7 @@ export function openRatingRun(sessionId, { startAt = null, summary = false } = {
   }
 
   if (summary && continuing) showSummary();
-  else if (startAt && continuing) {
+  else if (startAt) {
     const i = r.results.findIndex((x) => x.playerId === startAt);
     showPlayer(i < 0 ? 0 : i);
   } else showPlayer(0);

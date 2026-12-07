@@ -136,6 +136,18 @@ test.describe('@device', () => {
     await expect(page).toHaveURL(/#\/settings$/);
   });
 
+  test('a reload with a sheet open leaves its history entry; one tap on the Back link still goes back', async ({
+    page,
+  }) => {
+    await openLeoFromSettings(page);
+    await page.getByRole('button', { name: /^Edit/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await backLinkEl(page).click();
+    await expect(page).toHaveURL(/#\/settings$/);
+  });
+
   test('with a sheet open, one Back closes the sheet and keeps the page', async ({ page }) => {
     await openLeoFromSettings(page);
     await page.getByRole('button', { name: /^Edit/ }).first().click();

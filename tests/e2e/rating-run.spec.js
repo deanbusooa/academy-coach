@@ -373,3 +373,39 @@ test.describe('@device', () => {
     await expect(sheet.locator('.run-summary-head')).toHaveText('2 rated · 2 skipped');
   });
 });
+
+test('the Back toasts stay safe: Resume after the summary closed reopens that player; no second sheet', async ({
+  page,
+}) => {
+  const { sheet } = await setup(page);
+  const toastWith = (text) => page.locator('.toast', { hasText: text });
+  await startRun(page);
+  await skip(sheet).click();
+  await skip(sheet).click();
+  await score(sheet, 'Shooting 2').click();
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // View summary, then Done: the run is over…
+  await toastWith('2 skipped').getByRole('button', { name: 'View summary' }).click();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // …but Resume still goes to Leo with his draft, not back to player 1.
+  await toastWith('Draft kept').getByRole('button', { name: 'Resume' }).click();
+  await expect(heading(sheet)).toHaveText('Leo Martins');
+  await expect(score(sheet, 'Shooting 2')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a toast action while the run is open does not stack a second sheet', async ({ page }) => {
+  const { sheet } = await setup(page);
+  const toastWith = (text) => page.locator('.toast', { hasText: text });
+  await startRun(page);
+  await skip(sheet).click();
+  await score(sheet, 'Passing 2').click();
+  await page.evaluate(() => history.back());
+  await toastWith('Draft kept').getByRole('button', { name: 'Resume' }).click();
+  await expect(heading(sheet)).toHaveText('Ella Reid');
+  await toastWith('1 skipped').getByRole('button', { name: 'View summary' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(heading(sheet)).toHaveText('Ella Reid');
+});

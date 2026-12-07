@@ -165,7 +165,7 @@ The session page shows **"Rate players (9)"** in the register card once `session
 - On every new navigation (`hashchange` into an entry with no `from`), the router stamps the **new** entry with `history.replaceState({ ...history.state, from: { hash: <previous hash>, label: <previous page's Back label> } })`. Entries reached by Back or Forward keep their stamp, so the browser's own Back and the in-app link always agree.
 - `backLink(fallbackHash, fallbackLabel)`:
   - **With `history.state.from`:** it shows "‹ <from.label>"; the `href` is `from.hash` (so it still works as a link), but a click calls `history.back()`.
-  - **Without it** (a link, a reload or a PWA cold start): it uses the logical parent. A player page goes to Players; progress to that player; a session to Sessions.
+  - **Without it** (a link from outside, a new tab or a PWA cold start): it uses the logical parent. A reload keeps the entry's `from` (the browser keeps `history.state`), so the link still agrees with browser Back. A sheet entry left behind by a reload is stepped over in the same tap. A player page goes to Players; progress to that player; a session to Sessions.
 - **Sheets are never a Back target.** A sheet's history entry keeps the page's `from` (`pushState({ ...history.state, acModal })`), so a re-render while a sheet is open still shows the right "‹ name". The router doesn't stamp sheet entries.
 - **After rating flows** (the run or the form), closing the sheet returns to the page's own entry, so the link still points where the coach came from.
 
@@ -197,7 +197,7 @@ The session page shows **"Rate players (9)"** in the register card once `session
     - Back labels after real navigation (players → player → progress, sessions → session).
   - **`@device`:**
     - Back and swipe mid-run (closes, the counts toast with "View summary", "Draft kept · Resume" when scores were typed, Resume at the player);
-    - the in-app Back link agrees with browser Back, and the fallback after a reload;
+    - the in-app Back link agrees with browser Back (also after a reload), and the fallback on a cold start;
     - the run sheet and summary at 320px (reflow) and their tap targets;
     - existing reflow, tap-target and contrast specs extended with the run sheet.
   - **Existing tests:** those that use the Progress tab or the `#/progress` list are updated.

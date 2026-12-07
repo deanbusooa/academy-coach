@@ -20,7 +20,10 @@ export function backLink(fallbackHash, fallbackLabel = 'Back') {
   const onclick = t.viaHistory
     ? (e) => {
         e.preventDefault();
-        history.back();
+        // A page link is only tappable with no sheet open, so an `acModal` here is a
+        // sheet entry left behind (a reload, or a form that navigated while open):
+        // step over it as well as the page's own entry, or the tap would do nothing.
+        history.go(-((history.state?.acModal || 0) + 1));
       }
     : undefined;
   return h('a', { class: 'back-link', href: t.hash, onclick }, icon('chevron-left'), t.label);
