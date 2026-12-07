@@ -140,7 +140,7 @@ test.describe('offline', { tag: '@device' }, () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator('#nav a')).toHaveCount(6);
+    await expect(page.locator('#nav a')).toHaveCount(5);
     await page.goto('/#/bookings');
     await expect(page.getByRole('heading', { name: '1-1 sessions', exact: true })).toBeVisible();
   });

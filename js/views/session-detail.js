@@ -7,7 +7,7 @@ import { icon } from '../ui/icons.js';
 import { openModal } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { formatDuration, plural } from '../utils/format.js';
-import { formatDate } from '../utils/date.js';
+import { formatDate, todayISO, nowTime } from '../utils/date.js';
 import {
   sessionDrills,
   totalDuration,
@@ -19,7 +19,11 @@ import {
   setAttendance,
   markUnmarked,
   ATTENDANCE_LABEL,
+  sessionLabel,
+  sessionStarted,
+  playersToRate,
 } from '../models/sessions.js';
+import { openRatingRun } from './rating-run.js';
 import { filterDrills, equipmentFor } from '../models/drills.js';
 import { openSessionForm } from './sessions.js';
 import { drillCard, openDrillForm } from './drills.js';
@@ -35,7 +39,7 @@ export function render(container, { id }) {
     );
     return;
   }
-  setTitle(`${session.ageGroup} session`);
+  setTitle(`${session.ageGroup} session`, { backLabel: sessionLabel(session) });
 
   const drills = store.getAll('drills');
   const planned = sessionDrills(session, drills);
@@ -168,6 +172,24 @@ export function render(container, { id }) {
   }
 }
 
+/** Once the session has started: "Rate players (N)" for who came, or how to get there. */
+function rateAction(session, players) {
+  if (!sessionStarted(session, { today: todayISO(), now: nowTime() })) return null;
+  const n = playersToRate(session, players).length;
+  if (!n) return h('p', { class: 'muted rate-hint' }, 'Mark who came (Present or Late) to rate them.');
+  return h(
+    'button',
+    {
+      class: 'btn btn-pitch rate-players',
+      type: 'button',
+      dataset: { focusKey: 'rate-players' },
+      onclick: () => openRatingRun(session.id),
+    },
+    icon('progress'),
+    `Rate players (${n})`,
+  );
+}
+
 function registerCard(session) {
   const players = store.getAll('players');
   const roster = sessionRoster(players, session);
@@ -230,6 +252,7 @@ function registerCard(session) {
       h('span', { class: 'badge badge-bad' }, `${sum.absent} absent`),
       sum.unmarked ? h('span', { class: 'badge badge-muted' }, `${sum.unmarked} unmarked`) : null,
     ),
+    rateAction(session, players),
     h('p', { class: 'muted hint-line' }, 'Tap a player: present → late → absent → clear'),
     h(
       'div',

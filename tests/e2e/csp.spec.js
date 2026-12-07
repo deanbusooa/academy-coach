@@ -29,7 +29,6 @@ test.describe('@device', () => {
       '/sessions',
       `/sessions/${session.id}`,
       '/bookings',
-      '/progress',
       `/progress/${leo.id}`,
       '/drills',
       '/settings',

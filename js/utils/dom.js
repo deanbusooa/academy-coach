@@ -98,8 +98,20 @@ export function keepFocus(container, rerender) {
   return refocus(container, key);
 }
 
-export function setTitle(text) {
+let backLabel = '';
+
+/**
+ * Set the page title. `backLabel` is how a Back link on the next page names
+ * this one ("‹ Leo Martins", "‹ U9 training"); it defaults to the title.
+ */
+export function setTitle(text, { backLabel: label } = {}) {
+  backLabel = label || text || '';
   const t = document.getElementById('page-title');
   if (t) t.textContent = text || '';
   document.title = text ? `${text} · Academy Coach` : 'Academy Coach';
+}
+
+/** The current page's Back label (see setTitle). */
+export function pageBackLabel() {
+  return backLabel;
 }

@@ -36,18 +36,6 @@ test('Sessions: filter clears when its age group has no sessions left', async ({
   await expect(page.locator('.list .title')).toHaveText(['Keeping possession']);
 });
 
-test('Progress: filter clears when its age group has no active players left', async ({ page, context }) => {
-  await loadDemo(page);
-  await page.goto('/#/progress');
-  await page.getByRole('button', { name: 'U11', exact: true }).click();
-  await expect(page.locator('.list .title')).toHaveCount(3);
-
-  await inOtherTab(context, archiveGroup('U11'));
-
-  await expect(page.getByRole('button', { name: 'U11', exact: true })).toHaveCount(0);
-  await expect(page.locator('.list .title')).toHaveCount(5); // the U9 players
-});
-
 test('Players: filter falls back to "All" when its group has no players left', async ({ page, context }) => {
   await loadDemo(page);
   await page.goto('/#/players');

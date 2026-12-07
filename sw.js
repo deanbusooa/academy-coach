@@ -50,6 +50,8 @@ const ASSETS = [
   './js/views/session-detail.js',
   './js/views/bookings.js',
   './js/views/progress.js',
+  './js/views/rating-panel.js',
+  './js/views/rating-run.js',
   './js/views/drills.js',
   './js/views/settings.js',
 ];

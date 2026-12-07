@@ -39,7 +39,7 @@ import {
   sessionsUsingDrill,
 } from '../js/actions.js';
 import { loadDemoData } from '../js/demo.js';
-import { parseHash, matchRoute, href } from '../js/router.js';
+import { parseHash, matchRoute, href, backTarget } from '../js/router.js';
 
 // ---------- utils ----------
 
@@ -1897,4 +1897,72 @@ test('bookings: 75- and 90-minute 1-1s end and clash where they should (was dura
     );
     eq(bookings.findClashes([booked], at(end, 60, 'b')).length, 0, `${mins} min: starting exactly at the end doesn't`);
   }
+});
+
+// ---------- rating run + Back ----------
+
+test('sessions: sessionStarted — earlier days, today from its start time, never later days', () => {
+  const at = { today: '2026-11-25', now: '12:00' };
+  const s = (date, time) => ({ date, time });
+  eq(sessions.sessionStarted(s('2026-11-24', '18:00'), at), true, 'yesterday evening');
+  eq(sessions.sessionStarted(s('2026-11-25', '11:59'), at), true, 'started a minute ago');
+  eq(sessions.sessionStarted(s('2026-11-25', '12:00'), at), true, 'starts now');
+  eq(sessions.sessionStarted(s('2026-11-25', '12:01'), at), false, 'later today');
+  eq(sessions.sessionStarted(s('2026-11-25', ''), at), true, 'today, no time');
+  eq(sessions.sessionStarted(s('2026-11-26', '09:00'), at), false, 'tomorrow');
+});
+
+test('sessions: playersToRate — present and late (guests too), not absent, unmarked or archived', () => {
+  const p = (id, name, ageGroup, archived = false) => ({ id, name, ageGroup, archived });
+  const roster = [
+    p('a', 'Alfie', 'U9'),
+    p('b', 'Ben', 'U9'),
+    p('c', 'Cara', 'U9'),
+    p('d', 'Dan', 'U9'),
+    p('g', 'Gus', 'U11'),
+    p('x', 'Xavi', 'U9', true),
+  ];
+  const session = {
+    ageGroup: 'U9',
+    attendance: { a: 'present', b: 'late', c: 'absent', g: 'present', x: 'present' },
+  };
+  eq(
+    sessions.playersToRate(session, roster).map((pl) => pl.name),
+    ['Alfie', 'Ben', 'Gus'],
+  );
+});
+
+test('ratings: normalizeRating keeps sessionId (default empty)', () => {
+  eq(ratings.normalizeRating({ sessionId: 's1' }).sessionId, 's1');
+  eq(ratings.normalizeRating({}).sessionId, '');
+  eq(ratings.normalizeRating({ sessionId: 7 }).sessionId, '');
+});
+
+test('ratings: runSummary counts outcomes in a fixed order, skipping zeros and undone', () => {
+  const r = (outcome) => ({ playerId: outcome, name: outcome, outcome });
+  const list = ['rated', 'skipped', 'rated', 'updated', 'skipped'].map(r);
+  eq(ratings.runSummary(list), '2 rated · 1 updated · 2 skipped');
+  eq(ratings.runSummary(list, ', '), '2 rated, 1 updated, 2 skipped');
+  eq(ratings.runSummary([]), '');
+  eq(ratings.runSummary([r('rated'), r('undone')]), '1 rated');
+  eq(
+    ratings.runSummary(['not available', 'not reached', 'unchanged', 'skipped', 'updated', 'rated'].map(r)),
+    '1 rated · 1 updated · 1 unchanged · 1 skipped · 1 not reached · 1 not available',
+  );
+});
+
+test('router: backTarget follows the history entry, else the fallback', () => {
+  const fb = { hash: '#/players', label: 'Players' };
+  eq(backTarget({ from: { hash: '#/sessions/s1', label: 'U9 training' } }, fb), {
+    hash: '#/sessions/s1',
+    label: 'U9 training',
+    viaHistory: true,
+  });
+  eq(backTarget(null, fb), { ...fb, viaHistory: false });
+  eq(backTarget({ acModal: 1 }, fb), { ...fb, viaHistory: false });
+});
+
+test("sessions: sessionLabel is the title, or '<age group> training'", () => {
+  eq(sessions.sessionLabel({ title: 'Finishing', ageGroup: 'U9' }), 'Finishing');
+  eq(sessions.sessionLabel({ title: '', ageGroup: 'U9' }), 'U9 training');
 });

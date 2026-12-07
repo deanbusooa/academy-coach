@@ -1,6 +1,7 @@
 // Small building blocks shared by several views.
 
 import { h, keepFocus } from '../utils/dom.js';
+import { backTarget } from '../router.js';
 import { icon } from '../ui/icons.js';
 import { initials } from '../utils/format.js';
 import { sortPlayers } from '../models/players.js';
@@ -9,8 +10,23 @@ export function pageHead(title, ...right) {
   return h('div', { class: 'page-head' }, h('h2', {}, title), h('span', { class: 'spacer' }), ...right);
 }
 
-export function backLink(hash, label = 'Back') {
-  return h('a', { class: 'back-link', href: hash }, icon('chevron-left'), label);
+/**
+ * "‹ <page>": back to where the coach came from (the history entry's `from`,
+ * so it agrees with the browser's Back), else to the logical parent
+ * (`fallbackHash`, `fallbackLabel`) after a cold start or a link from outside.
+ */
+export function backLink(fallbackHash, fallbackLabel = 'Back') {
+  const t = backTarget(history.state, { hash: fallbackHash, label: fallbackLabel });
+  const onclick = t.viaHistory
+    ? (e) => {
+        e.preventDefault();
+        // A page link is only tappable with no sheet open, so an `acModal` here is a
+        // sheet entry left behind (a reload, or a form that navigated while open):
+        // step over it as well as the page's own entry, or the tap would do nothing.
+        history.go(-((history.state?.acModal || 0) + 1));
+      }
+    : undefined;
+  return h('a', { class: 'back-link', href: t.hash, onclick }, icon('chevron-left'), t.label);
 }
 
 export function emptyState({ iconName = 'ball', text, action }) {

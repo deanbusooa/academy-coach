@@ -45,7 +45,20 @@ export function normalizeRating(input = {}) {
     date: str(input.date),
     scores,
     notes: str(input.notes),
+    // The session it was rated from (the rating run), '' when rated by hand.
+    sessionId: typeof input.sessionId === 'string' ? input.sessionId : '',
   };
+}
+
+/** Outcome words of a rating run, in the order the summary counts them. */
+const RUN_OUTCOMES = ['rated', 'updated', 'unchanged', 'skipped', 'not reached', 'not available'];
+
+/** "7 rated · 1 updated · 2 skipped": only non-zero counts; undone ratings aren't counted. */
+export function runSummary(results, sep = ' · ') {
+  return RUN_OUTCOMES.map((o) => [o, results.filter((r) => r.outcome === o).length])
+    .filter(([, n]) => n)
+    .map(([o, n]) => `${n} ${o}`)
+    .join(sep);
 }
 
 /** Each skill is optional, but at least one must be rated. */

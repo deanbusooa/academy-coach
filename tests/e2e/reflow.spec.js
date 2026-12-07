@@ -72,6 +72,18 @@ async function seed(page) {
         attendance: {},
         notes: L.url,
       });
+      // A past session the long-named player came to: "Rate players (1)" and the run.
+      s.sessions.push({
+        id: 'long-past-session',
+        date: '2026-11-20',
+        time: '17:00',
+        ageGroup: L.group,
+        location: L.word,
+        title: L.drill,
+        drillIds: [],
+        attendance: { 'long-player': 'present' },
+        notes: '',
+      });
       s.ratings.push({ id: 'long-rating', playerId: 'long-player', date: d, scores: { passing: 4 }, notes: L.url });
       s.ratings.push({ id: 'long-rating-0', playerId: 'long-player', date: '2026-01-05', scores: { passing: 3 } });
       localStorage.setItem(key, JSON.stringify(s));
@@ -155,8 +167,8 @@ test.describe('@device', () => {
       '/players/long-player',
       '/sessions',
       '/sessions/long-session',
+      '/sessions/long-past-session',
       '/bookings',
-      '/progress',
       '/progress/long-player',
       '/drills',
       '/settings',
@@ -219,6 +231,16 @@ test.describe('@device', () => {
       'edit rating': async (page) => {
         await go(page, '/progress/long-player')();
         await page.locator('.list-item').first().click();
+      },
+      'rate players from a session': async (page) => {
+        await go(page, '/sessions/long-past-session')();
+        await page.getByRole('button', { name: 'Rate players (1)' }).click();
+      },
+      'rate players: summary': async (page) => {
+        await go(page, '/sessions/long-past-session')();
+        await page.getByRole('button', { name: 'Rate players (1)' }).click();
+        await sheet(page).getByRole('button', { name: 'Skip', exact: true }).click();
+        await sheet(page).locator('.run-summary').waitFor();
       },
       'rename age group': async (page) => {
         await go(page, '/settings')();
