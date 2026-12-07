@@ -59,10 +59,12 @@ const heading = (sheet) => sheet.locator('.run-player');
 /**
  * Tap a footer button like a coach does: the footer ignores taps for a moment
  * after moving to the next player (a double tap must advance only once), so
- * let that moment pass on the page's clock first.
+ * let that moment pass first. Real time, not clock.fastForward: in CI's WebKit
+ * a fast-forward stalled animation frames, so clicks never saw the button stable.
  */
+const settle = (page) => page.waitForTimeout(450);
 const tap = async (button) => {
-  await button.page().clock.fastForward(500);
+  await settle(button.page());
   await button.click();
 };
 const ratingsOn = async (page, playerId) =>
@@ -522,10 +524,10 @@ test.describe('run fixes', () => {
     const { sheet } = await setup(page);
     await startRun(page);
     // Ava is already rated that day: Save & next without changes moves on ("unchanged").
-    await page.clock.fastForward(500);
+    await settle(page);
     await saveNext(sheet).dblclick();
     await expect(heading(sheet)).toHaveText('Ella Reid');
-    await page.clock.fastForward(500);
+    await settle(page);
     await skip(sheet).dblclick();
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
