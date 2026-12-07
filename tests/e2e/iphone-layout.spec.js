@@ -2,7 +2,7 @@
 // Native controls can't be fully reproduced here, so these tests pin the CSS
 // that fixes them; a real-iPhone check is still needed for native controls.
 import { test, expect } from './fixtures.js';
-import { loadDemo, savedState } from './helpers.js';
+import { loadDemo, savedState, sheetSettled } from './helpers.js';
 
 const PORTRAIT = { width: 320, height: 700 };
 const PORTRAIT_375 = { width: 375, height: 700 };
@@ -41,7 +41,7 @@ test.describe('@device', () => {
           await page.reload();
           await open(page);
           const sheet = page.getByRole('dialog');
-          await expect(sheet).toBeVisible();
+          await sheetSettled(page);
           const inputs = await sheet.locator('input[type="date"], input[type="time"]').evaluateAll((els) =>
             els.map((el) => {
               const cs = getComputedStyle(el);
@@ -175,9 +175,6 @@ test.describe('@device', () => {
   }
 
   test.describe('2. safe areas', () => {
-    // Measure where things come to rest, not mid slide-up (the app honours reduced motion).
-    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
-
     test('landscape: rail, top bar, content, + button, sheet and its buttons clear the notch', async ({ page }) => {
       const ins = { top: 0, right: 47, bottom: 21, left: 47 }; // iPhone 14, landscape
       await page.setViewportSize(LANDSCAPE);
@@ -197,7 +194,7 @@ test.describe('@device', () => {
         .toEqual([]);
 
       await page.getByRole('button', { name: 'Add player', exact: true }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await sheetSettled(page); // measure where the sheet comes to rest, not mid slide-up
       await expect.soft
         .poll(() => intoInsets(page, ['fixed:.modal', '.modal .input', 'fixed:.modal .form-actions .btn'], ins), {
           message: 'sheet',
@@ -221,7 +218,7 @@ test.describe('@device', () => {
         })
         .toEqual([]);
       await page.getByRole('button', { name: 'Add player', exact: true }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await sheetSettled(page); // measure where the sheet comes to rest, not mid slide-up
       await expect.soft
         .poll(() => intoInsets(page, ['fixed:.modal .form-actions .btn'], ins), { message: 'sheet', timeout: 3000 })
         .toEqual([]);
@@ -261,7 +258,6 @@ test.describe('@device', () => {
   // ---------- 3. Nothing under the + button ----------
 
   test.describe('3. the + button never covers content', () => {
-    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
     for (const path of ['/players', '/sessions', '/bookings', '/drills']) {
       test(`${path}: at the bottom of the page, no row or badge is under the +`, async ({ page }) => {
         await loadDemo(page);
@@ -370,7 +366,7 @@ test.describe('@device', () => {
         await page.goto('/#/bookings');
         await page.reload();
         await page.getByRole('button', { name: 'Add booking', exact: true }).click();
-        await expect(page.getByRole('dialog')).toBeVisible();
+        await sheetSettled(page);
         expect.soft(await brokenWords(page, '.modal .field > .label, .modal label'), `1-1 form ${width}px`).toEqual([]);
         await page.goto('/#/settings');
         await page.reload();

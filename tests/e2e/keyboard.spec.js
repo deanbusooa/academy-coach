@@ -114,6 +114,7 @@ test('prefers-reduced-motion disables the sheet animation', async ({ page }) => 
   const duration = async () =>
     page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.modal')).animationDuration));
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); // the config prefers reduced motion
   await page.getByRole('button', { name: 'Edit' }).click();
   expect(await duration()).toBeGreaterThan(0.05);
   await page.keyboard.press('Escape');

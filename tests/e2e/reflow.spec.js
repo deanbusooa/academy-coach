@@ -3,7 +3,7 @@
 // marked with [data-swipe-strip]: it may scroll sideways inside itself, but must
 // never widen the page or the sheet.
 import { test, expect, FIXED_NOW } from './fixtures.js';
-import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
+import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY, sheetSettled } from './helpers.js';
 
 const WIDTHS = [320, 375];
 
@@ -81,8 +81,19 @@ async function seed(page) {
         location: L.word,
         title: L.drill,
         drillIds: [],
-        attendance: { 'long-player': 'present' },
+        attendance: { 'long-player': 'present', 'long-guest': 'late' },
         notes: '',
+      });
+      // A second long-named player who came: one rated that day by hand (its Ratings
+      // card row shows the scores and "Rated separately"), one not ("Not rated" with Rate).
+      s.players.push({ ...s.players.find((p) => p.id === 'long-player'), id: 'long-guest', name: `${L.player} II` });
+      s.ratings.push({
+        id: 'long-run-rating',
+        playerId: 'long-guest',
+        date: '2026-11-20',
+        scores: { passing: 4, fitness: 2 },
+        notes: '',
+        sessionId: '',
       });
       s.ratings.push({ id: 'long-rating', playerId: 'long-player', date: d, scores: { passing: 4 }, notes: L.url });
       s.ratings.push({ id: 'long-rating-0', playerId: 'long-player', date: '2026-01-05', scores: { passing: 3 } });
@@ -148,7 +159,6 @@ async function check(page, what, open) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 740 });
     await open();
-    await page.waitForTimeout(50); // let the sheet's open animation settle
     expect.soft(await reflowProblems(page), `${what} at ${width}px`).toEqual([]);
   }
 }
@@ -234,11 +244,12 @@ test.describe('@device', () => {
       },
       'rate players from a session': async (page) => {
         await go(page, '/sessions/long-past-session')();
-        await page.getByRole('button', { name: 'Rate players (1)' }).click();
+        await page.getByRole('button', { name: 'Continue rating (1 left)' }).click();
       },
       'rate players: summary': async (page) => {
         await go(page, '/sessions/long-past-session')();
-        await page.getByRole('button', { name: 'Rate players (1)' }).click();
+        await page.getByRole('button', { name: 'Continue rating (1 left)' }).click();
+        await page.waitForTimeout(450); // the run ignores taps for a moment after showing a player
         await sheet(page).getByRole('button', { name: 'Skip', exact: true }).click();
         await sheet(page).locator('.run-summary').waitFor();
       },
@@ -301,7 +312,7 @@ test.describe('@device', () => {
         await seed(page);
         await check(page, what, async () => {
           await open(page);
-          await expect(sheet(page)).toBeVisible();
+          await sheetSettled(page); // measure where the sheet comes to rest
         });
       });
     }

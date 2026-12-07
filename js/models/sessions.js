@@ -127,6 +127,31 @@ export function playersToRate(session, players) {
   return sortPlayers(players.filter((p) => !p.archived && (att[p.id] === 'present' || att[p.id] === 'late')));
 }
 
+/**
+ * The session's Ratings card: of the players to rate (Present/Late, not
+ * archived), who has a rating on the session's date, and who not. A rating
+ * that wasn't made from this session (by hand, or at another session that
+ * day) still counts, marked `separate`. One rating per player per date.
+ * @returns {{ rated: { player, rating, separate }[], notRated: player[] }}
+ */
+export function sessionRatings(session, players, ratings) {
+  const rated = [];
+  const notRated = [];
+  for (const player of playersToRate(session, players)) {
+    const rating = ratings.find((r) => r.playerId === player.id && r.date === session.date);
+    if (rating) rated.push({ player, rating, separate: rating.sessionId !== session.id });
+    else notRated.push(player);
+  }
+  return { rated, notRated };
+}
+
+/** The run button's label: "Rate players (9)" → "Continue rating (2 left)" → "Rate again". */
+export function rateButtonLabel(rated, total) {
+  if (!rated) return `Rate players (${total})`;
+  if (rated < total) return `Continue rating (${total - rated} left)`;
+  return 'Rate again';
+}
+
 export function splitUpcomingPast(sessions, today) {
   return {
     upcoming: sortSessions(

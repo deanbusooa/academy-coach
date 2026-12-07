@@ -760,3 +760,27 @@
 .run-note {
   color: var(--c-bad);
 }
+/* Session Ratings card: a row per rated player, the scores wrap under the name when narrow. */
+.rated-row {
+  flex-wrap: wrap;
+  text-align: left;
+}
+.rated-who {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.rated-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.rated-score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.not-rated {
+  margin-top: var(--s-3);
+}

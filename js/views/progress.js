@@ -268,7 +268,13 @@ function deltaCell(d, label) {
 
 // ---------- rating form ----------
 
-export function openRatingForm(playerId, rating = null) {
+/**
+ * @param {string} playerId
+ * @param {object} [rating] the rating opened from a list (its date is where the form starts)
+ * @param {{ session?: { id: string, date: string } }} [opts] opened from a session's
+ *   Ratings card: a save on that session's date links the rating to the session
+ */
+export function openRatingForm(playerId, rating = null, { session = null } = {}) {
   const player = store.get('players', playerId);
   const draftKey = `rating:${playerId}:${rating?.id ?? 'new'}`;
   // The player (or the rating opened from the history) was permanently
@@ -312,7 +318,9 @@ export function openRatingForm(playerId, rating = null) {
       if (!isDirty()) return;
       keptDraft = true;
       setDraft(draftKey, { ...state, scores: { ...state.scores } });
-      toast('Draft kept', { action: { label: 'Resume', onClick: () => openRatingForm(playerId, rating) } });
+      toast('Draft kept', {
+        action: { label: 'Resume', onClick: () => openRatingForm(playerId, rating, { session }) },
+      });
     },
     onClose: () => {
       if (!keptDraft) clearDraft(draftKey);
@@ -346,6 +354,7 @@ export function openRatingForm(playerId, rating = null) {
     // (owner's rule: ratings may be shown to parents) or moving the Joined date
     // (a side effect on attendance) asks first, listing exactly what changes.
     const rec = panel.toRecord();
+    if (session && rec.date === session.date) rec.sessionId = session.id;
     const existing = panel.existing();
     const changes = panel.changes();
     const when = formatShortDate(rec.date);
