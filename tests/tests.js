@@ -1966,3 +1966,34 @@ test("sessions: sessionLabel is the title, or '<age group> training'", () => {
   eq(sessions.sessionLabel({ title: 'Finishing', ageGroup: 'U9' }), 'Finishing');
   eq(sessions.sessionLabel({ title: '', ageGroup: 'U9' }), 'U9 training');
 });
+
+test('sessions: sessionRatings — rated from this session vs not rated, among Present/Late', () => {
+  const p = (id, name, archived = false) => ({ id, name, ageGroup: 'U9', archived });
+  const players = [p('a', 'Ava'), p('b', 'Ben'), p('c', 'Cara'), p('d', 'Dan'), p('x', 'Xavi', true)];
+  const session = {
+    id: 's1',
+    date: '2026-11-18',
+    attendance: { a: 'present', b: 'late', c: 'present', d: 'absent', x: 'present' },
+  };
+  const ratings = [
+    { id: 'r1', playerId: 'b', date: '2026-11-18', sessionId: 's1', scores: { passing: 3 } },
+    { id: 'r2', playerId: 'a', date: '2026-11-18', sessionId: '', scores: { passing: 4 } }, // by hand: not counted
+    { id: 'r3', playerId: 'c', date: '2026-11-18', sessionId: 's2', scores: { passing: 2 } }, // another session
+    { id: 'r4', playerId: 'd', date: '2026-11-18', sessionId: 's1', scores: { passing: 5 } }, // now absent: not listed
+  ];
+  const out = sessions.sessionRatings(session, players, ratings);
+  eq(
+    out.rated.map((x) => [x.player.name, x.rating.id]),
+    [['Ben', 'r1']],
+  );
+  eq(
+    out.notRated.map((x) => x.name),
+    ['Ava', 'Cara'],
+  );
+});
+
+test('sessions: rateButtonLabel follows progress', () => {
+  eq(sessions.rateButtonLabel(0, 9), 'Rate players (9)');
+  eq(sessions.rateButtonLabel(7, 9), 'Continue rating (2 left)');
+  eq(sessions.rateButtonLabel(9, 9), 'Rate again');
+});

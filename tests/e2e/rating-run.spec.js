@@ -409,3 +409,98 @@ test('a toast action while the run is open does not stack a second sheet', async
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(heading(sheet)).toHaveText('Ella Reid');
 });
+
+test.describe('Ratings card', () => {
+  const card = (page) => page.locator('section.card', { has: page.getByRole('heading', { name: /^Ratings · / }) });
+  const runButton = (page) => page.locator('.rate-players');
+
+  test('counts ratings made from this session, lists who is not rated, and the button follows', async ({ page }) => {
+    const errs = trackErrors(page);
+    const { sheet, short } = await setup(page);
+    // Ava's hand-made rating that day doesn't count: it wasn't made from this session.
+    await expect(card(page).getByRole('heading')).toHaveText('Ratings · 0 of 4 rated');
+    await expect(card(page).locator('.not-rated .title')).toHaveText([
+      'Ava Okafor',
+      'Ella Reid',
+      'Leo Martins',
+      'Sam Patel',
+    ]);
+    await expect(runButton(page)).toHaveText('Rate players (4)');
+
+    await startRun(page);
+    await skip(sheet).click();
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+
+    await expect(card(page).getByRole('heading')).toHaveText('Ratings · 1 of 4 rated');
+    await expect(runButton(page)).toHaveText('Continue rating (3 left)');
+    const row = card(page).locator('.rated-row', { hasText: 'Ella Reid' });
+    // One cell per skill in skill order: marker + score, "–" when not observed.
+    await expect(row.locator('.rated-score')).toHaveText([
+      /Dribbling.*–/,
+      /Passing.*4/,
+      /First touch.*–/,
+      /Shooting.*–/,
+      /Defending.*–/,
+      /Fitness.*–/,
+    ]);
+    await expect(row.locator('.rated-score .marker-icon')).toHaveCount(6);
+    await expect(card(page).locator('.not-rated .title')).toHaveText(['Ava Okafor', 'Leo Martins', 'Sam Patel']);
+
+    // Tap → that rating in edit mode.
+    await row.click();
+    const form = page.getByRole('dialog');
+    await expect(form.getByRole('heading', { name: 'Edit rating · Ella Reid' })).toBeVisible();
+    await expect(form.getByText(`Editing ${await short(SESSION_DATE)} rating`)).toBeVisible();
+    errs.expectNone();
+  });
+
+  test('"Continue rating" walks only who is left; a row\'s "Rate" starts at that player', async ({ page }) => {
+    const { sheet } = await setup(page);
+    await startRun(page);
+    await skip(sheet).click();
+    await score(sheet, 'Passing 4').click();
+    await saveNext(sheet).click();
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+
+    await runButton(page).click();
+    await expect(sheet.locator('.run-counter')).toHaveText('1 of 3');
+    await expect(heading(sheet)).toHaveText('Ava Okafor');
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+
+    await card(page).getByRole('button', { name: 'Rate Leo Martins' }).click();
+    await expect(heading(sheet)).toHaveText('Leo Martins');
+    await expect(sheet.locator('.run-counter')).toHaveText('2 of 3');
+  });
+
+  test('everyone rated: "Rate again" runs everyone from the first', async ({ page }) => {
+    const { ids, sheet } = await setup(page);
+    await page.evaluate(
+      ({ key, ids: i, date }) => {
+        const s = JSON.parse(localStorage.getItem(key));
+        s.ratings = s.ratings.filter((r) => r.date !== date);
+        for (const pid of [i.ava, i.ella, i.leo, i.sam])
+          s.ratings.push({
+            id: `r-${pid}`,
+            playerId: pid,
+            date,
+            scores: { fitness: 3 },
+            notes: '',
+            sessionId: i.session,
+          });
+        localStorage.setItem(key, JSON.stringify(s));
+      },
+      { key: STORAGE_KEY, ids, date: SESSION_DATE },
+    );
+    await page.reload();
+    await expect(card(page).getByRole('heading')).toHaveText('Ratings · 4 of 4 rated');
+    await expect(card(page).locator('.not-rated')).toHaveCount(0);
+    await expect(runButton(page)).toHaveText('Rate again');
+    await runButton(page).click();
+    await expect(sheet.locator('.run-counter')).toHaveText('1 of 4');
+  });
+});

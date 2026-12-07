@@ -21,9 +21,13 @@ import {
   ATTENDANCE_LABEL,
   sessionLabel,
   sessionStarted,
-  playersToRate,
+  sessionRatings,
+  rateButtonLabel,
 } from '../models/sessions.js';
 import { openRatingRun } from './rating-run.js';
+import { openRatingForm } from './progress.js';
+import { SKILLS } from '../models/ratings.js';
+import { markerIcon } from '../ui/chart.js';
 import { filterDrills, equipmentFor } from '../models/drills.js';
 import { openSessionForm } from './sessions.js';
 import { drillCard, openDrillForm } from './drills.js';
@@ -154,6 +158,7 @@ export function render(container, { id }) {
     ),
   );
   container.append(planCard);
+  add(container, ratingsCard(session, store.getAll('players')));
 
   const kit = equipmentFor(planned);
   if (kit.length) {
@@ -175,18 +180,103 @@ export function render(container, { id }) {
 /** Once the session has started: "Rate players (N)" for who came, or how to get there. */
 function rateAction(session, players) {
   if (!sessionStarted(session, { today: todayISO(), now: nowTime() })) return null;
-  const n = playersToRate(session, players).length;
+  const { rated, notRated } = sessionRatings(session, players, store.getAll('ratings'));
+  const n = rated.length + notRated.length;
   if (!n) return h('p', { class: 'muted rate-hint' }, 'Mark who came (Present or Late) to rate them.');
+  // Part-way through: carry on with who's left. Otherwise everyone, from the first.
+  const only = rated.length && notRated.length ? notRated.map((p) => p.id) : null;
   return h(
     'button',
     {
       class: 'btn btn-pitch rate-players',
       type: 'button',
       dataset: { focusKey: 'rate-players' },
-      onclick: () => openRatingRun(session.id),
+      onclick: () => openRatingRun(session.id, { only }),
     },
     icon('progress'),
-    `Rate players (${n})`,
+    rateButtonLabel(rated.length, n),
+  );
+}
+
+/**
+ * Ratings made from this session: "Ratings · 7 of 9 rated", a row per rated
+ * player (each skill's marker and score, "–" when not observed; tap to edit),
+ * and who's not rated yet with a Rate button (the run, starting there).
+ */
+function ratingsCard(session, players) {
+  if (!sessionStarted(session, { today: todayISO(), now: nowTime() })) return null;
+  const { rated, notRated } = sessionRatings(session, players, store.getAll('ratings'));
+  const total = rated.length + notRated.length;
+  if (!total) return null;
+  const ratedRows = rated.map(({ player, rating }) =>
+    h(
+      'li',
+      {},
+      h(
+        'button',
+        {
+          class: 'list-item rated-row',
+          type: 'button',
+          dataset: { focusKey: `rated-${player.id}` },
+          onclick: () => openRatingForm(player.id, store.get('ratings', rating.id) || rating),
+        },
+        h('div', { class: 'title' }, player.name),
+        h(
+          'span',
+          { class: 'rated-scores' },
+          SKILLS.map((s) =>
+            h(
+              'span',
+              { class: 'rated-score' },
+              h('span', { class: 'legend-marker', style: { color: s.color } }, markerIcon(s.marker)),
+              h('span', { class: 'visually-hidden' }, `${s.label} `),
+              rating.scores?.[s.key]
+                ? String(rating.scores[s.key])
+                : [h('span', { 'aria-hidden': 'true' }, '–'), h('span', { class: 'visually-hidden' }, 'not observed')],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return h(
+    'section',
+    { class: 'card' },
+    h('div', { class: 'card-head' }, h('h3', {}, `Ratings · ${rated.length} of ${total} rated`)),
+    rated.length ? h('ul', { class: 'list' }, ratedRows) : null,
+    notRated.length
+      ? h(
+          'div',
+          { class: 'not-rated' },
+          h('div', { class: 'section-label' }, 'Not rated'),
+          h(
+            'ul',
+            { class: 'list' },
+            notRated.map((p) =>
+              h(
+                'li',
+                { class: 'list-item has-actions' },
+                h('div', { class: 'grow' }, h('div', { class: 'title' }, p.name)),
+                h(
+                  'div',
+                  { class: 'row-actions' },
+                  h(
+                    'button',
+                    {
+                      class: 'btn btn-sm',
+                      type: 'button',
+                      dataset: { focusKey: `rate-${p.id}` },
+                      'aria-label': `Rate ${p.name}`,
+                      onclick: () => openRatingRun(session.id, { only: notRated.map((x) => x.id), startAt: p.id }),
+                    },
+                    'Rate',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        )
+      : null,
   );
 }
 

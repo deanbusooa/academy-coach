@@ -27,7 +27,9 @@ const draftKey = (r, playerId) => `rating-run:${r.sessionId}:${playerId}:${r.dat
 /**
  * Open the run for a session.
  * @param {string} sessionId
- * @param {{ startAt?: string, summary?: boolean }} [opts]
+ * @param {{ startAt?: string, summary?: boolean, only?: string[] }} [opts]
+ *   only: a new run over just these players (the session's Ratings card: who's
+ *   not rated yet), starting at `startAt` if given;
  *   startAt: continue this session's run at that player (Resume, "Rate <name>");
  *   summary: show this session's run summary ("View summary").
  *   Without either, a new run starts at the first player. A toast's action that
@@ -35,17 +37,17 @@ const draftKey = (r, playerId) => `rating-run:${r.sessionId}:${playerId}:${r.dat
  *   "View summary" after the summary closed just says so, and "Resume" after
  *   that starts a new run at the player (their draft is still kept).
  */
-export function openRatingRun(sessionId, { startAt = null, summary = false } = {}) {
+export function openRatingRun(sessionId, { startAt = null, summary = false, only = null } = {}) {
   if (run?.open && run.sessionId === sessionId) return;
   const session = store.get('sessions', sessionId);
-  const continuing = run && run.sessionId === sessionId && (startAt || summary);
+  const continuing = !only && run && run.sessionId === sessionId && (startAt || summary);
   if (summary && !continuing) {
     toast('That summary has closed');
     return;
   }
   if (!continuing) {
     if (!session) return;
-    const players = playersToRate(session, store.getAll('players'));
+    const players = playersToRate(session, store.getAll('players')).filter((p) => !only || only.includes(p.id));
     if (!players.length) return;
     run = {
       sessionId,
