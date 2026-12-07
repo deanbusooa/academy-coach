@@ -18,7 +18,9 @@ export default defineConfig({
   // only shared thing is the read-only static server; servers a test starts
   // itself use a free port), so CI uses one worker per CPU (GitHub's Linux
   // runners for public repos have 4). Locally Playwright's default applies.
-  workers: process.env.CI ? 4 : undefined,
+  // PW_WORKERS overrides both: CI sets it per job (the iphone job uses 2, as
+  // WebKit draws frames seconds apart when 4 workers share the runner).
+  workers: Number(process.env.PW_WORKERS) || (process.env.CI ? 4 : undefined),
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}/`,

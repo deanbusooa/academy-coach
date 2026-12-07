@@ -207,8 +207,7 @@ test.describe('@device', () => {
   });
 
   test.describe('reflow: forms and sheets', () => {
-    // Each test opens its sheet at two widths, and on CI's WebKit runner a frame
-    // can take seconds (every click waits for some): give them the slow budget.
+    // Each test opens its sheet (and anything before it) at two widths: twice the work.
     test.beforeEach(() => test.slow());
     const opens = {
       'add player': async (page) => {
