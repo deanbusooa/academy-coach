@@ -51,7 +51,13 @@ async function setup(page) {
   return { ids, short, sheet: page.getByRole('dialog') };
 }
 
-const startRun = (page) => page.getByRole('button', { name: /^Rate players \(\d+\)$/ }).click();
+/**
+ * Open the run over everyone who came (Ava, already rated that day, included),
+ * as "Rate players"/"Rate again" do. The button's own choice of who to walk
+ * ("Continue rating" walks only who's left) is tested in "Ratings card".
+ */
+const startRun = (page) =>
+  page.evaluate(() => import('/js/views/rating-run.js').then((m) => m.openRatingRun(location.hash.split('/')[2])));
 const score = (sheet, label) => sheet.getByRole('button', { name: label, exact: true });
 const saveNext = (sheet) => sheet.getByRole('button', { name: /^Save & (next|finish)$/ });
 const skip = (sheet) => sheet.getByRole('button', { name: 'Skip', exact: true });
@@ -59,8 +65,7 @@ const heading = (sheet) => sheet.locator('.run-player');
 /**
  * Tap a footer button like a coach does: the footer ignores taps for a moment
  * after moving to the next player (a double tap must advance only once), so
- * let that moment pass first. Real time, not clock.fastForward: in CI's WebKit
- * a fast-forward stalled animation frames, so clicks never saw the button stable.
+ * let that moment pass first (real time).
  */
 const settle = (page) => page.waitForTimeout(450);
 const tap = async (button) => {
@@ -73,6 +78,13 @@ const ratingsOn = async (page, playerId) =>
 test.describe('the button', () => {
   test('a past session offers "Rate players (N)" for Present and Late players, not archived', async ({ page }) => {
     await setup(page);
+    // Without Ava's rating that day nobody is rated yet.
+    await page.evaluate((k) => {
+      const s = JSON.parse(localStorage.getItem(k));
+      s.ratings = s.ratings.filter((r) => r.id !== 'ava18');
+      localStorage.setItem(k, JSON.stringify(s));
+    }, STORAGE_KEY);
+    await page.reload();
     await expect(page.getByRole('button', { name: 'Rate players (4)' })).toBeVisible();
   });
 
@@ -433,32 +445,34 @@ test('a toast action while the run is open does not stack a second sheet', async
 test.describe('Ratings card', () => {
   const card = (page) => page.locator('section.card', { has: page.getByRole('heading', { name: /^Ratings · / }) });
   const runButton = (page) => page.locator('.rate-players');
-
-  test('counts ratings made from this session, lists who is not rated, and the button follows', async ({ page }) => {
-    const errs = trackErrors(page);
-    const { sheet, short } = await setup(page);
-    // Ava's hand-made rating that day doesn't count: it wasn't made from this session.
-    await expect(card(page).getByRole('heading')).toHaveText('Ratings · 0 of 4 rated');
-    await expect(card(page).locator('.not-rated .title')).toHaveText([
-      'Ava Okafor',
-      'Ella Reid',
-      'Leo Martins',
-      'Sam Patel',
-    ]);
-    await expect(runButton(page)).toHaveText('Rate players (4)');
-
-    await startRun(page);
-    await tap(skip(sheet));
+  const rowOf = (page, name) => card(page).locator('.rated-row', { hasText: name });
+  /** "Continue rating": Ella (Passing 4), then leave via × and Done. */
+  async function rateElla(page, sheet) {
+    await runButton(page).click();
+    await expect(sheet.locator('.run-counter')).toHaveText('1 of 3');
+    await expect(heading(sheet)).toHaveText('Ella Reid');
     await score(sheet, 'Passing 4').click();
     await tap(saveNext(sheet));
     await sheet.getByRole('button', { name: 'Close' }).click();
     await sheet.getByRole('button', { name: 'Done' }).click();
+  }
 
+  test('any rating on the session date counts; one not made here says "Rated separately"', async ({ page }) => {
+    const errs = trackErrors(page);
+    const { sheet, short } = await setup(page);
+    // Ava was rated by hand that day: rated, separately.
     await expect(card(page).getByRole('heading')).toHaveText('Ratings · 1 of 4 rated');
+    await expect(rowOf(page, 'Ava Okafor')).toContainText('Rated separately');
+    await expect(card(page).locator('.not-rated .title')).toHaveText(['Ella Reid', 'Leo Martins', 'Sam Patel']);
     await expect(runButton(page)).toHaveText('Continue rating (3 left)');
-    const row = card(page).locator('.rated-row', { hasText: 'Ella Reid' });
+
+    await rateElla(page, sheet);
+    await expect(card(page).getByRole('heading')).toHaveText('Ratings · 2 of 4 rated');
+    await expect(runButton(page)).toHaveText('Continue rating (2 left)');
+    const ella = rowOf(page, 'Ella Reid');
+    await expect(ella).not.toContainText('Rated separately');
     // One cell per skill in skill order: marker + score, "–" when not observed.
-    await expect(row.locator('.rated-score')).toHaveText([
+    await expect(ella.locator('.rated-score')).toHaveText([
       /Dribbling.*–/,
       /Passing.*4/,
       /First touch.*–/,
@@ -466,32 +480,35 @@ test.describe('Ratings card', () => {
       /Defending.*–/,
       /Fitness.*–/,
     ]);
-    await expect(row.locator('.rated-score .marker-icon')).toHaveCount(6);
-    await expect(card(page).locator('.not-rated .title')).toHaveText(['Ava Okafor', 'Leo Martins', 'Sam Patel']);
+    await expect(ella.locator('.rated-score .marker-icon')).toHaveCount(6);
+    await expect(card(page).locator('.not-rated .title')).toHaveText(['Leo Martins', 'Sam Patel']);
 
     // Tap → that rating in edit mode.
-    await row.click();
+    await ella.click();
     const form = page.getByRole('dialog');
     await expect(form.getByRole('heading', { name: 'Edit rating · Ella Reid' })).toBeVisible();
     await expect(form.getByText(`Editing ${await short(SESSION_DATE)} rating`)).toBeVisible();
     errs.expectNone();
   });
 
-  test('"Continue rating" walks only who is left; a row\'s "Rate" starts at that player', async ({ page }) => {
+  test('saving a separate rating from the card links it to this session', async ({ page }) => {
+    const { ids } = await setup(page);
+    await rowOf(page, 'Ava Okafor').click();
+    const form = page.getByRole('dialog');
+    await score(form, 'Dribbling 4').click();
+    await form.getByRole('button', { name: 'Save rating' }).click();
+    await page
+      .getByRole('dialog', { name: 'Save these changes?' })
+      .getByRole('button', { name: 'Save changes' })
+      .click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const [ava] = await ratingsOn(page, ids.ava);
+    expect(ava).toMatchObject({ sessionId: ids.session, scores: { dribbling: 4, passing: 3 } });
+    await expect(rowOf(page, 'Ava Okafor')).not.toContainText('Rated separately');
+  });
+
+  test('a row\'s "Rate" starts the run over who\'s left at that player', async ({ page }) => {
     const { sheet } = await setup(page);
-    await startRun(page);
-    await tap(skip(sheet));
-    await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
-    await sheet.getByRole('button', { name: 'Close' }).click();
-    await sheet.getByRole('button', { name: 'Done' }).click();
-
-    await runButton(page).click();
-    await expect(sheet.locator('.run-counter')).toHaveText('1 of 3');
-    await expect(heading(sheet)).toHaveText('Ava Okafor');
-    await sheet.getByRole('button', { name: 'Close' }).click();
-    await sheet.getByRole('button', { name: 'Done' }).click();
-
     await card(page).getByRole('button', { name: 'Rate Leo Martins' }).click();
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await expect(sheet.locator('.run-counter')).toHaveText('2 of 3');

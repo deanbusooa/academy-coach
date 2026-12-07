@@ -208,7 +208,7 @@ function ratingsCard(session, players) {
   const { rated, notRated } = sessionRatings(session, players, store.getAll('ratings'));
   const total = rated.length + notRated.length;
   if (!total) return null;
-  const ratedRows = rated.map(({ player, rating }) =>
+  const ratedRows = rated.map(({ player, rating, separate }) =>
     h(
       'li',
       {},
@@ -218,9 +218,18 @@ function ratingsCard(session, players) {
           class: 'list-item rated-row',
           type: 'button',
           dataset: { focusKey: `rated-${player.id}` },
-          onclick: () => openRatingForm(player.id, store.get('ratings', rating.id) || rating),
+          onclick: () =>
+            openRatingForm(player.id, store.get('ratings', rating.id) || rating, {
+              session: { id: session.id, date: session.date },
+            }),
         },
-        h('div', { class: 'title' }, player.name),
+        h(
+          'div',
+          { class: 'rated-who' },
+          h('div', { class: 'title' }, player.name),
+          // Made by hand or at another session that day: it counts, but say so.
+          separate ? h('div', { class: 'sub' }, 'Rated separately') : null,
+        ),
         h(
           'span',
           { class: 'rated-scores' },

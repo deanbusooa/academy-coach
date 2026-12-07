@@ -84,8 +84,8 @@ async function seed(page) {
         attendance: { 'long-player': 'present', 'long-guest': 'late' },
         notes: '',
       });
-      // A second long-named player who came: one rated from the session (its Ratings
-      // card shows a row of scores), one not (the "Not rated" list with Rate).
+      // A second long-named player who came: one rated that day by hand (its Ratings
+      // card row shows the scores and "Rated separately"), one not ("Not rated" with Rate).
       s.players.push({ ...s.players.find((p) => p.id === 'long-player'), id: 'long-guest', name: `${L.player} II` });
       s.ratings.push({
         id: 'long-run-rating',
@@ -93,7 +93,7 @@ async function seed(page) {
         date: '2026-11-20',
         scores: { passing: 4, fitness: 2 },
         notes: '',
-        sessionId: 'long-past-session',
+        sessionId: '',
       });
       s.ratings.push({ id: 'long-rating', playerId: 'long-player', date: d, scores: { passing: 4 }, notes: L.url });
       s.ratings.push({ id: 'long-rating-0', playerId: 'long-player', date: '2026-01-05', scores: { passing: 3 } });

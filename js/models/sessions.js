@@ -129,16 +129,17 @@ export function playersToRate(session, players) {
 
 /**
  * The session's Ratings card: of the players to rate (Present/Late, not
- * archived), who has a rating made from this session (`sessionId`), and who not.
- * @returns {{ rated: { player, rating }[], notRated: player[] }}
+ * archived), who has a rating on the session's date, and who not. A rating
+ * that wasn't made from this session (by hand, or at another session that
+ * day) still counts, marked `separate`. One rating per player per date.
+ * @returns {{ rated: { player, rating, separate }[], notRated: player[] }}
  */
 export function sessionRatings(session, players, ratings) {
   const rated = [];
   const notRated = [];
   for (const player of playersToRate(session, players)) {
-    const own = ratings.filter((r) => r.sessionId === session.id && r.playerId === player.id);
-    const rating = own.sort((a, b) => compareISO(a.date, b.date)).pop();
-    if (rating) rated.push({ player, rating });
+    const rating = ratings.find((r) => r.playerId === player.id && r.date === session.date);
+    if (rating) rated.push({ player, rating, separate: rating.sessionId !== session.id });
     else notRated.push(player);
   }
   return { rated, notRated };

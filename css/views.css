@@ -765,7 +765,7 @@
   flex-wrap: wrap;
   text-align: left;
 }
-.rated-row .title {
+.rated-who {
   flex: 1 1 8rem;
   min-width: 0;
 }

@@ -1967,28 +1967,33 @@ test("sessions: sessionLabel is the title, or '<age group> training'", () => {
   eq(sessions.sessionLabel({ title: '', ageGroup: 'U9' }), 'U9 training');
 });
 
-test('sessions: sessionRatings — rated from this session vs not rated, among Present/Late', () => {
+test('sessions: sessionRatings — any rating on the session date counts; ones not made from this session are "separate"', () => {
   const p = (id, name, archived = false) => ({ id, name, ageGroup: 'U9', archived });
-  const players = [p('a', 'Ava'), p('b', 'Ben'), p('c', 'Cara'), p('d', 'Dan'), p('x', 'Xavi', true)];
+  const players = [p('a', 'Ava'), p('b', 'Ben'), p('c', 'Cara'), p('d', 'Dan'), p('e', 'Eve'), p('x', 'Xavi', true)];
   const session = {
     id: 's1',
     date: '2026-11-18',
-    attendance: { a: 'present', b: 'late', c: 'present', d: 'absent', x: 'present' },
+    attendance: { a: 'present', b: 'late', c: 'present', d: 'absent', e: 'present', x: 'present' },
   };
   const ratings = [
     { id: 'r1', playerId: 'b', date: '2026-11-18', sessionId: 's1', scores: { passing: 3 } },
-    { id: 'r2', playerId: 'a', date: '2026-11-18', sessionId: '', scores: { passing: 4 } }, // by hand: not counted
-    { id: 'r3', playerId: 'c', date: '2026-11-18', sessionId: 's2', scores: { passing: 2 } }, // another session
+    { id: 'r2', playerId: 'a', date: '2026-11-18', sessionId: '', scores: { passing: 4 } }, // by hand that day
+    { id: 'r3', playerId: 'c', date: '2026-11-18', sessionId: 's2', scores: { passing: 2 } }, // another session that day
     { id: 'r4', playerId: 'd', date: '2026-11-18', sessionId: 's1', scores: { passing: 5 } }, // now absent: not listed
+    { id: 'r5', playerId: 'e', date: '2026-11-17', sessionId: 's1', scores: { passing: 5 } }, // another day: not this date
   ];
   const out = sessions.sessionRatings(session, players, ratings);
   eq(
-    out.rated.map((x) => [x.player.name, x.rating.id]),
-    [['Ben', 'r1']],
+    out.rated.map((x) => [x.player.name, x.rating.id, x.separate]),
+    [
+      ['Ava', 'r2', true],
+      ['Ben', 'r1', false],
+      ['Cara', 'r3', true],
+    ],
   );
   eq(
     out.notRated.map((x) => x.name),
-    ['Ava', 'Cara'],
+    ['Eve'],
   );
 });
 
