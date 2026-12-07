@@ -45,12 +45,17 @@ jobs:
       fail-fast: false # let every project finish and report
       matrix:
         include:
+          # workers: Playwright workers for the job (PW_WORKERS). WebKit on the
+          # 4-CPU runner drew frames seconds apart with 4 workers, so iphone uses 2.
           - project: desktop
             browser: chromium
+            workers: 4
           - project: phone
             browser: chromium
+            workers: 4
           - project: iphone
             browser: webkit
+            workers: 2
     steps:
       - uses: actions/checkout@v7
 
@@ -101,6 +106,8 @@ jobs:
 
       - name: End-to-end tests (${{ matrix.project }})
         run: npx playwright test --project=${{ matrix.project }}
+        env:
+          PW_WORKERS: ${{ matrix.workers }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

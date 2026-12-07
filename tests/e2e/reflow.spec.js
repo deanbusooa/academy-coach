@@ -169,6 +169,18 @@ const go = (page, path) => async () => {
 };
 const sheet = (page) => page.getByRole('dialog').last();
 
+/** Open the long drill's card and its Edit form. Centre each control first, so the
+ * fixed tab bar never covers it (a covered click retries, waiting for more frames). */
+async function editLongDrill(page) {
+  const card = page.locator('details.drill', { hasText: LONG.drill });
+  const centred = async (target) => {
+    await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await target.click();
+  };
+  await centred(card.locator('summary'));
+  await centred(card.getByRole('button', { name: 'Edit drill' }));
+}
+
 // Device-specific: runs on every project (phone, desktop, iphone). See CLAUDE.md, "Where a test goes".
 test.describe('@device', () => {
   test.describe('reflow: pages', () => {
@@ -195,6 +207,8 @@ test.describe('@device', () => {
   });
 
   test.describe('reflow: forms and sheets', () => {
+    // Each test opens its sheet (and anything before it) at two widths: twice the work.
+    test.beforeEach(() => test.slow());
     const opens = {
       'add player': async (page) => {
         await go(page, '/players')();
@@ -210,9 +224,7 @@ test.describe('@device', () => {
       },
       'edit drill': async (page) => {
         await go(page, '/drills')();
-        const card = page.locator('details.drill', { hasText: LONG.drill });
-        await card.locator('summary').click();
-        await card.getByRole('button', { name: 'Edit drill' }).click();
+        await editLongDrill(page);
       },
       'plan session': async (page) => {
         await go(page, '/sessions')();
@@ -293,9 +305,7 @@ test.describe('@device', () => {
       },
       'confirm: delete drill': async (page) => {
         await go(page, '/drills')();
-        const card = page.locator('details.drill', { hasText: LONG.drill });
-        await card.locator('summary').click();
-        await card.getByRole('button', { name: 'Edit drill' }).click();
+        await editLongDrill(page);
         await sheet(page).getByRole('button', { name: 'Delete' }).click();
       },
       "notice: can't remove age group": async (page) => {
