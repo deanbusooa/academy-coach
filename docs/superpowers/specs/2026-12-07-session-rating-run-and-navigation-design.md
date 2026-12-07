@@ -1,6 +1,6 @@
 # Rate players from a session, and navigation — design
 
-**Status:** for review, 7 Dec 2026 · **Tier:** feature (full process) · **Approach:** A (one sheet for the whole run; the rating form becomes a reusable panel)
+**Status:** approved 7 Dec 2026, with two changes (Skip placement plus "Rate" in the summary; Back mid-run shows a toast, not a sheet) · **Tier:** feature (full process) · **Approach:** A (one sheet for the whole run; the rating form becomes a reusable panel)
 
 ## Why
 
@@ -89,7 +89,8 @@ The session page shows **"Rate players (9)"** in the register card once `session
 │ score grid (hints: before 21 Nov)        │
 │ notes                                    │
 ├──────────────────────────────────────────┤
-│ [Skip]                    [Save & next]  │  ← big, bottom, one-handed
+│ [Skip]                    [Save & next]  │  ← big, bottom, one-handed;
+│  ↑ far left                  far right ↑ │    never adjacent
 └──────────────────────────────────────────┘
 ```
 
@@ -104,7 +105,7 @@ The session page shows **"Rate players (9)"** in the register card once `session
   - **New rating, no Joined move:** saved at once with `saveRatingChange({ rating: { …, sessionId } })`, and its `undo` is kept for the summary. **No toast.**
   - **Amending an existing rating, or moving Joined:** `confirmChanges` with the same lines as the form, shown **over the panel**. **Cancel returns to the same player with the scores intact**; "Save changes" saves and moves on.
   - **Nothing changed on an existing rating:** nothing is saved; it counts as "unchanged" and moves on.
-- **Skip** moves on without saving and counts as skipped. *(My call: Skip with typed scores doesn't ask, because Skip is a deliberate "not this one".)*
+- **Skip** moves on without saving and counts as skipped. It has **no confirm** (agreed), even with typed scores, so it sits on the **opposite side** of the footer from "Save & next" (Skip far left, Save & next far right, with the free space between them) so it isn't hit by mistake.
 - **The last player** shows "Save & finish" instead of "Save & next". Saving (or skipping) the last player shows the summary.
 
 **The summary** lives in the same sheet:
@@ -112,25 +113,26 @@ The session page shows **"Rate players (9)"** in the register card once `session
 7 rated · 1 updated · 2 skipped
 • Ava Okafor — rated         [Undo]
 • Dean Smith — updated       [Undo]
-• Leo Martins — skipped
+• Leo Martins — skipped     [Rate]
 • Mia Novak — not reached              (only when the run was left early)
 [Done]
 ```
 - Each player is listed in run order, with their outcome: rated, updated, unchanged, skipped or not reached.
+- **Skipped (and not reached) players get a "Rate <name>" button.** It reopens the run at that player. After that player is saved or skipped, the run **returns to the summary** (*my call*): the coach came back for one player, not to walk the rest again.
 - **Undo** appears for each rating saved in this run and calls that save's `undo()`. It works **until the sheet closes**. Undo restores the rating and any Joined move together, as one save. If undo returns false, the row says "Changed since, not undone" (`role="status"`). After an Undo, the row reads "undone".
 - After the sheet closes, ratings are edited the normal way: from the player's progress, or from the session again.
 
 **Leaving mid-way:**
 - **×, Cancel or Escape:** with unsaved scores for the current player, it asks "Discard changes?" (the forms' rule). Otherwise, or after Discard, **the sheet switches to the summary so far** instead of closing.
-- **Back or swipe:** it closes at once, never asks (R25), and:
-  - unsaved scores for the current player are kept as a draft, with **"Draft kept · Resume"**;
-  - **the summary so far opens in a new sheet.**
+- **Back or swipe:** it closes the run at once and never asks (R25). It does **not** open a new sheet. Instead it shows:
+  - a toast with the counts so far and a **"View summary"** action (*"5 rated, 1 skipped · View summary"*), which opens the summary sheet;
+  - when the current player had unsaved scores, also the usual **"Draft kept · Resume"** toast (their scores are kept as a draft).
 - **Resume** reopens the run at that player, with the draft filled in and the run's results and counters intact.
 
 **Drafts inside the run:**
 - They're keyed per player and date: `rating-run:<sessionId>:<playerId>:<date>`. They're in memory only, like every draft.
 - A player whose draft exists opens with it (dirty) when reached or resumed. Save, Skip or Discard clears that player's draft.
-- The run's progress (player list, position, results with their undo functions) is held in memory with the run until the summary sheet closes, so Resume can continue it.
+- The run's progress (player list, position, results with their undo functions) is held in memory until the summary sheet is closed, or a new run starts. So "View summary", "Resume" and the summary's Undo still work after Back closed the run.
 
 **Edge cases:**
 - **A rated player** opens in edit mode with that date's scores preselected (from another session that day, or rated by hand).
@@ -194,7 +196,7 @@ The session page shows **"Rate players (9)"** in the register card once `session
     - the Progress tab is gone, and the `#/progress` redirects;
     - Back labels after real navigation (players → player → progress, sessions → session).
   - **`@device`:**
-    - Back and swipe mid-run (closes, draft kept, summary sheet, Resume at the player);
+    - Back and swipe mid-run (closes, the counts toast with "View summary", "Draft kept · Resume" when scores were typed, Resume at the player);
     - the in-app Back link agrees with browser Back, and the fallback after a reload;
     - the run sheet and summary at 320px (reflow) and their tap targets;
     - existing reflow, tap-target and contrast specs extended with the run sheet.
