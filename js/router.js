@@ -19,6 +19,17 @@ function compile(path) {
   return { regex: new RegExp(`^${pattern}/?$`), keys };
 }
 
+/**
+ * Where a Back link goes: the page this history entry came from (stamped as
+ * `state.from` by the router), else the logical parent (`fallback`).
+ * `viaHistory` means Back can simply step back in the browser history.
+ */
+export function backTarget(state, fallback) {
+  const from = state?.from;
+  if (from?.hash) return { hash: from.hash, label: from.label || fallback.label, viaHistory: true };
+  return { ...fallback, viaHistory: false };
+}
+
 export function parseHash(hash) {
   const raw = (hash || '').replace(/^#/, '') || '/';
   const [path, qs = ''] = raw.split('?');
