@@ -25,6 +25,10 @@ export default defineConfig({
     // The SW would serve cached files between runs; tests that need it opt in.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
+    // Every project prefers reduced motion, so sheets and toasts don't slide while
+    // tests measure them (CI's WebKit can take seconds per frame). The app's CSS
+    // still runs; keyboard.spec.js checks the animation with 'no-preference'.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   // `channel` (e.g. local Chrome) only applies to the Chromium projects.
   // desktop runs every test. phone and iphone run only tests tagged @device

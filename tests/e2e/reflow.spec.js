@@ -3,7 +3,7 @@
 // marked with [data-swipe-strip]: it may scroll sideways inside itself, but must
 // never widen the page or the sheet.
 import { test, expect, FIXED_NOW } from './fixtures.js';
-import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
+import { loadDemo, savedState, isoDaysFromToday, STORAGE_KEY, sheetSettled } from './helpers.js';
 
 const WIDTHS = [320, 375];
 
@@ -159,7 +159,6 @@ async function check(page, what, open) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 740 });
     await open();
-    await page.waitForTimeout(50); // let the sheet's open animation settle
     expect.soft(await reflowProblems(page), `${what} at ${width}px`).toEqual([]);
   }
 }
@@ -313,7 +312,7 @@ test.describe('@device', () => {
         await seed(page);
         await check(page, what, async () => {
           await open(page);
-          await expect(sheet(page)).toBeVisible();
+          await sheetSettled(page); // measure where the sheet comes to rest
         });
       });
     }

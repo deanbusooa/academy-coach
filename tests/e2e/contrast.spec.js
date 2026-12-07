@@ -2,7 +2,7 @@
 // visible piece of text on each page and main sheet, plus the outline of form
 // fields. tests/node-only.js checks the theme tokens themselves.
 import { test, expect } from './fixtures.js';
-import { loadDemo, savedState } from './helpers.js';
+import { loadDemo, savedState, sheetSettled } from './helpers.js';
 
 /** Text below 4.5:1 (3:1 if large) and field outlines below 3:1, in the top sheet or the page. */
 function lowContrast(page) {
@@ -84,7 +84,7 @@ test.describe('@device', () => {
   for (const scheme of ['light', 'dark']) {
     test(`every page and main sheet meets AA in the ${scheme} theme`, async ({ page }) => {
       test.slow();
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.emulateMedia({ colorScheme: scheme });
       await loadDemo(page);
       const s = await savedState(page);
       const leo = s.players.find((p) => p.name === 'Leo Martins');
@@ -128,7 +128,7 @@ test.describe('@device', () => {
         await page.goto(`/#${path}`);
         await page.reload();
         await open();
-        await expect(page.getByRole('dialog')).toBeVisible();
+        await sheetSettled(page); // the sheet fades in: measure its colours at rest
         await check(`sheet ${name}`);
       }
       // Errors shown in a form.

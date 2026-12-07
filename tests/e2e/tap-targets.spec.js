@@ -3,7 +3,7 @@
 // and an invisible ::after enlarges the hit area, so the hit area is the
 // element's box grown by its ::after, cut by any clipping (scrolling) ancestor.
 import { test, expect } from './fixtures.js';
-import { loadDemo, savedState } from './helpers.js';
+import { loadDemo, savedState, sheetSettled } from './helpers.js';
 
 const TAP = 44;
 const GAP = 8;
@@ -113,7 +113,6 @@ test.describe('@device', () => {
   test('every control has a 44×44 hit area and keeps its neighbours apart (phone)', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'measured on the phone layout');
     test.slow();
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await loadDemo(page);
     const s = await savedState(page);
     const leo = s.players.find((p) => p.name === 'Leo Martins');
@@ -163,7 +162,7 @@ test.describe('@device', () => {
       await page.goto(`/#${path}`);
       await page.reload();
       await open();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await sheetSettled(page);
       await check(`sheet ${name}`);
     }
   });

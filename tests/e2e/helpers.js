@@ -37,3 +37,35 @@ export function isoDaysFromToday(page, n) {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }, n);
 }
+
+/**
+ * Wait until the open sheets have come to rest, before measuring them: their
+ * open animations (backdrop fade, sheet slide-up) have finished and the top
+ * sheet's box is the same on two frames running. No fixed timeouts: on CI's
+ * WebKit a frame can take seconds, and a sheet measured before then sits at
+ * its first keyframe (40px low). Reduced motion (the config's default) only
+ * shortens the animation; it still ends on a frame.
+ */
+export async function sheetSettled(page) {
+  await expect(page.locator('.modal').last()).toBeVisible();
+  await page.evaluate(async () => {
+    const backdrops = [...document.querySelectorAll('.modal-backdrop')];
+    const finite = (a) => a.effect?.getComputedTiming().endTime !== Infinity;
+    await Promise.all(
+      backdrops
+        .flatMap((b) => b.getAnimations({ subtree: true }))
+        .filter(finite)
+        .map((a) => a.finished.catch(() => {})), // a cancelled animation rejects: nothing left to wait for
+    );
+    const modal = backdrops.at(-1).querySelector('.modal');
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const box = () => JSON.stringify(modal.getBoundingClientRect());
+    let before = box();
+    for (;;) {
+      await frame();
+      const now = box();
+      if (now === before) return;
+      before = now;
+    }
+  });
+}
