@@ -321,9 +321,7 @@ test.describe('@device', () => {
   const back = (page) => page.evaluate(() => history.back());
   const toastWith = (page, text) => page.locator('.toast', { hasText: text });
 
-  test('Back mid-run closes it with "2 rated, 1 skipped · View summary"; the summary still has Undo', async ({
-    page,
-  }) => {
+  test('Back mid-run closes it with the counts and "View summary"; the summary still has Undo', async ({ page }) => {
     const errs = trackErrors(page);
     const { ids, sheet } = await setup(page);
     await startRun(page);

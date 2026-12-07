@@ -89,6 +89,7 @@ test.describe('@device', () => {
       const s = await savedState(page);
       const leo = s.players.find((p) => p.name === 'Leo Martins');
       const session = s.sessions.find((x) => x.drillIds.length);
+      const past = s.sessions.find((x) => Object.values(x.attendance || {}).includes('present'));
       const check = async (where) => expect.soft(await lowContrast(page), `${scheme}: ${where}`).toEqual([]);
 
       for (const path of [
@@ -111,6 +112,15 @@ test.describe('@device', () => {
         'New 1-1': ['/bookings', () => page.getByRole('button', { name: 'Add booking', exact: true }).click()],
         'Add drill': ['/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
         Rate: [`/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
+        'Rate players': [`/sessions/${past.id}`, () => page.getByRole('button', { name: /^Rate players \(/ }).click()],
+        'Rate players: summary': [
+          `/sessions/${past.id}`,
+          async () => {
+            await page.getByRole('button', { name: /^Rate players \(/ }).click();
+            await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+            await page.locator('.run-summary').waitFor();
+          },
+        ],
         'Encrypted backup': ['/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
         'Delete all data': ['/settings', () => page.getByRole('button', { name: 'Delete all data' }).click()],
       };

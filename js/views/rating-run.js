@@ -253,7 +253,11 @@ export function openRatingRun(sessionId, { startAt = null, summary = false } = {
     content.replaceChildren(h('div', { class: 'run-summary' }, head, h('ul', { class: 'list' }, rows)));
     footer.replaceChildren(
       h('span', {}),
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => m.close() }, 'Done'),
+      h(
+        'button',
+        { class: 'btn btn-primary', type: 'button', 'aria-label': 'Done rating players', onclick: () => m.close() },
+        'Done',
+      ),
     );
     body.scrollTop = 0;
     live.textContent = '';

@@ -1,6 +1,6 @@
 # Rate players from a session, and navigation — design
 
-**Status:** approved 7 Dec 2026, with two changes (Skip placement plus "Rate" in the summary; Back mid-run shows a toast, not a sheet) · **Tier:** feature (full process) · **Approach:** A (one sheet for the whole run; the rating form becomes a reusable panel)
+**Status:** approved 7 Dec 2026, with two changes (Skip placement plus "Rate" in the summary; Back mid-run shows a toast, not a sheet). Implemented 7 Dec 2026 (plan `docs/superpowers/plans/2026-12-07-session-rating-run.md`); after a reload Back keeps following where you came from (the browser keeps that entry), and the fallback is for links and cold starts · **Tier:** feature (full process) · **Approach:** A (one sheet for the whole run; the rating form becomes a reusable panel)
 
 ## Why
 

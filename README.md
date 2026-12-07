@@ -3,9 +3,9 @@
 Academy Coach is a training companion for football coaches who run kids' group sessions and 1-1 coaching. It runs in the browser on your phone or computer. There's no account, and all data stays on your device.
 
 - **Players:** your roster with age group, position, the date they joined, parent contact (tap to call), and notes. Players who leave can be archived: they drop off the roster and registers, and their history is kept.
-- **Group sessions:** plan a session from your drill library, see the total time and kit list, and take the register on the pitch with one tap per player.
+- **Group sessions:** plan a session from your drill library, see the total time and kit list, and take the register on the pitch with one tap per player. Once the session has started, **Rate players** steps through everyone who came, one per screen (Save & next or Skip), and ends with a summary where you can undo any rating you just made.
 - **1-1 sessions:** a weekly calendar of bookings, with paid/unpaid tracking, weekly totals, and a list of everyone who still owes you. Each booking records the responsible adult (the parent contact by default) and drop-off / collection notes. A booking that overlaps another needs a "Book anyway" confirmation. Cancelled paid sessions are listed under **Refunds due** until you mark them refunded.
-- **Progress:** rate players 1–5 on dribbling, passing, first touch, shooting, defending, and fitness, then see their trend over time. Each rating records only the skills you observed that session; the last score is shown as a hint, and a short rubric explains 1, 3 and 5. You see the change since the last rating and since the first.
+- **Progress** (from a player's page): rate players 1–5 on dribbling, passing, first touch, shooting, defending, and fitness, then see their trend over time. Each rating records only the skills you observed that session; the last score is shown as a hint, and a short rubric explains 1, 3 and 5. You see the change since the last rating and since the first, and which session a rating was made at.
 - **Drill library:** drills with duration, equipment, coaching points, and suitable age groups.
 - **Backup:** export everything to a JSON file, optionally encrypted with a passphrase, and import it on another device. An import can be undone.
 - **Works offline:** you can install it to your home screen.

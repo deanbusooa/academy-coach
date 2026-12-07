@@ -38,6 +38,7 @@ test('no bare button names on any page or main sheet; names contain the visible 
   const s = await savedState(page);
   const leo = s.players.find((p) => p.name === 'Leo Martins');
   const session = s.sessions.find((x) => x.drillIds.length);
+  const past = s.sessions.find((x) => Object.values(x.attendance || {}).includes('present'));
   const check = async (where) => expect.soft(await labelProblems(page), where).toEqual([]);
   const sheet = () => page.getByRole('dialog').last();
 
@@ -78,6 +79,16 @@ test('no bare button names on any page or main sheet; names contain the visible 
     ['Add drill', '/drills', () => page.getByRole('button', { name: 'Add drill', exact: true }).click()],
     ['Rate', `/progress/${leo.id}`, () => page.getByRole('button', { name: 'Rate now' }).click()],
     ['Edit rating', `/progress/${leo.id}`, () => page.locator('.list-item').first().click()],
+    ['Rate players', `/sessions/${past.id}`, () => page.getByRole('button', { name: /^Rate players \(/ }).click()],
+    [
+      'Rate players: summary',
+      `/sessions/${past.id}`,
+      async () => {
+        await page.getByRole('button', { name: /^Rate players \(/ }).click();
+        await sheet().getByRole('button', { name: 'Close' }).click();
+        await page.locator('.run-summary').waitFor();
+      },
+    ],
     ['Rename age group', '/settings', () => page.getByRole('button', { name: 'Rename U9' }).click()],
     ['Encrypted backup', '/settings', () => page.getByRole('button', { name: /Export encrypted/ }).click()],
     ["Can't remove notice", '/settings', () => page.getByRole('button', { name: 'Remove U9' }).click()],
