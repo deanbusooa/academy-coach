@@ -334,6 +334,12 @@ test('History says "Rated at <session>" for run ratings; amending keeps it', asy
 test.describe('@device', () => {
   const back = (page) => page.evaluate(() => history.back());
   const toastWith = (page, text) => page.locator('.toast', { hasText: text });
+  // Long flows: on CI's WebKit runner each click can wait seconds for a repaint,
+  // so give them the slow budget, and switch the sheet animations off.
+  test.beforeEach(async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
 
   test('Back mid-run closes it with the counts and "View summary"; the summary still has Undo', async ({ page }) => {
     const errs = trackErrors(page);
