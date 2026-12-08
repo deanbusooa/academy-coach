@@ -4,8 +4,9 @@
 //   PW_CHANNEL=chrome npm run test:e2e
 import { defineConfig, devices } from '@playwright/test';
 
-// Override with PW_PORT if 4173 is taken by something else on your machine.
-const PORT = Number(process.env.PW_PORT) || 4173;
+// The test server's port: PW_PORT, else 4199 (away from common dev-server ports;
+// 4173 is Vite preview's, and the VS Code Playwright extension's server can hold it).
+const PORT = Number(process.env.PW_PORT) || 4199;
 const channel = process.env.PW_CHANNEL || undefined;
 
 export default defineConfig({
@@ -46,7 +47,7 @@ export default defineConfig({
     command: `node tests/e2e/serve.mjs ${PORT}`,
     url: `http://127.0.0.1:${PORT}/index.html`,
     // Always start our own server: reusing one would silently test whatever else answers
-    // on this port (Vite preview also uses 4173). serve.mjs explains a busy port (R20).
+    // on this port. serve.mjs explains a busy port (R20).
     reuseExistingServer: false,
     timeout: 20_000,
     stdout: 'ignore',

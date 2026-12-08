@@ -318,3 +318,17 @@ test('e2e: device-specific spec files stay tagged @device, and the device projec
       `${project} project runs only @device tests`,
     );
 });
+
+test('e2e: the test server port is PW_PORT, else 4199 (config and serve.mjs agree)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const baseURL = (env) =>
+    execFileSync(
+      process.execPath,
+      ['--input-type=module', '-e', "import('./playwright.config.js').then((m) => console.log(m.default.use.baseURL))"],
+      { cwd: ROOT, env: { ...process.env, PW_PORT: '', ...env }, encoding: 'utf8' },
+    ).trim();
+  eq(baseURL({}), 'http://127.0.0.1:4199/');
+  eq(baseURL({ PW_PORT: '4300' }), 'http://127.0.0.1:4300/');
+  const serve = fs.readFileSync(path.join(ROOT, 'tests/e2e/serve.mjs'), 'utf8');
+  assert(/process\.env\.PORT \|\| 4199\)/.test(serve), 'serve.mjs defaults to 4199 too');
+});
