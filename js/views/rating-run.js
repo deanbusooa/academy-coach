@@ -14,6 +14,7 @@ import { playersToRate, sessionLabel } from '../models/sessions.js';
 import { runSummary } from '../models/ratings.js';
 import { saveRatingChange } from '../actions.js';
 import { createRatingPanel } from './rating-panel.js';
+import { tooSoonAfter } from '../utils/tap-guard.js';
 
 /**
  * The run's progress, kept in memory until its summary closes or a new run
@@ -165,9 +166,9 @@ export function openRatingRun(sessionId, { startAt = null, summary = false, only
 
   // A double tap must advance only one player: the footer is rebuilt in place,
   // so the second tap would land on the next player's button. Ignore taps for a
-  // moment after a move.
+  // moment after a move (utils/tap-guard.js; browser tests can switch it off).
   let shownAt = -Infinity;
-  const tooSoon = () => performance.now() - shownAt < 400;
+  const tooSoon = () => tooSoonAfter(shownAt, performance.now());
 
   function onSkip() {
     if (saving || tooSoon()) return;
