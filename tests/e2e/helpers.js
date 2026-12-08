@@ -69,3 +69,15 @@ export async function sheetSettled(page) {
     }
   });
 }
+
+/**
+ * Wait until every sheet has closed AND stepped back over its own history entry
+ * (the app's signal: `history.state.acModal` is gone). A sheet closed by Cancel,
+ * Save or × leaves at once, but its `history.back()` finishes a moment later;
+ * WebKit drops a second `history.back()` made while that one is pending, so a
+ * test pressing Back right after would lose the press.
+ */
+export async function sheetsClosed(page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => history.state?.acModal ?? 0)).toBe(0);
+}
