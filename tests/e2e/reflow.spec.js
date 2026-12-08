@@ -261,7 +261,6 @@ test.describe('@device', () => {
       'rate players: summary': async (page) => {
         await go(page, '/sessions/long-past-session')();
         await page.getByRole('button', { name: 'Continue rating (1 left)' }).click();
-        await page.waitForTimeout(450); // the run ignores taps for a moment after showing a player
         await sheet(page).getByRole('button', { name: 'Skip', exact: true }).click();
         await sheet(page).locator('.run-summary').waitFor();
       },

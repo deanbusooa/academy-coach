@@ -77,6 +77,7 @@ export function navigate(path, query) {
  */
 export function startRouter({ routes, container, fallback = '/', onRoute }) {
   let current = null;
+  let rendered = null; // the URL on screen: { href, hash }
 
   function render({ keepScroll = false } = {}) {
     const { path, query } = parseHash(location.hash);
@@ -110,6 +111,7 @@ export function startRouter({ routes, container, fallback = '/', onRoute }) {
       }
     });
     onRoute?.(current);
+    rendered = { href: location.href, hash: location.hash };
 
     if (keepScroll && !changedRoute) window.scrollTo(0, scrollY);
     else if (changedRoute) {
@@ -123,13 +125,25 @@ export function startRouter({ routes, container, fallback = '/', onRoute }) {
   // Back/Forward already have `from` and keep it; sheet entries have no hash
   // change. The first entry is stamped `from: null` (nothing to go back to in
   // the app), so going Back onto it later never stamps it with a later page.
+  //
+  // Every navigation is handled at once, in `popstate`, which all engines fire
+  // synchronously while the new entry is current (`hashchange` comes later, as
+  // a task). Handling only in `hashchange` let two quick taps (queued on a busy
+  // phone) both navigate before the first was handled: its stamp then landed
+  // on the second entry, naming a page Back doesn't go to, and the skipped
+  // entry was left unstamped. `hashchange` stays as a fallback; whichever comes
+  // second finds the URL already rendered and does nothing. A pop to the same
+  // URL (Back over a sheet's own entry) is the sheet's business, not a page change.
   const stamp = (from) => history.replaceState({ ...history.state, from }, '');
-  window.addEventListener('hashchange', (e) => {
+  const onNavigate = () => {
+    if (location.href === rendered?.href) return;
     if (!history.state || !('from' in history.state)) {
-      stamp({ hash: new URL(e.oldURL).hash || '#/', label: pageBackLabel() });
+      stamp(rendered ? { hash: rendered.hash || '#/', label: pageBackLabel() } : null);
     }
     render();
-  });
+  };
+  window.addEventListener('popstate', onNavigate);
+  window.addEventListener('hashchange', onNavigate);
   if (!history.state || !('from' in history.state)) stamp(null);
   render();
 
