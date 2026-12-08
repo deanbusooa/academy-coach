@@ -30,6 +30,7 @@ Plain HTML/CSS/vanilla JS (ES modules). **No frameworks, no dependencies, no bui
 - **One branch and one PR per batch**, one commit per item inside it.
 - **Local testing:** after each item run `npm run test:quick` (lint + unit + desktop Playwright). Run `npm run test:all` once before opening the PR.
 - **After opening a PR: stop.** Don't watch CI and don't merge (not even `gh pr merge`). The owner reviews and merges on GitHub; GitHub notifies them of the result.
+- **Never stop processes you didn't start.** For example, never kill whatever is on a port (it may be the owner's editor or another tool); pick another port instead (`PW_PORT`).
 - **Always:** test first; CI must be green to merge; no direct pushes to `main` (it's protected: required checks must pass and changes land only through a PR, admins included).
 
 ## Architecture
