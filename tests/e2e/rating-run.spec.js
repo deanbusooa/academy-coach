@@ -62,16 +62,6 @@ const score = (sheet, label) => sheet.getByRole('button', { name: label, exact: 
 const saveNext = (sheet) => sheet.getByRole('button', { name: /^Save & (next|finish)$/ });
 const skip = (sheet) => sheet.getByRole('button', { name: 'Skip', exact: true });
 const heading = (sheet) => sheet.locator('.run-player');
-/**
- * Tap a footer button like a coach does: the footer ignores taps for a moment
- * after moving to the next player (a double tap must advance only once), so
- * let that moment pass first (real time).
- */
-const settle = (page) => page.waitForTimeout(450);
-const tap = async (button) => {
-  await settle(button.page());
-  await button.click();
-};
 const ratingsOn = async (page, playerId) =>
   (await savedState(page)).ratings.filter((r) => r.playerId === playerId && r.date === SESSION_DATE);
 
@@ -138,7 +128,7 @@ test.describe('stepping through', () => {
     // Ava: already rated that day → edit mode; Save & next unchanged just moves on.
     await expect(sheet.getByText(`Editing ${await short(SESSION_DATE)} rating`)).toBeVisible();
     await expect(score(sheet, 'Dribbling 3')).toHaveAttribute('aria-pressed', 'true');
-    await tap(skip(sheet));
+    await skip(sheet).click();
 
     // Ella (guest): a new rating saves at once, no dialog.
     await expect(sheet.locator('.run-counter')).toHaveText('2 of 4');
@@ -147,7 +137,7 @@ test.describe('stepping through', () => {
     await expect(heading(sheet)).toHaveAccessibleName('Player 2 of 4, Ella Reid');
     await expect(sheet.locator('.modal-body [aria-live]')).toHaveCount(0);
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await expect(page.getByRole('dialog')).toHaveCount(1); // no confirm
     await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
     const [ella] = await ratingsOn(page, ids.ella);
@@ -159,7 +149,7 @@ test.describe('stepping through', () => {
     // Skip saves nothing.
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await score(sheet, 'Shooting 2').click();
-    await tap(skip(sheet));
+    await skip(sheet).click();
     expect(await ratingsOn(page, ids.leo)).toEqual([]);
 
     // The last player: Save & finish.
@@ -183,14 +173,14 @@ test.describe('stepping through', () => {
     const { ids, sheet } = await setup(page);
     await startRun(page);
     await score(sheet, 'Dribbling 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     const confirm = page.getByRole('dialog', { name: 'Save these changes?' });
     await expect(confirm.locator('.change-list li')).toHaveText(['Dribbling 3 → 4']);
     await confirm.getByRole('button', { name: 'Cancel' }).click();
     await expect(heading(sheet)).toHaveText('Ava Okafor');
     await expect(score(sheet, 'Dribbling 4')).toHaveAttribute('aria-pressed', 'true');
 
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await confirm.getByRole('button', { name: 'Save changes' }).click();
     await expect(heading(sheet)).toHaveText('Ella Reid');
     const [ava] = await ratingsOn(page, ids.ava);
@@ -201,16 +191,16 @@ test.describe('stepping through', () => {
   test('Joined after the session: the note, the choice (confirmed), or Skip', async ({ page }) => {
     const { ids, short, sheet } = await setup(page);
     await startRun(page);
-    for (let i = 0; i < 3; i++) await tap(skip(sheet));
+    for (let i = 0; i < 3; i++) await skip(sheet).click();
     await expect(heading(sheet)).toHaveText('Sam Patel');
     await expect(sheet.getByText(`Before Sam Patel's Joined date (${await short('2026-11-20')})`)).toBeVisible();
     await score(sheet, 'Fitness 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await expect(page.getByRole('dialog')).toHaveCount(1); // refused by the note, no confirm
     expect(await ratingsOn(page, ids.sam)).toEqual([]);
 
     await sheet.getByRole('button', { name: `Change Joined date to ${await short(SESSION_DATE)}` }).click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     const confirm = page.getByRole('dialog', { name: 'Save these changes?' });
     await expect(confirm.locator('.change-list li').last()).toContainText('Joined date');
     await confirm.getByRole('button', { name: 'Save changes' }).click();
@@ -228,17 +218,17 @@ test.describe('summary', () => {
     const { sheet, short } = ctx;
     await startRun(page);
     await score(sheet, 'Dribbling 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await page
       .getByRole('dialog', { name: 'Save these changes?' })
       .getByRole('button', { name: 'Save changes' })
       .click();
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
-    await tap(skip(sheet));
+    await saveNext(sheet).click();
+    await skip(sheet).click();
     await score(sheet, 'Fitness 4').click();
     await sheet.getByRole('button', { name: `Change Joined date to ${await short(SESSION_DATE)}` }).click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await page
       .getByRole('dialog', { name: 'Save these changes?' })
       .getByRole('button', { name: 'Save changes' })
@@ -295,7 +285,7 @@ test.describe('summary', () => {
     await row(sheet, 'Leo Martins').getByRole('button', { name: 'Rate Leo Martins' }).click();
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await score(sheet, 'Shooting 3').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await expect(sheet.locator('.run-summary')).toBeVisible();
     await expect(row(sheet, 'Leo Martins')).toContainText('rated');
     await expect(sheet.locator('.run-summary-head')).toHaveText('3 rated · 1 updated');
@@ -308,7 +298,7 @@ test.describe('summary', () => {
 test('× mid-run asks about typed scores, then shows the summary so far', async ({ page }) => {
   const { sheet } = await setup(page);
   await startRun(page);
-  await tap(skip(sheet));
+  await skip(sheet).click();
   await score(sheet, 'Passing 2').click();
   await sheet.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('dialog', { name: 'Discard changes?' }).getByRole('button', { name: 'Discard' }).click();
@@ -320,9 +310,9 @@ test('× mid-run asks about typed scores, then shows the summary so far', async 
 test('History says "Rated at <session>" for run ratings; amending keeps it', async ({ page }) => {
   const { ids, sheet } = await setup(page);
   await startRun(page);
-  await tap(skip(sheet));
+  await skip(sheet).click();
   await score(sheet, 'Passing 4').click();
-  await tap(saveNext(sheet));
+  await saveNext(sheet).click();
   await sheet.getByRole('button', { name: 'Close' }).click();
   await sheet.getByRole('button', { name: 'Done' }).click();
 
@@ -352,14 +342,14 @@ test.describe('@device', () => {
     const { ids, sheet } = await setup(page);
     await startRun(page);
     await score(sheet, 'Dribbling 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await page
       .getByRole('dialog', { name: 'Save these changes?' })
       .getByRole('button', { name: 'Save changes' })
       .click();
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
-    await tap(skip(sheet));
+    await saveNext(sheet).click();
+    await skip(sheet).click();
     await expect(heading(sheet)).toHaveText('Sam Patel');
 
     await back(page);
@@ -378,9 +368,9 @@ test.describe('@device', () => {
   test('Back with typed scores keeps a draft; Resume reopens the run at that player', async ({ page }) => {
     const { ids, sheet } = await setup(page);
     await startRun(page);
-    await tap(skip(sheet));
+    await skip(sheet).click();
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await score(sheet, 'Shooting 2').click();
 
@@ -392,10 +382,10 @@ test.describe('@device', () => {
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
     await expect(score(sheet, 'Shooting 2')).toHaveAttribute('aria-pressed', 'true');
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await expect(heading(sheet)).toHaveText('Sam Patel');
     expect((await ratingsOn(page, ids.leo))[0].scores).toEqual({ shooting: 2 });
-    await tap(skip(sheet));
+    await skip(sheet).click();
     await expect(sheet.locator('.run-summary-head')).toHaveText('2 rated · 2 skipped');
   });
 });
@@ -406,8 +396,8 @@ test('the Back toasts stay safe: Resume after the summary closed reopens that pl
   const { sheet } = await setup(page);
   const toastWith = (text) => page.locator('.toast', { hasText: text });
   await startRun(page);
-  await tap(skip(sheet));
-  await tap(skip(sheet));
+  await skip(sheet).click();
+  await skip(sheet).click();
   await score(sheet, 'Shooting 2').click();
   await page.evaluate(() => history.back());
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -426,7 +416,7 @@ test('a toast action while the run is open does not stack a second sheet', async
   const { sheet } = await setup(page);
   const toastWith = (text) => page.locator('.toast', { hasText: text });
   await startRun(page);
-  await tap(skip(sheet));
+  await skip(sheet).click();
   await score(sheet, 'Passing 2').click();
   await page.evaluate(() => history.back());
   await toastWith('Draft kept').getByRole('button', { name: 'Resume' }).click();
@@ -446,7 +436,7 @@ test.describe('Ratings card', () => {
     await expect(sheet.locator('.run-counter')).toHaveText('1 of 3');
     await expect(heading(sheet)).toHaveText('Ella Reid');
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await sheet.getByRole('button', { name: 'Close' }).click();
     await sheet.getByRole('button', { name: 'Done' }).click();
   }
@@ -536,28 +526,36 @@ test.describe('Ratings card', () => {
   });
 });
 
-test.describe('run fixes', () => {
+test.describe('the double-tap guard', () => {
+  // The other tests switch the guard off (fixtures.js); this one keeps it on.
+  test.use({ tapGuard: true });
+  // The footer ignores taps for 400ms after showing a player: let that pass
+  // (real time) before each double tap, which must then advance only once.
+  const guardPassed = (page) => page.waitForTimeout(450);
+
   test('a double tap on Skip or Save & next advances only one player', async ({ page }) => {
     const { sheet } = await setup(page);
     await startRun(page);
     // Ava is already rated that day: Save & next without changes moves on ("unchanged").
-    await settle(page);
+    await guardPassed(page);
     await saveNext(sheet).dblclick();
     await expect(heading(sheet)).toHaveText('Ella Reid');
-    await settle(page);
+    await guardPassed(page);
     await skip(sheet).dblclick();
     await expect(heading(sheet)).toHaveText('Leo Martins');
     await expect(sheet.locator('.run-counter')).toHaveText('3 of 4');
   });
+});
 
+test.describe('run fixes', () => {
   test('after Undo focus stays on that row; a failed Undo loses its button', async ({ page }) => {
     const { ids, sheet } = await setup(page);
     await startRun(page);
-    await tap(skip(sheet));
+    await skip(sheet).click();
     await score(sheet, 'Passing 4').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await score(sheet, 'Shooting 3').click();
-    await tap(saveNext(sheet));
+    await saveNext(sheet).click();
     await sheet.getByRole('button', { name: 'Close' }).click();
     const row = (name) => sheet.locator('.run-row', { hasText: name });
 

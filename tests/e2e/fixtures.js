@@ -11,8 +11,13 @@ export const FIXED_NOW = new Date(process.env.PW_NOW || '2026-11-25T12:00:00');
 if (Number.isNaN(FIXED_NOW.getTime())) throw new Error(`Bad PW_NOW: ${process.env.PW_NOW}`);
 
 export const test = base.extend({
-  context: async ({ context }, use) => {
+  // The rating run's double-tap guard (js/utils/tap-guard.js) is off in browser
+  // tests, so a tap needn't wait for it; test.use({ tapGuard: true }) keeps it on
+  // (the one test of the guard). The switch only works in a 'dev' build.
+  tapGuard: [false, { option: true }],
+  context: async ({ context, tapGuard }, use) => {
     await context.clock.install({ time: FIXED_NOW }); // every page, including second tabs
+    if (!tapGuard) await context.addInitScript(() => (globalThis.__acTapGuardOff = true));
     await use(context);
   },
 });

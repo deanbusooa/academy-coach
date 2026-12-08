@@ -40,6 +40,7 @@ import {
 } from '../js/actions.js';
 import { loadDemoData } from '../js/demo.js';
 import { parseHash, matchRoute, href, backTarget } from '../js/router.js';
+import { tapGuardOn, tooSoonAfter, TAP_GUARD_MS } from '../js/utils/tap-guard.js';
 
 // ---------- utils ----------
 
@@ -2001,4 +2002,17 @@ test('sessions: rateButtonLabel follows progress', () => {
   eq(sessions.rateButtonLabel(0, 9), 'Rate players (9)');
   eq(sessions.rateButtonLabel(7, 9), 'Continue rating (2 left)');
   eq(sessions.rateButtonLabel(9, 9), 'Rate again');
+});
+
+test('tap guard: on by default; the test switch works only in a dev build', () => {
+  // Explicit values: in the browser runner the fixtures have already set the switch.
+  eq(tapGuardOn('dev', false), true);
+  eq(tapGuardOn('dev', true), false); // browser tests (served from the repo)
+  eq(tapGuardOn('6982e7ee79bc', true), true); // a deployed build ignores the switch
+  eq(tapGuardOn('6982e7ee79bc', false), true);
+  eq(tapGuardOn('dev', 'yes'), true); // only the exact switch value
+  eq(TAP_GUARD_MS, 400);
+  eq(tooSoonAfter(1000, 1399, true), true);
+  eq(tooSoonAfter(1000, 1400, true), false);
+  eq(tooSoonAfter(1000, 1001, false), false); // guard off: never too soon
 });

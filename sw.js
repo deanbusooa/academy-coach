@@ -30,6 +30,7 @@ const ASSETS = [
   './js/utils/dom.js',
   './js/utils/date.js',
   './js/utils/format.js',
+  './js/utils/tap-guard.js',
   './js/version.js',
   './js/models/players.js',
   './js/models/drills.js',

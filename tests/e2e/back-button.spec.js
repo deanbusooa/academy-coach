@@ -1,6 +1,6 @@
 // R3: the browser/Android Back button closes an open sheet instead of changing page.
 import { test, expect } from './fixtures.js';
-import { savedState, trackErrors, isoDaysFromToday, STORAGE_KEY } from './helpers.js';
+import { savedState, trackErrors, isoDaysFromToday, STORAGE_KEY, sheetsClosed } from './helpers.js';
 
 const back = (page) => page.evaluate(() => history.back());
 
@@ -94,6 +94,7 @@ test.describe('@device', () => {
     await addPlayer(page);
     await expect(page.getByRole('dialog', { name: 'Add player' }).getByLabel('Full name')).toHaveValue('');
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); // untouched: closes
+    await sheetsClosed(page);
     await back(page);
     await expect(page).toHaveURL(/#\/settings$/);
   });
@@ -102,7 +103,7 @@ test.describe('@device', () => {
     await playersAfterSettings(page);
     await page.getByRole('button', { name: 'Add first player' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await sheetsClosed(page);
     await back(page);
     await expect(page).toHaveURL(/#\/settings$/); // one press, straight to the previous page
   });

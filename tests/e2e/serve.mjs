@@ -2,7 +2,7 @@
 // Usage: node tests/e2e/serve.mjs [port]
 import { createAppServer, ROOT } from './app-server.mjs';
 
-const PORT = Number(process.argv[2] || process.env.PORT || 4173);
+const PORT = Number(process.argv[2] || process.env.PORT || 4199);
 const server = createAppServer();
 
 // A busy port used to surface as a bare Node stack trace and a run that "failed"
@@ -11,7 +11,8 @@ server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error(`
 Port ${PORT} is already in use by another program, so the test server can't start.`);
-    console.error(`Stop that program, or run the tests on another port:  PW_PORT=${PORT + 1} npm run test:e2e
+    // Never stop a program you didn't start: pick another port instead.
+    console.error(`Run the tests on another port:  PW_PORT=${PORT + 1} npm run test:e2e
 `);
   } else {
     console.error(err);

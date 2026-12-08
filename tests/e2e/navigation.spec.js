@@ -25,7 +25,7 @@ async function openLeoFromSettings(page) {
   await loadDemo(page);
   const id = await leoId(page);
   await page.locator('#nav a', { hasText: 'Settings' }).click();
-  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(page.locator('#page-title')).toHaveText('Settings'); // rendered, not just the URL
   await page.evaluate((pid) => (location.hash = `#/players/${pid}`), id);
   await expect(page.getByRole('heading', { level: 2, name: 'Leo Martins' })).toBeVisible();
 }
@@ -100,6 +100,23 @@ test('a sheet open while the page re-renders keeps the Back link where you came 
 });
 
 test.describe('@device', () => {
+  // Two taps before the first navigation is handled (a busy phone queues them):
+  // each entry must still record the page before it, so the Back label and
+  // where Back goes agree. Both taps run in one task, as queued input would.
+  test('two quick taps: every page still records where it came from', async ({ page }) => {
+    await loadDemo(page);
+    await page.evaluate(() => {
+      const tab = (name) => [...document.querySelectorAll('#nav a')].find((a) => a.textContent.trim() === name);
+      tab('Sessions').click();
+      tab('Settings').click();
+    });
+    await expect(page.locator('#page-title')).toHaveText('Settings');
+    expect(await page.evaluate(() => history.state.from)).toEqual({ hash: '#/sessions', label: 'Sessions' });
+    await page.goBack();
+    await expect(page.locator('#page-title')).toHaveText('Sessions');
+    expect(await page.evaluate(() => history.state.from)).toEqual({ hash: '#/players', label: 'Players' });
+  });
+
   test('browser Back and the in-app Back link go to the same page', async ({ page }) => {
     await openLeoFromSettings(page);
     await page.locator('#view a', { hasText: /^Progress$/ }).click();
